@@ -23,7 +23,8 @@ export type EmailTrackingContext = {
     | 'policy_update_privacy'
     | 'bug_report'
     | 'bug_report_received'
-    | 'payment_method_expiring';
+    | 'payment_method_expiring'
+    | 'weekly_menus';
   locale?: string;
   userId?: string | null;
   // Discriminator for emails that are sent more than once per recipient with
