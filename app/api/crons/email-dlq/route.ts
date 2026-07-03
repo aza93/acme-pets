@@ -1,0 +1,163 @@
+// Cron (vercel.json): "30 3 * * *" — daily on Vercel Hobby.
+// Retries queued failed emails. `nextRetryAt` keeps the fine-grained backoff
+// schedule so higher-frequency plans can pick it up sooner, but on Hobby the
+// actual polling cadence is once per day.
+import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
+import { verifyCronSecret } from '@/lib/api/withCron';
+import { prisma } from '@/lib/prisma';
+import { logger, maskEmail } from '@/lib/logger';
+import { sendRawEmail } from '@/lib/email';
+import { trackEmailEvent } from '@/lib/email/audit';
+import type { EmailTrackingContext } from '@/lib/email/types';
+
+export const dynamic = 'force-dynamic';
+
+// How many DLQ rows we try per run. The cron is daily on Hobby, so keep the
+// batch bounded while still draining a moderate backlog.
+const BATCH_SIZE = 50;
+const DLQ_MAX_ATTEMPTS = 5;
+
+// Exponential backoff schedule between retries (minutes): 15m, 1h, 4h, 12h, 24h.
+// The timestamps remain precise even if the Hobby cron only polls daily.
+const BACKOFF_MINUTES = [15, 60, 240, 720, 1440];
+const PROCESSING_LEASE_DAYS = 60;
+
+export async function GET(request: NextRequest) {
+  const authError = verifyCronSecret(request);
+  if (authError) return authError;
+
+  try {
+    const now = new Date();
+    const candidates = await prisma.emailDeadLetter.findMany({
+      where: {
+        nextRetryAt: { lte: now },
+        attempts: { lt: DLQ_MAX_ATTEMPTS },
+      },
+      take: BATCH_SIZE,
+      orderBy: { nextRetryAt: 'asc' },
+    });
+
+    let sent = 0;
+    let failed = 0;
+    let abandoned = 0;
+    let deleteFailures = 0;
+
+    for (const entry of candidates) {
+      try {
+        const processingLeaseUntil = new Date(now.getTime() + PROCESSING_LEASE_DAYS * 24 * 60 * 60 * 1000);
+        // Increment attempts at lease time so a process death between this
+        // update and sendRawEmail still consumes one retry slot — otherwise
+        // a poisoned payload could loop forever.
+        await prisma.emailDeadLetter.update({
+          where: { id: entry.id },
+          data: { nextRetryAt: processingLeaseUntil, attempts: { increment: 1 } },
+        });
+
+        await sendRawEmail({
+          to: entry.to,
+          subject: entry.subject,
+          html: entry.html,
+          text: entry.text,
+          replyTo: entry.replyTo,
+          unsubscribeUrl: entry.unsubscribeUrl,
+        });
+
+        // Emit the delivery event for attributed rows so a DLQ-recovered send
+        // is visible in email analytics (the in-process path tracks 'sent' too;
+        // sendRawEmail itself stays side-effect free). trackEmailEvent swallows
+        // its own errors, so this never blocks the purge below.
+        if (entry.userId && entry.emailType) {
+          await trackEmailEvent({
+            tracking: {
+              emailType: entry.emailType as EmailTrackingContext['emailType'],
+              userId: entry.userId,
+              // The DLQ row does not carry the original contentMode/redaction,
+              // so hide the body in the audit preview rather than risk leaking a
+              // sensitive payload in plaintext on recovery (defense in depth;
+              // sensitive types also set skipDlq and never reach the DLQ).
+              contentMode: 'hidden',
+            },
+            to: entry.to,
+            subject: entry.subject,
+            html: entry.html,
+            text: entry.text ?? '',
+            status: 'sent',
+          });
+        }
+
+        let purged = false;
+        try {
+          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          purged = true;
+        } catch (deleteError) {
+          deleteFailures++;
+          logger.error('CRON:email-dlq', `Resent DLQ entry ${entry.id} but purge failed`, deleteError);
+          Sentry.captureException(deleteError, {
+            tags: { component: 'cron', cron: 'email-dlq', phase: 'delete-after-send' },
+            extra: { dlqId: entry.id, to: maskEmail(entry.to) },
+          });
+        }
+        sent++;
+        logger.info('CRON:email-dlq', purged
+          ? `Resent and purged DLQ entry ${entry.id}`
+          : `Resent DLQ entry ${entry.id}; purge deferred by processing lease`);
+      } catch (error) {
+        const nextAttempts = entry.attempts + 1;
+        const errMessage = error instanceof Error ? error.message : String(error);
+
+        if (nextAttempts >= entry.maxAttempts) {
+          await prisma.emailDeadLetter.update({
+            where: { id: entry.id },
+            data: {
+              attempts: nextAttempts,
+              lastError: errMessage.slice(0, 2000),
+              // Push far into the future so data-purge can sweep it.
+              nextRetryAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
+            },
+          });
+          abandoned++;
+          logger.error('CRON:email-dlq', `Abandoned DLQ entry ${entry.id} after ${nextAttempts} attempts`, error);
+          Sentry.captureException(error instanceof Error ? error : new Error(errMessage), {
+            tags: { component: 'cron', cron: 'email-dlq', phase: 'abandoned' },
+            extra: { dlqId: entry.id, to: maskEmail(entry.to), attempts: nextAttempts },
+          });
+        } else {
+          const backoffIndex = Math.min(nextAttempts - 1, BACKOFF_MINUTES.length - 1);
+          const nextRetryAt = new Date(now.getTime() + BACKOFF_MINUTES[backoffIndex] * 60 * 1000);
+          await prisma.emailDeadLetter.update({
+            where: { id: entry.id },
+            data: {
+              attempts: nextAttempts,
+              lastError: errMessage.slice(0, 2000),
+              nextRetryAt,
+            },
+          });
+          failed++;
+          logger.warn('CRON:email-dlq', `Retry ${nextAttempts}/${entry.maxAttempts} failed for ${entry.id}, next at ${nextRetryAt.toISOString()}`);
+        }
+      }
+    }
+
+    logger.info('CRON:email-dlq', 'DLQ processing completed', {
+      candidates: candidates.length,
+      sent,
+      failed,
+      abandoned,
+      deleteFailures,
+    });
+
+    return NextResponse.json({
+      ok: true,
+      candidates: candidates.length,
+      sent,
+      failed,
+      abandoned,
+      deleteFailures,
+      timestamp: now.toISOString(),
+    });
+  } catch (error) {
+    await logger.cronError('email-dlq', 'Cron failed', error);
+    return NextResponse.json({ ok: false, error: 'Email DLQ cron failed' }, { status: 500 });
+  }
+}

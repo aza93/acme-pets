@@ -1,0 +1,193 @@
+// Validation rules for forms
+// All error messages return translation keys (e.g. 'validation.nameMinLength')
+// Components must use t(errorKey) to display the translated message
+import validator from 'validator';
+
+export interface ValidationResult {
+  isValid: boolean;
+  message?: string;
+}
+
+export interface PasswordValidation {
+  minLength: boolean;
+  hasUppercase: boolean;
+  hasLowercase: boolean;
+  hasNumber: boolean;
+  isValid: boolean;
+}
+
+/**
+ * Validate name (min 2 characters, only letters, spaces, hyphens)
+ */
+export function validateName(name: string): ValidationResult {
+  const trimmed = name.trim();
+
+  if (trimmed.length < 2) {
+    return { isValid: false, message: "nameMinLength" };
+  }
+
+  if (trimmed.length > 50) {
+    return { isValid: false, message: "nameTooLong" };
+  }
+
+  // Only letters, spaces, hyphens, apostrophes
+  const nameRegex = /^[a-zA-ZÀ-ÿ\s'-]+$/;
+  if (!nameRegex.test(trimmed)) {
+    return { isValid: false, message: "nameOnlyLetters" };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Validate email format
+ */
+export function validateEmail(email: string): ValidationResult {
+  const trimmed = email.trim().toLowerCase();
+
+  if (trimmed.length === 0) {
+    return { isValid: false, message: "emailRequired" };
+  }
+
+  // RFC 5322 simplified regex
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(trimmed)) {
+    return { isValid: false, message: "emailFormatInvalid" };
+  }
+
+  if (trimmed.length > 100) {
+    return { isValid: false, message: "emailTooLong" };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Validate company name (optional but if provided, min 2 characters)
+ */
+export function validateCompanyName(companyName: string): ValidationResult {
+  const trimmed = companyName.trim();
+
+  // Optional field
+  if (trimmed.length === 0) {
+    return { isValid: true };
+  }
+
+  if (trimmed.length < 2) {
+    return { isValid: false, message: "companyMinLength" };
+  }
+
+  if (trimmed.length > 100) {
+    return { isValid: false, message: "companyTooLong" };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Validate password strength
+ */
+export function validatePassword(password: string): PasswordValidation {
+  const minLength = password.length >= 8;
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasLowercase = /[a-z]/.test(password);
+  const hasNumber = /\d/.test(password);
+
+  const isValid = minLength && hasUppercase && hasLowercase && hasNumber;
+
+  return {
+    minLength,
+    hasUppercase,
+    hasLowercase,
+    hasNumber,
+    isValid
+  };
+}
+
+/**
+ * Sanitize and normalize input (XSS protection)
+ * Escapes HTML entities: < > & ' " / etc.
+ */
+export function sanitizeInput(input: string): string {
+  // 1. Trim whitespace
+  let sanitized = input.trim();
+
+  // 2. Escape HTML entities to prevent XSS
+  sanitized = validator.escape(sanitized);
+
+  return sanitized;
+}
+
+/**
+ * Normalize email (lowercase and trim)
+ */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Validate address line (min 5 characters for a valid address)
+ */
+export function validateAddress(address: string): ValidationResult {
+  const trimmed = address.trim();
+
+  if (trimmed.length === 0) {
+    return { isValid: false, message: "addressRequired" };
+  }
+
+  if (trimmed.length < 5) {
+    return { isValid: false, message: "addressMinLength" };
+  }
+
+  if (trimmed.length > 200) {
+    return { isValid: false, message: "addressTooLong" };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Validate postal code — accepts international formats (FR, UK, DE, NL, etc.)
+ * Min 2 chars, max 10 chars, alphanumeric with optional spaces and hyphens
+ */
+export function validatePostalCode(postalCode: string): ValidationResult {
+  const trimmed = postalCode.trim();
+
+  if (trimmed.length === 0) {
+    return { isValid: false, message: "postalCodeRequired" };
+  }
+
+  // International postal code: 2–10 alphanumeric chars (spaces and hyphens allowed)
+  if (!/^[A-Z0-9][A-Z0-9\s\-]{1,9}$/i.test(trimmed)) {
+    return { isValid: false, message: "postalCodeInvalid" };
+  }
+
+  return { isValid: true };
+}
+
+/**
+ * Validate city name (min 2 characters, only letters and common punctuation)
+ */
+export function validateCity(city: string): ValidationResult {
+  const trimmed = city.trim();
+
+  if (trimmed.length === 0) {
+    return { isValid: false, message: "cityRequired" };
+  }
+
+  if (trimmed.length < 2) {
+    return { isValid: false, message: "cityMinLength" };
+  }
+
+  if (trimmed.length > 100) {
+    return { isValid: false, message: "cityTooLong" };
+  }
+
+  // Only letters, spaces, hyphens, apostrophes (handles French city names like Saint-Etienne)
+  const cityRegex = /^[a-zA-ZÀ-ÿ\s'-]+$/;
+  if (!cityRegex.test(trimmed)) {
+    return { isValid: false, message: "cityOnlyLetters" };
+  }
+
+  return { isValid: true };
+}

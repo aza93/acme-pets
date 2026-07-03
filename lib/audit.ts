@@ -1,0 +1,140 @@
+import { Prisma } from '@/lib/generated/prisma/client';
+import { prisma } from './prisma';
+import { logger } from './logger';
+
+// Canonical action codes. Adding a new code = new line here so we get a
+// grep-friendly view of every auditable event in the app.
+export type AuditAction =
+  | 'account.activated'
+  | 'account.logged_in'
+  | 'account.login_failed'
+  | 'gdpr.erasure.requested'
+  | 'gdpr.erasure.completed'
+  | 'gdpr.export.requested'
+  | 'gdpr.profile.updated'
+  | 'user.settings.updated'
+  | 'password.reset.requested'
+  | 'email.sent'
+  | 'email.failed'
+  | 'email.queued_dlq'
+  | 'email.provider_event'
+  | 'email.suppressed'
+  | 'email.skipped_suppressed'
+  | 'stripe.webhook.processed'
+  // Triggered when the user changes plan from the settings (upgrade /
+  // downgrade / billing interval swap). Stripe keeps its own ledger, but the
+  // app-level audit log captures intent + actor IP so a dispute ("I never
+  // asked for this plan") can be traced to the exact UI action.
+  | 'subscription.plan_changed'
+  | 'cgu.accepted'
+  | 'bug_report.created'
+  // Backoffice actions (subject = target user, actor = admin via metadata.adminUserId)
+  | 'admin.bug_report.updated'
+  | 'admin.note.added'
+  | 'admin.stripe.resynced'
+  | 'admin.erasure.triggered'
+  | 'admin.export.triggered'
+  | 'admin.verification.resent'
+  | 'admin.trial.adjusted'
+  // Phase 4.2 — workspace events. The metadata payload always contains
+  // `workspaceId`; depending on the action it may also carry `targetUserId`,
+  // `email`, `role`.
+  | 'workspace.member.invited'
+  | 'workspace.member.invitation_cancelled'
+  | 'workspace.member.invitation_accepted'
+  | 'workspace.member.invitation_resent'
+  | 'workspace.member.role_changed'
+  | 'workspace.member.removed'
+  | 'workspace.member.left'
+  // Phase 4.3 — outbound webhook lifecycle events
+  | 'webhook.endpoint.created'
+  | 'webhook.endpoint.updated'
+  | 'webhook.endpoint.deleted'
+  // Triggered after a non-first analysis when the diff with the previous
+  // statement is meaningful (price change, disappeared sub, or 3+ new
+  // services). Used as an idempotency marker so retries of the upload
+  // pipeline cannot double-send the recap.
+  | 'analysis.recap_email_sent'
+  // 2FA lifecycle. Every state change (enable, disable, regen backup codes,
+  // trust a device) is logged so a compromise can be traced back. Challenge
+  // success/failure events let us spot brute-force attempts before the
+  // rate-limiter trips.
+  | '2fa.enabled'
+  | '2fa.disabled'
+  | '2fa.challenge_succeeded'
+  | '2fa.challenge_failed'
+  | '2fa.backup_code_used'
+  | '2fa.backup_codes_regenerated'
+  | '2fa.trusted_device_added'
+  | '2fa.trusted_device_revoked'
+  | '2fa.admin_disable_blocked'
+  | '2fa.admin_setup_enforced'
+  // Admin governance lifecycle. AdminMembership table operations. Every
+  // mutation (invite, accept, revoke, bootstrap) is audited so the
+  // backoffice access history is reconstructible. `metadata` always carries
+  // `targetUserId` / `targetEmail` when applicable + the actor's truncated IP.
+  | 'admin.bootstrapped'
+  | 'admin.invited'
+  | 'admin.invitation_resent'
+  | 'admin.invitation_cancelled'
+  | 'admin.invitation_accepted'
+  | 'admin.invitation_expired'
+  | 'admin.invitations_cascade_erased'
+  | 'admin.revoked';
+
+// Truncate IP to /24 (IPv4) or /48 (IPv6) before persisting.
+// CNIL treats full IP as personal data (CJUE Breyer 2016). Storing a network
+// prefix is enough for forensic grouping (same subnet / ISP) without exposing
+// the individual device. IPv4 zeroes the last octet; IPv6 keeps the first
+// three hextets (= /48, the smallest ISP allocation per RFC 6177).
+export function truncateIp(ip: string | null | undefined): string | null {
+  if (!ip) return null;
+  const trimmed = ip.trim();
+  if (!trimmed) return null;
+  if (trimmed.includes('.')) {
+    const parts = trimmed.split('.');
+    if (parts.length !== 4) return null;
+    return `${parts[0]}.${parts[1]}.${parts[2]}.0`;
+  }
+  if (trimmed.includes(':')) {
+    const parts = trimmed.split(':');
+    return parts.slice(0, 3).join(':') + '::';
+  }
+  return null;
+}
+
+// Persist a GDPR-relevant action. Best-effort: failures are logged but never
+// propagated because an audit-log write must never break the business
+// operation it is observing (RGPD rights-of-the-data-subject take priority
+// over instrumentation).
+//
+// Any `metadata.ip` field is truncated automatically before storage so the
+// caller does not have to remember. This is enforced here (not at the edge)
+// so future callers cannot forget and leak full IPs into the JSONB column.
+export async function auditLog(params: {
+  userId: string | null;
+  action: AuditAction;
+  metadata?: Record<string, unknown>;
+}): Promise<void> {
+  try {
+    const metadata = params.metadata ? { ...params.metadata } : undefined;
+    if (metadata && typeof metadata.ip === 'string') {
+      metadata.ip = truncateIp(metadata.ip);
+    }
+    await prisma.auditLog.create({
+      data: {
+        userId: params.userId,
+        action: params.action,
+        metadata: metadata
+          ? (metadata as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
+      },
+    });
+  } catch (err) {
+    logger.error(
+      'AUDIT',
+      `Failed to persist audit log (${params.action})`,
+      err instanceof Error ? err : new Error(String(err)),
+    );
+  }
+}
