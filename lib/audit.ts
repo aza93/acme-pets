@@ -36,16 +36,6 @@ export type AuditAction =
   | 'admin.export.triggered'
   | 'admin.verification.resent'
   | 'admin.trial.adjusted'
-  // Phase 4.2 — workspace events. The metadata payload always contains
-  // `workspaceId`; depending on the action it may also carry `targetUserId`,
-  // `email`, `role`.
-  | 'workspace.member.invited'
-  | 'workspace.member.invitation_cancelled'
-  | 'workspace.member.invitation_accepted'
-  | 'workspace.member.invitation_resent'
-  | 'workspace.member.role_changed'
-  | 'workspace.member.removed'
-  | 'workspace.member.left'
   // Phase 4.3 — outbound webhook lifecycle events
   | 'webhook.endpoint.created'
   | 'webhook.endpoint.updated'
