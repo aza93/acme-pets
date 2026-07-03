@@ -102,7 +102,6 @@ export default async function AdminBugReportsPage({
             { description: { contains: q, mode: 'insensitive' } },
             { emailSnapshot: { contains: q, mode: 'insensitive' } },
             { nameSnapshot: { contains: q, mode: 'insensitive' } },
-            { companyNameSnapshot: { contains: q, mode: 'insensitive' } },
             { pathname: { contains: q, mode: 'insensitive' } },
           ],
         }

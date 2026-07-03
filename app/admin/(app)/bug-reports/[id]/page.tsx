@@ -80,7 +80,6 @@ export default async function AdminBugReportDetailPage({
           id: true,
           email: true,
           name: true,
-          companyName: true,
           locale: true,
           subscription: {
             select: {
@@ -191,8 +190,7 @@ export default async function AdminBugReportDetailPage({
                 )}
               />
               <Field label="Nom snapshot" value={report.nameSnapshot} />
-              <Field label="Société snapshot" value={report.companyNameSnapshot} />
-              <Field label="Compte actuel" value={report.user ? [report.user.name, report.user.companyName].filter(Boolean).join(' · ') : null} />
+              <Field label="Compte actuel" value={report.user ? report.user.name : null} />
               <Field label="Locale actuelle" value={report.user?.locale} />
               <Field label="Abonnement actuel" value={report.user ? [report.user.subscription?.plan, report.user.subscription?.status].filter(Boolean).join(' · ') : null} />
             </div>

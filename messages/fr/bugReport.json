@@ -12,15 +12,15 @@
   "fields": {
     "reporterName": {
       "label": "Votre nom",
-      "placeholder": "Nom ou société"
+      "placeholder": "Votre nom"
     },
     "reporterEmail": {
       "label": "Email de contact",
-      "placeholder": "vous@entreprise.com"
+      "placeholder": "vous@email.com"
     },
     "title": {
       "label": "Titre du problème",
-      "placeholder": "Ex. Le bouton d'export ne répond plus",
+      "placeholder": "Ex. La liste de courses ne s'affiche plus",
       "hint": "{count}/{min} caractères minimum."
     },
     "severity": {

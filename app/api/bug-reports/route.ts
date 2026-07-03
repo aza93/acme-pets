@@ -64,7 +64,6 @@ export async function POST(request: NextRequest) {
             id: true,
             email: true,
             name: true,
-            companyName: true,
             locale: true,
             subscription: {
               select: {
@@ -104,7 +103,6 @@ export async function POST(request: NextRequest) {
         userId: user?.id ?? null,
         emailSnapshot,
         nameSnapshot: user?.name ?? publicName,
-        companyNameSnapshot: user?.companyName ?? null,
         title: sanitizedText(parsed.data.title),
         description: sanitizedText(parsed.data.description),
         stepsToReproduce: nullableSanitizedText(parsed.data.stepsToReproduce),

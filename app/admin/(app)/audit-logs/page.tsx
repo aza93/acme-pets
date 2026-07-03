@@ -34,15 +34,6 @@ const KNOWN_ACTIONS = [
   'admin.erasure.triggered',
   'admin.export.triggered',
   'admin.verification.resent',
-  'workspace.member.invited',
-  'workspace.member.invitation_accepted',
-  'workspace.member.invitation_cancelled',
-  'workspace.member.removed',
-  'workspace.member.role_changed',
-  'workspace.member.left',
-  'webhook.endpoint.created',
-  'webhook.endpoint.updated',
-  'webhook.endpoint.deleted',
   'analysis.recap_email_sent',
 ] as const;
 
