@@ -4,11 +4,11 @@
   "close": "Fermer la fenêtre de signalement",
   "cancel": "Annuler",
   "submit": "Envoyer",
-  "footerPrivacy": "Aucune pièce jointe n'est acceptée ici. Ne collez pas de relevé bancaire ni de donnée sensible.",
+  "footerPrivacy": "Aucune pièce jointe n'est acceptée ici. Ne collez pas de donnée personnelle sensible.",
   "privacyPolicyLink": "Voir la politique de confidentialité",
   "privacyTitle": "Ce qui est envoyé",
-  "privacyDescription": "Votre message, votre compte et les infos de page si l'option est cochée. Aucun fichier, cookie, mot de passe ou relevé bancaire.",
-  "privacyDescriptionPublic": "Votre message, votre email et les infos de page si l'option est cochée. Aucun fichier, cookie, mot de passe ou relevé bancaire.",
+  "privacyDescription": "Votre message, votre compte et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
+  "privacyDescriptionPublic": "Votre message, votre email et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
   "fields": {
     "reporterName": {
       "label": "Votre nom",
