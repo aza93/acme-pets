@@ -27,6 +27,7 @@ export type EmailTrackingContext = {
     | 'bug_report_received'
     | 'payment_method_expiring'
     | 'weekly_menus'
+    | 'reminders'
     | 'email_change_verification'
     | 'email_change_notice';
   locale?: string;
