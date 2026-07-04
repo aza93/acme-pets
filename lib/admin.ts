@@ -57,9 +57,12 @@ export async function isAdmin(userId: string): Promise<boolean> {
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { email: true },
+    select: { email: true, emailVerified: true },
   });
-  if (isAdminByEnvFallback(user?.email)) {
+  // Defense in depth: the break-glass grant only counts for a PROVEN inbox.
+  // Email changes are verify-before-switch so emailVerified should always be
+  // set, but any other write path to User.email must not mint an admin.
+  if (user?.emailVerified && isAdminByEnvFallback(user.email)) {
     logger.warn(
       'ADMIN:break_glass_fallback',
       `User granted admin via ADMIN_EMAILS env (no AdminMembership row) - userId: ${userId}`,
