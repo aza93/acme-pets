@@ -15,6 +15,8 @@ export type EmailTrackingContext = {
     | 'inactivity_warning'
     | 'payment_failed'
     | 'subscription_activated'
+    | 'subscription_paused'
+    | 'subscription_resumed'
     | 'two_factor_enabled'
     | 'two_factor_disabled'
     | 'admin_invitation'
