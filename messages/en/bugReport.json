@@ -1,86 +1,86 @@
 {
-  "title": "Signaler un bug",
-  "description": "Décrivez simplement ce qui ne marche pas. L'équipe recevra votre message et les infos de page si vous laissez l'option cochée.",
-  "close": "Fermer la fenêtre de signalement",
-  "cancel": "Annuler",
-  "submit": "Envoyer",
-  "footerPrivacy": "Aucune pièce jointe n'est acceptée ici. Ne collez pas de donnée personnelle sensible.",
-  "privacyPolicyLink": "Voir la politique de confidentialité",
-  "privacyTitle": "Ce qui est envoyé",
-  "privacyDescription": "Votre message, votre compte et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
-  "privacyDescriptionPublic": "Votre message, votre email et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
+  "title": "Report a bug",
+  "description": "Just describe what isn’t working. The team will receive your message and the page info if you leave the option checked.",
+  "close": "Close the bug report window",
+  "cancel": "Cancel",
+  "submit": "Send",
+  "footerPrivacy": "Attachments are not accepted here. Don’t paste any sensitive personal data.",
+  "privacyPolicyLink": "View the privacy policy",
+  "privacyTitle": "What gets sent",
+  "privacyDescription": "Your message, your account, and the page info if the option is checked. No files, cookies, or passwords.",
+  "privacyDescriptionPublic": "Your message, your email, and the page info if the option is checked. No files, cookies, or passwords.",
   "fields": {
     "reporterName": {
-      "label": "Votre nom",
-      "placeholder": "Nom ou société"
+      "label": "Your name",
+      "placeholder": "Your name"
     },
     "reporterEmail": {
-      "label": "Email de contact",
-      "placeholder": "vous@entreprise.com"
+      "label": "Contact email",
+      "placeholder": "you@email.com"
     },
     "title": {
-      "label": "Titre du problème",
-      "placeholder": "Ex. Le bouton d'export ne répond plus",
-      "hint": "{count}/{min} caractères minimum."
+      "label": "Issue title",
+      "placeholder": "E.g. The shopping list no longer displays",
+      "hint": "{count}/{min} characters minimum."
     },
     "severity": {
       "label": "Impact"
     },
     "description": {
       "label": "Description",
-      "placeholder": "Expliquez ce qui s'est passé, depuis quelle page, et si le problème est reproductible.",
-      "hint": "{count}/{min} caractères minimum. Une phrase suffit."
+      "placeholder": "Explain what happened, from which page, and whether the issue is reproducible.",
+      "hint": "{count}/{min} characters minimum. One sentence is enough."
     },
     "expected": {
-      "label": "Résultat attendu",
-      "placeholder": "Ce que vous pensiez obtenir."
+      "label": "Expected result",
+      "placeholder": "What you expected to get."
     },
     "actual": {
-      "label": "Résultat observé",
-      "placeholder": "Ce que Product a affiché ou fait à la place."
+      "label": "Actual result",
+      "placeholder": "What Product displayed or did instead."
     },
     "steps": {
-      "label": "Étapes pour reproduire",
-      "placeholder": "1. Ouvrir...\n2. Cliquer...\n3. Constater..."
+      "label": "Steps to reproduce",
+      "placeholder": "1. Open...\n2. Click...\n3. Notice..."
     }
   },
   "details": {
-    "title": "Ajouter des détails de reproduction (optionnel)",
-    "description": "Utile si vous savez ce que vous attendiez, ce que vous avez vu, ou les étapes exactes."
+    "title": "Add reproduction details (optional)",
+    "description": "Helpful if you know what you expected, what you saw, or the exact steps."
   },
   "severity": {
-    "low": "Mineur",
-    "medium": "Gênant",
-    "high": "Important",
-    "critical": "Bloquant"
+    "low": "Minor",
+    "medium": "Annoying",
+    "high": "Major",
+    "critical": "Blocking"
   },
   "context": {
-    "label": "Joindre les infos techniques de la page",
-    "description": "Cette option aide l'équipe à reproduire le bug sans vous redemander la page et l'environnement utilisés.",
-    "statusOn": "Activé : ces infos seront jointes au signalement.",
-    "statusOff": "Désactivé : seul votre message sera envoyé.",
+    "label": "Attach the page’s technical info",
+    "description": "This option helps the team reproduce the bug without asking you again for the page and environment you used.",
+    "statusOn": "Enabled: this info will be attached to the report.",
+    "statusOff": "Disabled: only your message will be sent.",
     "items": {
-      "page": "Page actuelle",
-      "browser": "Navigateur",
-      "screen": "Taille d'écran",
-      "theme": "Thème",
-      "language": "Langue {locale}"
+      "page": "Current page",
+      "browser": "Browser",
+      "screen": "Screen size",
+      "theme": "Theme",
+      "language": "Language {locale}"
     }
   },
   "errors": {
-    "reporterEmail": "Ajoutez un email valide pour que l'équipe puisse vous répondre.",
-    "title": "Le titre doit contenir au moins {min} caractères.",
-    "description": "La description doit contenir au moins {min} caractères."
+    "reporterEmail": "Add a valid email so the team can get back to you.",
+    "title": "The title must be at least {min} characters.",
+    "description": "The description must be at least {min} characters."
   },
   "toast": {
-    "success": "Bug transmis. Référence : {reference}",
-    "error": "Impossible d'envoyer le signalement",
-    "formError": "Corrigez les champs indiqués.",
-    "rateLimited": "Trop de signalements envoyés. Réessayez dans {minutes} min.",
+    "success": "Bug submitted. Reference: {reference}",
+    "error": "Unable to send the report",
+    "formError": "Fix the highlighted fields.",
+    "rateLimited": "Too many reports sent. Try again in {minutes} min.",
     "defaultReference": "BUG"
   },
   "launcher": {
-    "label": "Signaler un bug",
-    "ariaLabel": "Signaler un bug à l'équipe Product"
+    "label": "Report a bug",
+    "ariaLabel": "Report a bug to the Product team"
   }
 }
