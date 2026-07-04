@@ -14,6 +14,8 @@ export type AuditAction =
   | 'account.email_changed'
   | 'gdpr.erasure.requested'
   | 'gdpr.erasure.completed'
+  // Automatic erasure triggered by the inactivity-purge cron (no admin actor).
+  | 'inactivity.erasure.triggered'
   | 'gdpr.export.requested'
   | 'gdpr.profile.updated'
   | 'user.settings.updated'
