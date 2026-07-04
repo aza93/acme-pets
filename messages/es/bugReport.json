@@ -1,86 +1,86 @@
 {
-  "title": "Signaler un bug",
-  "description": "Décrivez simplement ce qui ne marche pas. L'équipe recevra votre message et les infos de page si vous laissez l'option cochée.",
-  "close": "Fermer la fenêtre de signalement",
-  "cancel": "Annuler",
-  "submit": "Envoyer",
-  "footerPrivacy": "Aucune pièce jointe n'est acceptée ici. Ne collez pas de donnée personnelle sensible.",
-  "privacyPolicyLink": "Voir la politique de confidentialité",
-  "privacyTitle": "Ce qui est envoyé",
-  "privacyDescription": "Votre message, votre compte et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
-  "privacyDescriptionPublic": "Votre message, votre email et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
+  "title": "Informar de un error",
+  "description": "Cuéntanos sin más qué es lo que no funciona. El equipo recibirá tu mensaje y los datos de la página si dejas la opción marcada.",
+  "close": "Cerrar la ventana de informe",
+  "cancel": "Cancelar",
+  "submit": "Enviar",
+  "footerPrivacy": "Aquí no se aceptan archivos adjuntos. No pegues datos personales sensibles.",
+  "privacyPolicyLink": "Ver la política de privacidad",
+  "privacyTitle": "Qué se envía",
+  "privacyDescription": "Tu mensaje, tu cuenta y los datos de la página si la opción está marcada. Ningún archivo, cookie ni contraseña.",
+  "privacyDescriptionPublic": "Tu mensaje, tu email y los datos de la página si la opción está marcada. Ningún archivo, cookie ni contraseña.",
   "fields": {
     "reporterName": {
-      "label": "Votre nom",
-      "placeholder": "Nom ou société"
+      "label": "Tu nombre",
+      "placeholder": "Tu nombre"
     },
     "reporterEmail": {
-      "label": "Email de contact",
-      "placeholder": "vous@entreprise.com"
+      "label": "Email de contacto",
+      "placeholder": "tu@email.com"
     },
     "title": {
-      "label": "Titre du problème",
-      "placeholder": "Ex. Le bouton d'export ne répond plus",
-      "hint": "{count}/{min} caractères minimum."
+      "label": "Título del problema",
+      "placeholder": "Ej. La lista de la compra ya no se muestra",
+      "hint": "{count}/{min} caracteres como mínimo."
     },
     "severity": {
-      "label": "Impact"
+      "label": "Impacto"
     },
     "description": {
-      "label": "Description",
-      "placeholder": "Expliquez ce qui s'est passé, depuis quelle page, et si le problème est reproductible.",
-      "hint": "{count}/{min} caractères minimum. Une phrase suffit."
+      "label": "Descripción",
+      "placeholder": "Explica qué ha pasado, desde qué página y si el problema se puede reproducir.",
+      "hint": "{count}/{min} caracteres como mínimo. Basta con una frase."
     },
     "expected": {
-      "label": "Résultat attendu",
-      "placeholder": "Ce que vous pensiez obtenir."
+      "label": "Resultado esperado",
+      "placeholder": "Lo que esperabas obtener."
     },
     "actual": {
-      "label": "Résultat observé",
-      "placeholder": "Ce que Product a affiché ou fait à la place."
+      "label": "Resultado observado",
+      "placeholder": "Lo que Product mostró o hizo en su lugar."
     },
     "steps": {
-      "label": "Étapes pour reproduire",
-      "placeholder": "1. Ouvrir...\n2. Cliquer...\n3. Constater..."
+      "label": "Pasos para reproducirlo",
+      "placeholder": "1. Abrir...\n2. Hacer clic...\n3. Comprobar..."
     }
   },
   "details": {
-    "title": "Ajouter des détails de reproduction (optionnel)",
-    "description": "Utile si vous savez ce que vous attendiez, ce que vous avez vu, ou les étapes exactes."
+    "title": "Añadir detalles de reproducción (opcional)",
+    "description": "Útil si sabes qué esperabas, qué viste o los pasos exactos."
   },
   "severity": {
-    "low": "Mineur",
-    "medium": "Gênant",
-    "high": "Important",
-    "critical": "Bloquant"
+    "low": "Menor",
+    "medium": "Molesto",
+    "high": "Importante",
+    "critical": "Bloqueante"
   },
   "context": {
-    "label": "Joindre les infos techniques de la page",
-    "description": "Cette option aide l'équipe à reproduire le bug sans vous redemander la page et l'environnement utilisés.",
-    "statusOn": "Activé : ces infos seront jointes au signalement.",
-    "statusOff": "Désactivé : seul votre message sera envoyé.",
+    "label": "Adjuntar los datos técnicos de la página",
+    "description": "Esta opción ayuda al equipo a reproducir el error sin tener que volver a preguntarte la página y el entorno que usabas.",
+    "statusOn": "Activado: estos datos se adjuntarán al informe.",
+    "statusOff": "Desactivado: solo se enviará tu mensaje.",
     "items": {
-      "page": "Page actuelle",
-      "browser": "Navigateur",
-      "screen": "Taille d'écran",
-      "theme": "Thème",
-      "language": "Langue {locale}"
+      "page": "Página actual",
+      "browser": "Navegador",
+      "screen": "Tamaño de pantalla",
+      "theme": "Tema",
+      "language": "Idioma {locale}"
     }
   },
   "errors": {
-    "reporterEmail": "Ajoutez un email valide pour que l'équipe puisse vous répondre.",
-    "title": "Le titre doit contenir au moins {min} caractères.",
-    "description": "La description doit contenir au moins {min} caractères."
+    "reporterEmail": "Añade un email válido para que el equipo pueda responderte.",
+    "title": "El título debe contener al menos {min} caracteres.",
+    "description": "La descripción debe contener al menos {min} caracteres."
   },
   "toast": {
-    "success": "Bug transmis. Référence : {reference}",
-    "error": "Impossible d'envoyer le signalement",
-    "formError": "Corrigez les champs indiqués.",
-    "rateLimited": "Trop de signalements envoyés. Réessayez dans {minutes} min.",
+    "success": "Error enviado. Referencia: {reference}",
+    "error": "No se ha podido enviar el informe",
+    "formError": "Corrige los campos indicados.",
+    "rateLimited": "Has enviado demasiados informes. Vuelve a intentarlo en {minutes} min.",
     "defaultReference": "BUG"
   },
   "launcher": {
-    "label": "Signaler un bug",
-    "ariaLabel": "Signaler un bug à l'équipe Product"
+    "label": "Informar de un error",
+    "ariaLabel": "Informar de un error al equipo de Product"
   }
 }
