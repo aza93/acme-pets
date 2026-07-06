@@ -45,6 +45,28 @@ export async function GET(request: NextRequest) {
 
     for (const entry of candidates) {
       try {
+        // Recurring emails (weekly menus / reminders / trial reminders) are the
+        // only DLQ payloads a user can opt out of. If they unsubscribed AFTER
+        // the original send failed, honour it — drop the row instead of
+        // re-sending a now-unwanted email days later. (Account deletion already
+        // clears DLQ rows; suppression bounces are handled in sendRawEmail.)
+        const OPT_OUT_FLAG: Record<string, 'weeklyMenusEmailEnabled' | 'remindersEnabled' | 'trialReminderEnabled'> = {
+          weekly_menus: 'weeklyMenusEmailEnabled',
+          reminders: 'remindersEnabled',
+          trial_ending: 'trialReminderEnabled',
+        };
+        const optOutFlag = entry.userId && entry.emailType ? OPT_OUT_FLAG[entry.emailType] : undefined;
+        if (entry.userId && optOutFlag) {
+          const settings = await prisma.userSettings.findUnique({
+            where: { userId: entry.userId },
+            select: { weeklyMenusEmailEnabled: true, remindersEnabled: true, trialReminderEnabled: true },
+          });
+          if (settings && settings[optOutFlag] === false) {
+            await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+            continue;
+          }
+        }
+
         const processingLeaseUntil = new Date(now.getTime() + PROCESSING_LEASE_DAYS * 24 * 60 * 60 * 1000);
         // Increment attempts at lease time so a process death between this
         // update and sendRawEmail still consumes one retry slot — otherwise
