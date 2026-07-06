@@ -10,6 +10,8 @@ export type EmailTrackingContext = {
     | 'account_deleted'
     | 'trial_ending'
     | 'trial_ended'
+    | 'beta_ending_warning'
+    | 'beta_ended'
     | 'win_back'
     | 'cancellation_confirmed'
     | 'account_exists'
