@@ -43,12 +43,12 @@ export async function POST(request: NextRequest) {
 
   const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
   if (!contentType.includes('application/json')) {
-    return NextResponse.json({ error: 'Seul le JSON est accepté' }, { status: 415 });
+    return NextResponse.json({ error: 'unsupported_media_type' }, { status: 415 });
   }
 
   const body = await request.json().catch(() => null);
   if (body === null) {
-    return NextResponse.json({ error: 'JSON body invalide' }, { status: 400 });
+    return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
   }
 
   const parsed = parseBody(BugReportCreateSchema, body);
@@ -77,13 +77,13 @@ export async function POST(request: NextRequest) {
 
     if (session?.user?.id && !user) {
       logger.warn('BUG_REPORT:create', `User not found - userId: ${session.user.id}`);
-      return NextResponse.json({ error: 'Utilisateur introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'user_not_found' }, { status: 404 });
     }
 
     const publicEmail = parsed.data.reporterEmail?.trim().toLowerCase() || null;
     const publicName = nullableSanitizedText(parsed.data.reporterName);
     if (!user && !publicEmail) {
-      return NextResponse.json({ error: 'Email requis' }, { status: 400 });
+      return NextResponse.json({ error: 'email_required' }, { status: 400 });
     }
 
     const locale = user?.locale ?? request.cookies.get('NEXT_LOCALE')?.value ?? 'fr';
@@ -213,6 +213,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     logger.error('BUG_REPORT:create', 'Failed to create bug report', error instanceof Error ? error : new Error(String(error)));
-    return NextResponse.json({ error: 'Erreur interne' }, { status: 500 });
+    return NextResponse.json({ error: 'internal_error' }, { status: 500 });
   }
 }

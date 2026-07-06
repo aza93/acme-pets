@@ -149,7 +149,10 @@ export function BugReportDialog({
         if (response.status === 429 && typeof body.retryMinutes === 'number') {
           throw new Error(t('toast.rateLimited', { minutes: body.retryMinutes }));
         }
-        throw new Error(typeof body.error === 'string' ? body.error : t('toast.error'));
+        // The API returns machine codes (or Zod validation text), never
+        // user-facing copy — always surface the localized generic message so
+        // es/it users never see a raw French/English string.
+        throw new Error(t('toast.error'));
       }
 
       toast.success(t('toast.success', { reference: body.reference ?? t('toast.defaultReference') }));
