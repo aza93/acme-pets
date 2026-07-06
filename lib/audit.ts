@@ -20,6 +20,10 @@ export type AuditAction =
   | 'gdpr.profile.updated'
   | 'user.settings.updated'
   | 'password.reset.requested'
+  // `email.sending` is the mark-before-send sentinel written by lifecycle
+  // crons (e.g. beta-ending-warning) BEFORE the SMTP call so a retry skips a
+  // user already being sent to; the dedup query reads it alongside sent/dlq.
+  | 'email.sending'
   | 'email.sent'
   | 'email.failed'
   | 'email.queued_dlq'
@@ -42,6 +46,14 @@ export type AuditAction =
   | 'admin.export.triggered'
   | 'admin.verification.resent'
   | 'admin.trial.adjusted'
+  // Free-access grants (beta tester / complimentary) and per-user Stripe
+  // discounts, plus global config edits. Grants/discount are keyed by the
+  // target user; settings by the admin actor (metadata.adminUserId).
+  | 'admin.access.granted'
+  | 'admin.access.revoked'
+  | 'admin.discount.set'
+  | 'admin.discount.removed'
+  | 'admin.settings.updated'
   // Phase 4.3 — outbound webhook lifecycle events
   | 'webhook.endpoint.created'
   | 'webhook.endpoint.updated'
