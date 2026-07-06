@@ -1,0 +1,86 @@
+{
+  "title": "Reportar um erro",
+  "description": "Descreva simplesmente o que não está a funcionar. A equipa receberá a sua mensagem e as informações da página se deixar a opção assinalada.",
+  "close": "Fechar a janela de reporte",
+  "cancel": "Cancelar",
+  "submit": "Enviar",
+  "footerPrivacy": "Não são aceites anexos aqui. Não cole dados pessoais sensíveis.",
+  "privacyPolicyLink": "Ver a política de privacidade",
+  "privacyTitle": "O que é enviado",
+  "privacyDescription": "A sua mensagem, a sua conta e as informações da página se a opção estiver assinalada. Nenhum ficheiro, cookie ou palavra-passe.",
+  "privacyDescriptionPublic": "A sua mensagem, o seu email e as informações da página se a opção estiver assinalada. Nenhum ficheiro, cookie ou palavra-passe.",
+  "fields": {
+    "reporterName": {
+      "label": "O seu nome",
+      "placeholder": "O seu nome"
+    },
+    "reporterEmail": {
+      "label": "Email de contacto",
+      "placeholder": "voce@email.com"
+    },
+    "title": {
+      "label": "Título do problema",
+      "placeholder": "Ex. A lista de compras deixou de aparecer",
+      "hint": "{count}/{min} carateres no mínimo."
+    },
+    "severity": {
+      "label": "Impacto"
+    },
+    "description": {
+      "label": "Descrição",
+      "placeholder": "Explique o que aconteceu, a partir de que página, e se o problema é reproduzível.",
+      "hint": "{count}/{min} carateres no mínimo. Uma frase é suficiente."
+    },
+    "expected": {
+      "label": "Resultado esperado",
+      "placeholder": "O que pensava obter."
+    },
+    "actual": {
+      "label": "Resultado observado",
+      "placeholder": "O que a Product mostrou ou fez em vez disso."
+    },
+    "steps": {
+      "label": "Passos para reproduzir",
+      "placeholder": "1. Abrir...\n2. Clicar...\n3. Constatar..."
+    }
+  },
+  "details": {
+    "title": "Adicionar detalhes de reprodução (opcional)",
+    "description": "Útil se souber o que esperava, o que viu, ou os passos exatos."
+  },
+  "severity": {
+    "low": "Menor",
+    "medium": "Incómodo",
+    "high": "Importante",
+    "critical": "Bloqueante"
+  },
+  "context": {
+    "label": "Anexar as informações técnicas da página",
+    "description": "Esta opção ajuda a equipa a reproduzir o erro sem lhe voltar a pedir a página e o ambiente utilizados.",
+    "statusOn": "Ativado: estas informações serão anexadas ao reporte.",
+    "statusOff": "Desativado: apenas a sua mensagem será enviada.",
+    "items": {
+      "page": "Página atual",
+      "browser": "Navegador",
+      "screen": "Tamanho do ecrã",
+      "theme": "Tema",
+      "language": "Idioma {locale}"
+    }
+  },
+  "errors": {
+    "reporterEmail": "Indique um email válido para que a equipa possa responder-lhe.",
+    "title": "O título deve conter pelo menos {min} carateres.",
+    "description": "A descrição deve conter pelo menos {min} carateres."
+  },
+  "toast": {
+    "success": "Erro transmitido. Referência: {reference}",
+    "error": "Não foi possível enviar o reporte",
+    "formError": "Corrija os campos indicados.",
+    "rateLimited": "Demasiados reportes enviados. Tente novamente dentro de {minutes} min.",
+    "defaultReference": "BUG"
+  },
+  "launcher": {
+    "label": "Reportar um erro",
+    "ariaLabel": "Reportar um erro à equipa Product"
+  }
+}
