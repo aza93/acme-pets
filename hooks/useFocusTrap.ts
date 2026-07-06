@@ -7,6 +7,13 @@ import { useEffect, useRef } from 'react';
  */
 export function useFocusTrap(isActive: boolean, onEscape?: () => void) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Hold onEscape in a ref so an unstable/inline callback (or one keyed on
+  // changing state, e.g. AccountDangerZone's isDeleting) doesn't re-run the
+  // trap effect and yank focus back to the first element mid-interaction.
+  const onEscapeRef = useRef(onEscape);
+  useEffect(() => {
+    onEscapeRef.current = onEscape;
+  }, [onEscape]);
 
   useEffect(() => {
     if (!isActive || !containerRef.current) return;
@@ -27,8 +34,8 @@ export function useFocusTrap(isActive: boolean, onEscape?: () => void) {
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && onEscape) {
-        onEscape();
+      if (e.key === 'Escape' && onEscapeRef.current) {
+        onEscapeRef.current();
         return;
       }
 
@@ -62,7 +69,7 @@ export function useFocusTrap(isActive: boolean, onEscape?: () => void) {
         previouslyFocused.focus();
       }
     };
-  }, [isActive, onEscape]);
+  }, [isActive]);
 
   return containerRef;
 }

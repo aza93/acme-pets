@@ -62,6 +62,18 @@ export function AppModal({
     getServerSnapshot
   );
   const panelRef = useFocusTrap(mounted, onClose ? handleEscape : undefined);
+
+  // Lock body scroll while the modal is open so touch-scrolling over the
+  // backdrop doesn't scroll the page behind it (matches Header / UserMenu).
+  useEffect(() => {
+    if (!mounted) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mounted]);
+
   const hasBody = children !== undefined && children !== null && children !== false;
 
   const headerClassName = stickyHeader
