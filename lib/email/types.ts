@@ -13,6 +13,7 @@ export type EmailTrackingContext = {
     | 'beta_ending_warning'
     | 'beta_ended'
     | 'win_back'
+    | 'win_back_paid'
     | 'activation_reminder'
     | 'cancellation_confirmed'
     | 'account_exists'
