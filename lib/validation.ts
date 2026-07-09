@@ -105,6 +105,27 @@ export function validatePassword(password: string): PasswordValidation {
 }
 
 /**
+ * Live-validate a decimal text field (weights, ages…): format only.
+ * Empty input is VALID here — requiredness belongs to submit-time checks,
+ * a field must not scream while the user simply hasn't typed yet.
+ * Accepts French and English decimal separators ("12,5" / "12.5").
+ */
+export function validateDecimalField(raw: string): ValidationResult {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return { isValid: true };
+  }
+  const normalized = trimmed.replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(normalized)) {
+    return { isValid: false, message: 'numberInvalid' };
+  }
+  if (Number(normalized) <= 0) {
+    return { isValid: false, message: 'numberPositive' };
+  }
+  return { isValid: true };
+}
+
+/**
  * Sanitize and normalize input (XSS protection)
  * Escapes HTML entities: < > & ' " / etc.
  */
