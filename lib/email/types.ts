@@ -16,6 +16,7 @@ export type EmailTrackingContext = {
     | 'win_back_paid'
     | 'activation_reminder'
     | 'cancellation_confirmed'
+    | 'subscription_reactivated'
     | 'account_exists'
     | 'inactivity_warning'
     | 'payment_failed'
