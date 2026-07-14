@@ -108,8 +108,15 @@ export default async function AdminAuditLogsPage({
   const provider = (params.provider ?? '').trim();
   const emailType = (params.emailType ?? '').trim();
   const status = (params.status ?? '').trim();
-  const dateFrom = (params.dateFrom ?? '').trim();
-  const dateTo = (params.dateTo ?? '').trim();
+  // Only calendar-valid YYYY-MM-DD values keep the filter: a hand-edited
+  // ?dateFrom=garbage would otherwise build an Invalid Date and make the
+  // Prisma query throw (500 on the whole page).
+  const isIsoDay = (s: string) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00.000Z`).getTime());
+  const rawDateFrom = (params.dateFrom ?? '').trim();
+  const rawDateTo = (params.dateTo ?? '').trim();
+  const dateFrom = isIsoDay(rawDateFrom) ? rawDateFrom : '';
+  const dateTo = isIsoDay(rawDateTo) ? rawDateTo : '';
   const page = Math.max(1, Number.parseInt(params.page ?? '1', 10) || 1);
 
   const matchingUsers = userId
