@@ -68,26 +68,6 @@ function toneForAction(action: string): 'danger' | 'info' | 'success' | 'warning
 
 const formatDate = (date: Date) => formatAdminDate(date);
 
-function sanitizeMetadataForDisplay(metadata: Prisma.JsonValue | null): unknown {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
-    return metadata;
-  }
-
-  return Object.entries(metadata as Record<string, unknown>).reduce<Record<string, unknown>>((acc, [key, value]) => {
-    if ((key === 'html' || key === 'text' || key === 'previewHtml' || key === 'previewText') && typeof value === 'string') {
-      acc[key] = `[${value.length} chars hidden]`;
-      return acc;
-    }
-
-    if (key === 'note' && typeof value === 'string' && value.length > 220) {
-      acc[key] = `${value.slice(0, 219)}...`;
-      return acc;
-    }
-
-    acc[key] = value;
-    return acc;
-  }, {});
-}
 
 function buildFilterQuery(params: {
   action: string;
@@ -238,7 +218,7 @@ export default async function AdminAuditLogsPage({
                   <th className="hidden text-left font-medium px-3 py-3 md:table-cell sm:px-5">Horodatage</th>
                   <th className="text-left font-medium px-3 py-3 sm:px-5">Action</th>
                   <th className="text-left font-medium px-3 py-3 sm:px-5">Utilisateur</th>
-                  <th className="hidden text-left font-medium px-3 py-3 lg:table-cell sm:px-5">Métadonnées</th>
+                  <th className="hidden text-left font-medium px-3 py-3 lg:table-cell sm:px-5">Détails</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -288,18 +268,24 @@ export default async function AdminAuditLogsPage({
                         <span className="text-zinc-600 text-xs">—</span>
                       )}
                     </td>
+                    {/* Raw metadata JSON is deliberately NOT shown in the list
+                        (it dwarfed every other column) — the detail page
+                        renders it in full. */}
                     <td className="hidden px-3 py-3 lg:table-cell sm:px-5">
-                      <div className="space-y-2">
-                        <code className="text-[10px] text-zinc-500 font-mono break-all">
-                          {log.metadata ? JSON.stringify(sanitizeMetadataForDisplay(log.metadata)) : '—'}
-                        </code>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                          href={`/admin/audit-logs/${log.id}`}
+                          className="inline-flex text-xs text-zinc-400 hover:text-orange-300"
+                        >
+                          {log.metadata ? 'Détails →' : 'Fiche →'}
+                        </Link>
                         {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
                           hasEmailPreview(log.metadata) && (
                             <Link
                               href={`/admin/audit-logs/${log.id}/email`}
                               className="inline-flex text-xs text-orange-300 hover:text-orange-200"
                             >
-                              Ouvrir l’aperçu email
+                              Aperçu email
                             </Link>
                           )}
                       </div>

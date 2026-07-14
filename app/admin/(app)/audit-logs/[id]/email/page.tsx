@@ -55,6 +55,12 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
         description="Aperçu tracé du contenu envoyé. Les liens à usage unique sont automatiquement masqués."
       />
 
+      <div className="mb-4">
+        <Link href="/admin/audit-logs" className="text-xs text-zinc-400 hover:text-orange-300">
+          ← Retour au journal d&apos;audit
+        </Link>
+      </div>
+
       <div className="flex flex-wrap gap-3 mb-6 text-xs text-zinc-400">
         <Badge tone="info">{labelForAction(auditLog.action)}</Badge>
         <Badge tone={previewState.mode === 'exact' ? 'success' : previewState.mode === 'redacted' ? 'warning' : 'neutral'}>
