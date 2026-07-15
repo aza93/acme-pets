@@ -36,8 +36,10 @@ export type EmailTrackingContext = {
     | 'reminders'
     | 'email_change_verification'
     | 'email_change_notice'
-    | 'comeback_reminder'
-    | 'calculation_result';
+    | 'comeback_reminder';
+  // NOTE: the calculator's "email my calculation" send is deliberately
+  // untracked (no emailType): its UI promises the address is never kept,
+  // and tracking would persist it in AuditLog.
   locale?: string;
   userId?: string | null;
   // Discriminator for emails that are sent more than once per recipient with
