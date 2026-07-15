@@ -35,7 +35,8 @@ export type EmailTrackingContext = {
     | 'weekly_menus'
     | 'reminders'
     | 'email_change_verification'
-    | 'email_change_notice';
+    | 'email_change_notice'
+    | 'comeback_reminder';
   locale?: string;
   userId?: string | null;
   // Discriminator for emails that are sent more than once per recipient with
