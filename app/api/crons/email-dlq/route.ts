@@ -85,11 +85,15 @@ export async function GET(request: NextRequest) {
           unsubscribeUrl: entry.unsubscribeUrl,
         });
 
-        // Emit the delivery event for attributed rows so a DLQ-recovered send
-        // is visible in email analytics (the in-process path tracks 'sent' too;
-        // sendRawEmail itself stays side-effect free). trackEmailEvent swallows
-        // its own errors, so this never blocks the purge below.
-        if (entry.userId && entry.emailType) {
+        // Emit the delivery event so a DLQ-recovered send is visible in email
+        // analytics (the in-process path tracks 'sent' too; sendRawEmail
+        // itself stays side-effect free). Also for USERLESS rows (comeback
+        // reminders go to visitor addresses): the admin funnel counts sends
+        // from this very trail, and the initial 'queued_dlq' row already
+        // carries the same address — tracking the recovery adds nothing new
+        // GDPR-wise. trackEmailEvent swallows its own errors, so this never
+        // blocks the purge below.
+        if (entry.emailType) {
           await trackEmailEvent({
             tracking: {
               emailType: entry.emailType as EmailTrackingContext['emailType'],
