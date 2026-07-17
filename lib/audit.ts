@@ -38,6 +38,12 @@ export type AuditAction =
   | 'subscription.plan_changed'
   | 'cgu.accepted'
   | 'bug_report.created'
+  // Pet profile lifecycle. `pet.updated` carries a field-level before/after
+  // diff so a support dispute ("my menus changed by themselves") can be
+  // traced to the exact edit that recomputed them.
+  | 'pet.created'
+  | 'pet.updated'
+  | 'pet.deleted'
   // Backoffice actions (subject = target user, actor = admin via metadata.adminUserId)
   | 'admin.bug_report.updated'
   | 'admin.note.added'
