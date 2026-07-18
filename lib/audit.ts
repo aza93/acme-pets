@@ -44,6 +44,9 @@ export type AuditAction =
   | 'pet.created'
   | 'pet.updated'
   | 'pet.deleted'
+  // Menu personalization change (starch days, category exclusions) with the
+  // effective week — traces "my menus changed" to the exact preference edit.
+  | 'pet.preferences.updated'
   // Backoffice actions (subject = target user, actor = admin via metadata.adminUserId)
   | 'admin.bug_report.updated'
   | 'admin.note.added'
