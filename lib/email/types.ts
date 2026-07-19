@@ -37,7 +37,8 @@ export type EmailTrackingContext = {
     | 'reminders'
     | 'email_change_verification'
     | 'email_change_notice'
-    | 'comeback_reminder';
+    | 'comeback_reminder'
+    | 'calculator_nurture';
   // NOTE: the calculator's "email my calculation" send is deliberately
   // untracked (no emailType): its UI promises the address is never kept,
   // and tracking would persist it in AuditLog.
