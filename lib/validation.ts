@@ -140,6 +140,19 @@ export function sanitizeInput(input: string): string {
 }
 
 /**
+ * Collapse a free-text field (comment, ingredient wish) to a single clean line.
+ * Control/format chars — including newlines and tabs — are mapped to a SPACE
+ * (not deleted) so words on adjacent lines never fuse ("a\nb" -> "a b", not
+ * "ab"), then runs of whitespace collapse and the result is trimmed.
+ */
+export function normalizeFreeText(input: string): string {
+  return input
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
  * Normalize email (lowercase and trim)
  */
 export function normalizeEmail(email: string): string {
