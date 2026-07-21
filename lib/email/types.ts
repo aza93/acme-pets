@@ -35,6 +35,7 @@ export type EmailTrackingContext = {
     | 'payment_method_expiring'
     | 'weekly_menus'
     | 'reminders'
+    | 'mealReminder'
     | 'email_change_verification'
     | 'email_change_notice'
     | 'comeback_reminder'
