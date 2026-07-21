@@ -36,6 +36,7 @@ export type EmailTrackingContext = {
     | 'weekly_menus'
     | 'reminders'
     | 'mealReminder'
+    | 'productNews'
     | 'email_change_verification'
     | 'email_change_notice'
     | 'comeback_reminder'

@@ -61,6 +61,7 @@ export type AuditAction =
   | 'admin.access.granted'
   | 'admin.access.revoked'
   | 'admin.discount.set'
+  | 'admin.product_news_sent'
   | 'admin.discount.removed'
   | 'admin.settings.updated'
   // Phase 4.3 — outbound webhook lifecycle events
