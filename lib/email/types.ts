@@ -40,6 +40,7 @@ export type EmailTrackingContext = {
     | 'email_change_verification'
     | 'email_change_notice'
     | 'comeback_reminder'
+    | 'comeback_reminder_vet_check'
     | 'calculator_nurture';
   // NOTE: the calculator's "email my calculation" send is deliberately
   // untracked (no emailType): its UI promises the address is never kept,
