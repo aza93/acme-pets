@@ -226,11 +226,10 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
         <button
           type="button"
           onClick={resetFilters}
-          aria-label="Vider les filtres"
-          title="Vider les filtres"
-          className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-100"
+          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
-          <RotateCcw aria-hidden="true" className="w-4 h-4" />
+          <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+          Vider les filtres
         </button>
       </div>
     </div>

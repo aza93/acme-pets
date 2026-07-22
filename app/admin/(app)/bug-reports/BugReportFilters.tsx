@@ -117,11 +117,10 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
         <button
           type="button"
           onClick={resetFilters}
-          aria-label="Vider les filtres"
-          title="Vider les filtres"
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-zinc-100 hover:bg-white/10"
+          className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
-          <RotateCcw aria-hidden="true" className="h-4 w-4" />
+          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+          Vider les filtres
         </button>
       </div>
 

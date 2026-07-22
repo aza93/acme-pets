@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { formatEmailPreviewReason, getEmailPreviewState } from '@/lib/email-audit';
+import { renderSampleEmailPreview } from '@/lib/email-preview-sample';
 import { PageHeader, Panel, Badge } from '@/app/admin/_components/ui';
 import { labelForAction } from '@/app/admin/_components/actionLabels';
 
@@ -44,7 +45,13 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
   const previewState = getEmailPreviewState(auditLog.metadata);
   const previewReason = formatEmailPreviewReason(previewState.reason);
 
-  if (!previewState.html && !previewReason && !error) {
+  // Hidden-content emails (pet profiles never stored): render the production
+  // template with sample data so the admin still sees what was sent.
+  const sampleHtml = previewState.html
+    ? null
+    : await renderSampleEmailPreview(emailType, locale).catch(() => null);
+
+  if (!previewState.html && !sampleHtml && !previewReason && !error) {
     notFound();
   }
 
@@ -63,8 +70,14 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
 
       <div className="flex flex-wrap gap-3 mb-6 text-xs text-zinc-400">
         <Badge tone="info">{labelForAction(auditLog.action)}</Badge>
-        <Badge tone={previewState.mode === 'exact' ? 'success' : previewState.mode === 'redacted' ? 'warning' : 'neutral'}>
-          {previewState.mode === 'exact' ? 'aperçu exact' : previewState.mode === 'redacted' ? 'aperçu masqué' : 'aperçu indisponible'}
+        <Badge tone={previewState.mode === 'exact' ? 'success' : previewState.mode === 'redacted' ? 'warning' : sampleHtml ? 'warning' : 'neutral'}>
+          {previewState.mode === 'exact'
+            ? 'aperçu exact'
+            : previewState.mode === 'redacted'
+              ? 'aperçu masqué'
+              : sampleHtml
+                ? 'aperçu générique (données fictives)'
+                : 'aperçu indisponible'}
         </Badge>
         {emailType && <span>Type d’email: {emailType}</span>}
         {locale && <span>Langue: {locale}</span>}
@@ -89,11 +102,11 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
         </Panel>
       )}
 
-      {previewState.html ? (
+      {previewState.html || sampleHtml ? (
         <Panel className="overflow-hidden">
           <iframe
             title={subject ?? 'Aperçu email'}
-            srcDoc={previewState.html}
+            srcDoc={previewState.html ?? sampleHtml ?? ''}
             className="w-full min-h-[900px] bg-white"
             sandbox=""
           />
