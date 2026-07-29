@@ -36,7 +36,29 @@ function convertDecimalsToNumbers<T>(value: T): DecimalToNumber<T> {
 }
 
 function createPrismaClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+  // `max` is pg-pool's own default, restated so the timeout below reads
+  // against a visible pool size: the admin pages fire ~50 queries in one
+  // Promise.all, so requests DO queue for a connection by design. Note that
+  // a `connection_limit` in DATABASE_URL does NOT govern this pool — that
+  // parameter is read by Prisma's own engine, which the driver adapter
+  // replaces. The pool size is only what is written here.
+  //
+  // The bound that matters is connectionTimeoutMillis: left unset, pg-pool
+  // waits FOREVER for a free connection, so any pooler stall becomes a
+  // request that never answers and never errors. This is a guard against
+  // that shape of failure, not the fix for an observed incident. It applies
+  // to every route, public ones included — failing eventually beats an
+  // endless spinner, and the flows where a retry matters are safe (Stripe
+  // redelivers failed webhooks; the client beacons are fire-and-forget).
+  // 30 s, not less: the admin pages deliberately queue ~50 queries over
+  // these 10 connections, so on a cold pooler the LAST wave legitimately
+  // waits several seconds times several waves — a tight bound would turn a
+  // slow-but-successful render into an error page.
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL,
+    max: 10,
+    connectionTimeoutMillis: 30_000,
+  });
   return new PrismaClient({ adapter }).$extends({
     query: {
       $allOperations: async ({ args, query }) => {

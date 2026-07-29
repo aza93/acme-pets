@@ -32,6 +32,7 @@ export type EmailTrackingContext = {
     | 'policy_update_privacy'
     | 'bug_report'
     | 'bug_report_received'
+    | 'feedback_admin'
     | 'payment_method_expiring'
     | 'weekly_menus'
     | 'reminders'
