@@ -67,6 +67,12 @@ export type AuditAction =
   | 'admin.announcement_deactivated'
   | 'admin.discount.removed'
   | 'admin.settings.updated'
+  // Marking an account (or a bare email, before signup) as excluded from the
+  // statistics AND the revenue. Keyed by the target user when it exists;
+  // `metadata.email` always carries the identity, since the exclusion outlives
+  // the account.
+  | 'admin.stats_exclusion.added'
+  | 'admin.stats_exclusion.removed'
   // Phase 4.3 — outbound webhook lifecycle events
   | 'webhook.endpoint.created'
   | 'webhook.endpoint.updated'

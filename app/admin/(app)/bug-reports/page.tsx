@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
 import { ArrowRight } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
+import { COUNTED_VIA_OPTIONAL_USER, excludedUserIds } from '@/lib/admin/stats-scope';
 import { Badge, EmptyState, PageHeader, Panel, StatCard } from '@/app/admin/_components/ui';
 import { formatAdminDate } from '@/lib/admin/format';
 import { BugReportFilters } from './BugReportFilters';
@@ -108,7 +109,15 @@ export default async function AdminBugReportsPage({
       : {}),
   };
 
-  const [reports, total, newCount, openHighCount, totalOpenCount] = await Promise.all([
+  // Split on purpose. The three cards are FIGURES: they answer "how much noise
+  // is the product really making", so they drop the ops team and the marked
+  // accounts. COUNTED_VIA_OPTIONAL_USER (not COUNTED_VIA_USER) because
+  // BugReport.userId is nullable — a report filed by a logged-out visitor has
+  // no account and must keep counting.
+  // The table below is a WORKLOAD queue and stays complete: a bug is a bug even
+  // when a tester found it, and hiding it would lose the fix. `excludedIds`
+  // only badges those rows so the gap with the cards reads as intended.
+  const [reports, total, newCount, openHighCount, totalOpenCount, excludedIds] = await Promise.all([
     prisma.bugReport.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -127,23 +136,26 @@ export default async function AdminBugReportsPage({
       },
     }),
     prisma.bugReport.count({ where }),
-    prisma.bugReport.count({ where: { status: 'new' } }),
+    prisma.bugReport.count({ where: { status: 'new', ...COUNTED_VIA_OPTIONAL_USER } }),
     prisma.bugReport.count({
       where: {
         status: { in: OPEN_STATUSES },
         severity: { in: ['high', 'critical'] },
+        ...COUNTED_VIA_OPTIONAL_USER,
       },
     }),
-    prisma.bugReport.count({ where: { status: { in: OPEN_STATUSES } } }),
+    prisma.bugReport.count({ where: { status: { in: OPEN_STATUSES }, ...COUNTED_VIA_OPTIONAL_USER } }),
+    excludedUserIds(),
   ]);
 
+  const excludedUsers = new Set(excludedIds);
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
       <PageHeader
         title="Signalements de bugs"
-        description={`${total.toLocaleString('fr-FR')} ${total > 1 ? 'signalements' : 'signalement'} — triage par statut, gravité, utilisateur ou page.`}
+        description={`${total.toLocaleString('fr-FR')} ${total > 1 ? 'signalements' : 'signalement'} — triage par statut, gravité, utilisateur ou page. Les trois compteurs ci-dessous excluent l’équipe et les comptes marqués « exclu des statistiques » ; la liste, elle, reste complète.`}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
@@ -209,6 +221,12 @@ export default async function AdminBugReportsPage({
                         <span className="block max-w-[160px] truncate text-zinc-200 sm:max-w-none">{report.emailSnapshot}</span>
                       )}
                       <p className="mt-0.5 text-[11px] text-zinc-500">{report.nameSnapshot ?? '—'}</p>
+                      {/* Why this row is in the list but not in the cards. */}
+                      {report.userId && excludedUsers.has(report.userId) && (
+                        <span className="mt-1 inline-flex">
+                          <Badge tone="neutral">exclu des stats</Badge>
+                        </span>
+                      )}
                     </td>
                     <td className="hidden px-3 py-3 sm:table-cell sm:px-5">
                       <Badge tone={statusTone(report.status)}>{STATUS_LABELS[report.status]}</Badge>

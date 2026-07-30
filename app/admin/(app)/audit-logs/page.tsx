@@ -178,6 +178,24 @@ export default async function AdminAuditLogsPage({
     ...(andFilters.length > 0 ? { AND: andFilters } : {}),
   };
 
+  // NOT scoped by the statistics exclusion, on purpose — the table AND the
+  // header count stay complete.
+  //
+  // The table is a compliance trail: dropping events would defeat its point,
+  // and it is the surface support reads to answer "did that email actually go
+  // out?".
+  //
+  // The header count could technically filter on excludedUserIds() +
+  // `userId: { notIn }`, and that is exactly the trap. AuditLog.userId has no
+  // stable meaning: it is the TARGET on 'admin.note.added' or
+  // 'admin.erasure.triggered', the ACTOR on 'admin.invited' or
+  // 'admin.product_news_sent', and it is null on every event fired before the
+  // account existed or after it was erased. So `notIn` would silently mix
+  // "events about an excluded account" with "events performed BY an admin" —
+  // i.e. delete most of the admin trail — while the null rows would survive
+  // untouched. There is no just filter to write here, and a figure that looks
+  // filtered but is not would be worse than a raw one: the count is the number
+  // of rows the table shows, nothing else.
   const [logs, total] = await Promise.all([
     prisma.auditLog.findMany({
       where,
