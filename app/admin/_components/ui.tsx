@@ -45,11 +45,14 @@ export function StatCard({
   value,
   hint,
   trend,
+  footer,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   trend?: { value: string; positive?: boolean };
+  /** Optional trailing element — typically a link to the detail screen. */
+  footer?: ReactNode;
 }) {
   return (
     <Panel className="p-5">
@@ -67,6 +70,7 @@ export function StatCard({
         )}
       </div>
       {hint && <p className="mt-2 text-xs text-zinc-500">{hint}</p>}
+      {footer && <div className="mt-2">{footer}</div>}
     </Panel>
   );
 }

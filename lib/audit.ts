@@ -53,6 +53,9 @@ export type AuditAction =
   | 'admin.stripe.resynced'
   | 'admin.erasure.triggered'
   | 'admin.export.triggered'
+  // An admin opened a customer's journal photo. Traced because it is someone's
+  // private picture: support access to it must be answerable, not silent.
+  | 'admin.pet.photo.viewed'
   | 'admin.verification.resent'
   | 'admin.trial.adjusted'
   // Free-access grants (beta tester / complimentary) and per-user Stripe

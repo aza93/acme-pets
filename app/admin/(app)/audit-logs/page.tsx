@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { hasEmailPreview } from '@/lib/email-audit';
 import { PageHeader, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
-import { labelForAction } from '@/app/admin/_components/actionLabels';
+import { labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
 import { formatAdminDate } from '@/lib/admin/format';
 import { AuditLogFilters } from './AuditLogFilters';
 
@@ -49,22 +49,6 @@ type SearchParams = Promise<{
   dateTo?: string;
   page?: string;
 }>;
-
-function toneForAction(action: string): 'danger' | 'info' | 'success' | 'warning' | 'neutral' {
-  if (action.startsWith('admin.erasure') || action.startsWith('gdpr.erasure')) return 'danger';
-  if (action.startsWith('admin.')) return 'warning';
-  if (action.startsWith('bug_report.')) return 'warning';
-  if (
-    action.startsWith('gdpr.export') ||
-    action === 'user.settings.updated' ||
-    action === 'gdpr.profile.updated' ||
-    action === 'password.reset.requested' ||
-    action.startsWith('email.') ||
-    action === 'stripe.webhook.processed'
-  ) return 'info';
-  if (action === 'cgu.accepted' || action === 'account.activated' || action === 'account.logged_in') return 'success';
-  return 'neutral';
-}
 
 const formatDate = (date: Date) => formatAdminDate(date);
 
