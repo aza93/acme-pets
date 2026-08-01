@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
+import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
+import { Field } from '@/app/admin/(app)/users/[id]/_lib/format';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
@@ -10,47 +12,8 @@ import { BugReportSeenMarker } from './BugReportSeenMarker';
 
 type Params = Promise<{ id: string }>;
 
-const STATUS_LABELS: Record<BugReportStatus, string> = {
-  new: 'nouveau',
-  triaged: 'trié',
-  in_progress: 'en cours',
-  waiting_user: 'attente user',
-  fixed: 'corrigé',
-  duplicate: 'doublon',
-  closed: 'fermé',
-};
-
-const SEVERITY_LABELS: Record<BugReportSeverity, string> = {
-  low: 'mineur',
-  medium: 'gênant',
-  high: 'important',
-  critical: 'bloquant',
-};
-
-function statusTone(status: BugReportStatus): 'danger' | 'info' | 'success' | 'warning' | 'neutral' {
-  if (status === 'new' || status === 'waiting_user') return 'warning';
-  if (status === 'in_progress' || status === 'triaged') return 'info';
-  if (status === 'fixed') return 'success';
-  return 'neutral';
-}
-
-function severityTone(severity: BugReportSeverity): 'danger' | 'info' | 'success' | 'warning' | 'neutral' {
-  if (severity === 'critical') return 'danger';
-  if (severity === 'high') return 'warning';
-  if (severity === 'medium') return 'info';
-  return 'neutral';
-}
 
 const formatDate = (date: Date | null) => formatAdminDate(date, { withTzSuffix: true });
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">{label}</p>
-      <div className="break-words text-sm text-zinc-200">{value || <span className="text-zinc-600">-</span>}</div>
-    </div>
-  );
-}
 
 function TextBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (

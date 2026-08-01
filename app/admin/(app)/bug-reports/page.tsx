@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
+import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
 import { ArrowRight } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { COUNTED_VIA_OPTIONAL_USER, excludedUserIds } from '@/lib/admin/stats-scope';
@@ -16,39 +17,8 @@ type SearchParams = Promise<{
   page?: string;
 }>;
 
-const STATUS_LABELS: Record<BugReportStatus, string> = {
-  new: 'nouveau',
-  triaged: 'trié',
-  in_progress: 'en cours',
-  waiting_user: 'attente user',
-  fixed: 'corrigé',
-  duplicate: 'doublon',
-  closed: 'fermé',
-};
-
-const SEVERITY_LABELS: Record<BugReportSeverity, string> = {
-  low: 'mineur',
-  medium: 'gênant',
-  high: 'important',
-  critical: 'bloquant',
-};
-
 const OPEN_STATUSES: BugReportStatus[] = ['new', 'triaged', 'in_progress', 'waiting_user'];
 
-function statusTone(status: BugReportStatus): 'danger' | 'info' | 'success' | 'warning' | 'neutral' {
-  if (status === 'new' || status === 'waiting_user') return 'warning';
-  if (status === 'in_progress' || status === 'triaged') return 'info';
-  if (status === 'fixed') return 'success';
-  if (status === 'duplicate' || status === 'closed') return 'neutral';
-  return 'neutral';
-}
-
-function severityTone(severity: BugReportSeverity): 'danger' | 'info' | 'success' | 'warning' | 'neutral' {
-  if (severity === 'critical') return 'danger';
-  if (severity === 'high') return 'warning';
-  if (severity === 'medium') return 'info';
-  return 'neutral';
-}
 
 function isBugReportStatus(value: string): value is BugReportStatus {
   return Object.values(BugReportStatus).includes(value as BugReportStatus);

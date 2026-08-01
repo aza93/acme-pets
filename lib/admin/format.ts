@@ -32,14 +32,15 @@ export function formatAdminDate(
 // Locale-aware human-friendly admin date ("28 mai 2026, 14:30") in Paris time.
 // Used in interactive controls (trial actions, notification dropdowns) where a
 // readable format outweighs raw precision.
+//
+// `dateStyle: 'medium'` (not day: '2-digit'): every other admin timestamp
+// renders "5 juil.", and this one alone printed "05 juil." — a fourth
+// spelling of the same instant.
 export function formatAdminLocaleDate(date: Date): string {
   return new Intl.DateTimeFormat(ADMIN_LOCALE, {
     timeZone: ADMIN_TZ,
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    dateStyle: 'medium',
+    timeStyle: 'short',
   }).format(date);
 }
 
