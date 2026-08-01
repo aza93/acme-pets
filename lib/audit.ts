@@ -50,6 +50,7 @@ export type AuditAction =
   // Backoffice actions (subject = target user, actor = admin via metadata.adminUserId)
   | 'admin.bug_report.updated'
   | 'admin.note.added'
+  | 'admin.ingredient_requests.rediagnosed'
   | 'admin.stripe.resynced'
   | 'admin.erasure.triggered'
   | 'admin.export.triggered'
