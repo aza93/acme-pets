@@ -273,9 +273,23 @@ export default async function AdminAuditLogsPage({
                               )}
                           </div>
                         );
-                      })() : (
-                        <span className="text-zinc-600 text-xs">—</span>
-                      )}
+                      })() : (() => {
+                        // No account behind the row — but an e-mail row still
+                        // has a RECIPIENT (calculator leads, refusal reminders:
+                        // addresses without an account). Showing metadata.to
+                        // answers "envoyé à qui ?" without opening the detail;
+                        // a bare em dash read as "sent to nobody".
+                        const meta = (log.metadata ?? {}) as Record<string, unknown>;
+                        const to = typeof meta.to === 'string' ? meta.to : null;
+                        return to ? (
+                          <div className="min-w-0 max-w-[160px] sm:max-w-none">
+                            <span className="block truncate text-sm text-zinc-200">{to}</span>
+                            <p className="text-[11px] text-zinc-500">sans compte (email seul)</p>
+                          </div>
+                        ) : (
+                          <span className="text-zinc-600 text-xs">—</span>
+                        );
+                      })()}
                     </td>
                     {/* Raw metadata JSON is deliberately NOT shown in the list
                         (it dwarfed every other column) — the detail page
