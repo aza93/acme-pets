@@ -146,6 +146,9 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
             <option value="">Toutes les locales</option>
             <option value="fr">fr</option>
             <option value="en">en</option>
+            <option value="es">es</option>
+            <option value="it">it</option>
+            <option value="pt">pt</option>
           </select>
         </div>
 

@@ -3,39 +3,12 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { hasEmailPreview } from '@/lib/email-audit';
 import { PageHeader, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
-import { labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
+import { ACTION_LABELS, labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
+import { ownValue } from '@/lib/admin/labels';
 import { formatAdminDate } from '@/lib/admin/format';
 import { AuditLogFilters } from './AuditLogFilters';
 
 const PAGE_SIZE = 50;
-
-const KNOWN_ACTIONS = [
-  'account.activated',
-  'account.logged_in',
-  'account.login_failed',
-  'gdpr.erasure.requested',
-  'gdpr.erasure.completed',
-  'gdpr.export.requested',
-  'gdpr.profile.updated',
-  'user.settings.updated',
-  'password.reset.requested',
-  'email.sent',
-  'email.failed',
-  'email.queued_dlq',
-  'email.provider_event',
-  'email.suppressed',
-  'email.skipped_suppressed',
-  'stripe.webhook.processed',
-  'cgu.accepted',
-  'bug_report.created',
-  'admin.bug_report.updated',
-  'admin.note.added',
-  'admin.stripe.resynced',
-  'admin.erasure.triggered',
-  'admin.export.triggered',
-  'admin.verification.resent',
-  'analysis.recap_email_sent',
-] as const;
 
 type SearchParams = Promise<{
   action?: string;
@@ -52,6 +25,34 @@ type SearchParams = Promise<{
 
 const formatDate = (date: Date) => formatAdminDate(date);
 
+// The admin types calendar days and reads the table in Paris time
+// (formatAdminDate), so the filter window must cover the PARIS day, not the
+// UTC one. Offset probing mirrors engagement/_period.ts parisMidnight: during
+// summer time both offsets map back to the same Paris day, so keep the
+// LARGEST offset that still does.
+const PARIS_DAY_FORMAT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Paris',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function parisDayStart(isoDay: string): Date {
+  for (const offsetHours of [2, 1]) {
+    const candidate = new Date(`${isoDay}T00:00:00.000Z`);
+    candidate.setUTCHours(candidate.getUTCHours() - offsetHours);
+    if (PARIS_DAY_FORMAT.format(candidate) === isoDay) return candidate;
+  }
+  return new Date(`${isoDay}T00:00:00.000Z`);
+}
+
+// End of the Paris day = start of the NEXT Paris day minus 1 ms, so DST
+// transition days (23 h or 25 h long) keep their exact boundary.
+function parisDayEnd(isoDay: string): Date {
+  const next = new Date(`${isoDay}T00:00:00.000Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return new Date(parisDayStart(next.toISOString().slice(0, 10)).getTime() - 1);
+}
 
 function buildFilterQuery(params: {
   action: string;
@@ -142,7 +143,7 @@ export default async function AdminAuditLogsPage({
   }
 
   const where: Prisma.AuditLogWhereInput = {
-    ...(action && KNOWN_ACTIONS.includes(action as (typeof KNOWN_ACTIONS)[number]) ? { action } : {}),
+    ...(action && ownValue(ACTION_LABELS, action) ? { action } : {}),
     ...(userId
       ? {
           OR: [
@@ -154,8 +155,8 @@ export default async function AdminAuditLogsPage({
     ...((dateFrom || dateTo)
       ? {
           createdAt: {
-            ...(dateFrom ? { gte: new Date(`${dateFrom}T00:00:00.000Z`) } : {}),
-            ...(dateTo ? { lte: new Date(`${dateTo}T23:59:59.999Z`) } : {}),
+            ...(dateFrom ? { gte: parisDayStart(dateFrom) } : {}),
+            ...(dateTo ? { lte: parisDayEnd(dateTo) } : {}),
           },
         }
       : {}),
@@ -210,9 +211,9 @@ export default async function AdminAuditLogsPage({
 
       <AuditLogFilters
         initialValues={{ action, userId, source, locale, provider, emailType, status, dateFrom, dateTo }}
-        actionOptions={KNOWN_ACTIONS.map((entry) => ({
-          value: entry,
-          label: labelForAction(entry),
+        actionOptions={Object.entries(ACTION_LABELS).map(([value, entry]) => ({
+          value,
+          label: entry.label,
         }))}
       />
 
@@ -244,6 +245,14 @@ export default async function AdminAuditLogsPage({
                         <span className="text-[10px] text-zinc-500 tabular-nums font-mono md:hidden">
                           {formatDate(log.createdAt)}
                         </span>
+                        {/* Mobile: the metadata column is hidden below lg —
+                            keep the detail page reachable from the row. */}
+                        <Link
+                          href={`/admin/audit-logs/${log.id}`}
+                          className="inline-flex text-[11px] text-zinc-400 hover:text-orange-300 lg:hidden"
+                        >
+                          {log.metadata ? 'Détails →' : 'Fiche →'}
+                        </Link>
                       </div>
                     </td>
                     <td className="px-3 py-3 sm:px-5">
@@ -251,12 +260,20 @@ export default async function AdminAuditLogsPage({
                         const user = userMap.get(log.userId);
                         return (
                           <div className="min-w-0 max-w-[160px] sm:max-w-none">
-                            <Link
-                              href={`/admin/users/${log.userId}`}
-                              className="text-sm text-zinc-200 hover:text-orange-300 truncate block"
-                            >
-                              {user?.email ?? 'Utilisateur supprimé'}
-                            </Link>
+                            {user ? (
+                              <Link
+                                href={`/admin/users/${log.userId}`}
+                                className="text-sm text-zinc-200 hover:text-orange-300 truncate block"
+                              >
+                                {user.email}
+                              </Link>
+                            ) : (
+                              // Deleted account: /admin/users/[id] would 404,
+                              // so render plain text instead of a link.
+                              <span className="text-sm text-zinc-200 truncate block">
+                                Utilisateur supprimé
+                              </span>
+                            )}
                             <p className="text-[11px] text-zinc-500 truncate">
                               {user?.name ?? log.userId}
                             </p>

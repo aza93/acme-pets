@@ -178,6 +178,16 @@ export default async function AdminBugReportsPage({
                         <Badge tone={statusTone(report.status)}>{STATUS_LABELS[report.status]}</Badge>
                         <Badge tone={severityTone(report.severity)}>{SEVERITY_LABELS[report.severity]}</Badge>
                       </div>
+                      {/* Below md/lg the date and page columns are hidden:
+                          collapse them under the title like status/severity */}
+                      <p className="mt-1 text-[11px] tabular-nums text-zinc-500 md:hidden">
+                        {formatAdminDate(report.createdAt)}
+                      </p>
+                      {report.pathname && (
+                        <p className="mt-0.5 max-w-[160px] truncate text-[11px] text-zinc-600 sm:max-w-[220px] lg:hidden" title={report.pathname}>
+                          {report.pathname}
+                        </p>
+                      )}
                     </td>
                     <td className="px-3 py-3 sm:px-5">
                       {report.userId ? (

@@ -83,7 +83,7 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
             type="search"
             value={filters.q}
             onChange={(event) => updateField('q', event.target.value)}
-            placeholder="Référence BUG, email, page, titre, société..."
+            placeholder="Référence BUG, email, nom, titre, page..."
             className="w-full rounded-lg border border-white/10 bg-zinc-900/50 py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder-zinc-600 focus:border-orange-500/50 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           />
         </div>
