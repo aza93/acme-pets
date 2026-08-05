@@ -22,6 +22,11 @@ interface AppModalProps {
   bodyScrollable?: boolean;
 }
 
+/** Calculator-styled panel (warm white, orange border) — the app-space look
+ *  the founder standardized on 05/08/2026; the default grey panel read cheap. */
+export const WARM_MODAL_PANEL =
+  '!bg-white dark:!bg-slate-950 !rounded-[28px] border border-orange-200/70 dark:border-orange-400/20';
+
 const SIZE_CLASSNAME: Record<NonNullable<AppModalProps['size']>, string> = {
   md: 'max-w-md',
   lg: 'max-w-lg',
