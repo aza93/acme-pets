@@ -29,10 +29,11 @@ export function formatRelative(date: Date): string {
 }
 
 /**
- * Compact active-session duration, from the heartbeat pair
- * (lastBeatAt - sessionStartedAt). Null until the client has pinged at least
- * once during a session, which renders as an em dash rather than "0 s" — the
- * two mean different things (not measured vs measured at zero).
+ * Compact active-session duration, from the heartbeat's accumulated ACTIVE
+ * counter (User.sessionActiveSeconds) — never the wall-clock span, which
+ * contains the away time a visit is allowed to survive. Null until the client
+ * has pinged at least once, which renders as an em dash rather than "0 s" —
+ * the two mean different things (not measured vs measured at zero).
  */
 export function formatSessionDuration(seconds: number | null): string {
   if (seconds === null) return '—';
