@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
 
@@ -15,7 +15,7 @@ const VIEWPORT_MARGIN_PX = 12;
  * absolute bubble was clipped by the admin Panel's overflow-hidden, and a
  * trigger near a screen edge would spill the text off-screen on mobile.
  */
-export function InfoTip({ text, label = 'Explication' }: { text: string; label?: string }) {
+export function InfoTip({ text, label = 'Explication' }: { text: ReactNode; label?: string }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   const rootRef = useRef<HTMLSpanElement>(null);
