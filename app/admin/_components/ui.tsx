@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { InfoTip } from './InfoTip';
 
 // Thin, stateless primitives used across the admin. Kept co-located with the
 // admin subtree on purpose — these styles diverge from the marketing site and
@@ -44,19 +45,26 @@ export function StatCard({
   label,
   value,
   hint,
+  info,
   trend,
   footer,
 }: {
   label: string;
   value: string | number;
   hint?: string;
+  /** Methodology explanation, folded behind a tap-to-open tooltip — data goes
+   *  in `hint` (always visible), caveats go here (visible on demand). */
+  info?: string;
   trend?: { value: string; positive?: boolean };
   /** Optional trailing element — typically a link to the detail screen. */
   footer?: ReactNode;
 }) {
   return (
     <Panel className="p-5">
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+        {label}
+        {info && <InfoTip text={info} label={`Explication — ${label}`} />}
+      </p>
       <div className="mt-3 flex items-baseline gap-2">
         <p className="text-3xl font-semibold tracking-tight tabular-nums text-zinc-50">{value}</p>
         {trend && (
