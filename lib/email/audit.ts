@@ -36,6 +36,13 @@ export async function getSuppressionState(
   const existingSuppression = await prisma.auditLog.findFirst({
     where: {
       action: 'email.suppressed',
+      // A TRANSIENT bounce (full mailbox, temporary provider block) must
+      // never block an address for good: the journal keeps the entry for
+      // visibility, but only permanent bounces, complaints and provider
+      // suppressions stop future sends. Seen live 08/08: one full Gmail
+      // mailbox on the welcome email would have silently cut a real,
+      // Google-signed-in customer off every future email.
+      NOT: { metadata: { path: ['reason'], equals: 'Transient' } },
       OR: [
         ...(userId ? [{ userId }] : []),
         { metadata: { path: ['to'], equals: normalizedTo } },
