@@ -14,6 +14,8 @@ export type EmailTrackingContext = {
     | 'beta_ending_warning'
     | 'beta_ended'
     | 'win_back'
+    // Retention offer sent DURING a trial, on a pricing-page signal.
+    | 'pricing_nudge'
     | 'win_back_paid'
     | 'activation_reminder'
     | 'cancellation_confirmed'

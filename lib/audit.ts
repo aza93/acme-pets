@@ -37,6 +37,8 @@ export type AuditAction =
   // asked for this plan") can be traced to the exact UI action.
   | 'subscription.plan_changed'
   | 'cgu.accepted'
+  // One-tap answer to "what stopped you?" at the end of a trial.
+  | 'trial.feedback'
   | 'bug_report.created'
   // Pet profile lifecycle. `pet.updated` carries a field-level before/after
   // diff so a support dispute ("my menus changed by themselves") can be
