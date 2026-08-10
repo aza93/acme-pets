@@ -39,6 +39,12 @@ export type EmailTrackingContext = {
     | 'weekly_menus'
     | 'reminders'
     | 'mealReminder'
+    // 18h30 thaw reminder — sent only on evenings where a frozen portion has
+    // to reach the fridge for tomorrow.
+    | 'meal_reminder_evening'
+    // One-shot day-2 nudge: "tomorrow's bowl is ready", the evening after
+    // signup. Once per account, ever.
+    | 'day_two_nudge'
     | 'productNews'
     | 'email_change_verification'
     | 'email_change_notice'

@@ -75,6 +75,8 @@ const TRANSIENT_BACKOFF_PAUSE_HOURS = 72;
 // default until someone decides otherwise.
 const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
   'mealReminder',
+  'meal_reminder_evening',
+  'day_two_nudge',
   'weekly_menus',
   'reminders',
   'productNews',

@@ -55,11 +55,20 @@ export async function GET(request: NextRequest) {
         // opt-out taken in between, whichever email it was.
         const OPT_OUT_FLAG: Record<
           string,
-          'weeklyMenusEmailEnabled' | 'remindersEnabled' | 'trialReminderEnabled' | 'productNewsEnabled'
+          | 'weeklyMenusEmailEnabled'
+          | 'remindersEnabled'
+          | 'trialReminderEnabled'
+          | 'productNewsEnabled'
+          | 'mealReminderEnabled'
         > = {
           weekly_menus: 'weeklyMenusEmailEnabled',
           reminders: 'remindersEnabled',
-          meal_reminder: 'remindersEnabled',
+          // Keyed on the emailType string the send actually writes
+          // ('mealReminder'), and on its OWN settings flag — the daily
+          // reminder has one, it never rode on remindersEnabled.
+          mealReminder: 'mealReminderEnabled',
+          meal_reminder_evening: 'mealReminderEnabled',
+          day_two_nudge: 'mealReminderEnabled',
           trial_ending: 'trialReminderEnabled',
           trial_ended: 'trialReminderEnabled',
           win_back: 'trialReminderEnabled',
@@ -76,6 +85,7 @@ export async function GET(request: NextRequest) {
               remindersEnabled: true,
               trialReminderEnabled: true,
               productNewsEnabled: true,
+              mealReminderEnabled: true,
             },
           });
           if (settings && settings[optOutFlag] === false) {
