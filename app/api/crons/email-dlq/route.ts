@@ -50,16 +50,33 @@ export async function GET(request: NextRequest) {
         // the original send failed, honour it — drop the row instead of
         // re-sending a now-unwanted email days later. (Account deletion already
         // clears DLQ rows; suppression bounces are handled in sendRawEmail.)
-        const OPT_OUT_FLAG: Record<string, 'weeklyMenusEmailEnabled' | 'remindersEnabled' | 'trialReminderEnabled'> = {
+        // Every lifecycle type that carries an unsubscribe link, not just the
+        // three that were listed first: a replay a day later must honour an
+        // opt-out taken in between, whichever email it was.
+        const OPT_OUT_FLAG: Record<
+          string,
+          'weeklyMenusEmailEnabled' | 'remindersEnabled' | 'trialReminderEnabled' | 'productNewsEnabled'
+        > = {
           weekly_menus: 'weeklyMenusEmailEnabled',
           reminders: 'remindersEnabled',
+          meal_reminder: 'remindersEnabled',
           trial_ending: 'trialReminderEnabled',
+          trial_ended: 'trialReminderEnabled',
+          win_back: 'trialReminderEnabled',
+          activation_reminder: 'trialReminderEnabled',
+          productNews: 'productNewsEnabled',
+          pricing_nudge: 'productNewsEnabled',
         };
         const optOutFlag = entry.userId && entry.emailType ? OPT_OUT_FLAG[entry.emailType] : undefined;
         if (entry.userId && optOutFlag) {
           const settings = await prisma.userSettings.findUnique({
             where: { userId: entry.userId },
-            select: { weeklyMenusEmailEnabled: true, remindersEnabled: true, trialReminderEnabled: true },
+            select: {
+              weeklyMenusEmailEnabled: true,
+              remindersEnabled: true,
+              trialReminderEnabled: true,
+              productNewsEnabled: true,
+            },
           });
           if (settings && settings[optOutFlag] === false) {
             await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
