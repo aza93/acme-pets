@@ -54,6 +54,80 @@ export async function getSuppressionState(
   return { suppressed: !!existingSuppression, userId };
 }
 
+// Soft backoff on REPEATED transient bounces. A single full-mailbox bounce
+// must not block anyone (see getSuppressionState above) — but one customer's
+// mailbox stayed full four mornings in a row, and every daily reminder kept
+// bouncing into it. Pattern: after enough consecutive transient bounces, the
+// nice-to-have emails pause and retry later; the emails that decide something
+// (verification, trial deadlines, security) keep trying regardless.
+//
+// The state is derived, not stored: ≥3 transient-bounce journal entries in the
+// last 7 days AND the latest one under 72 h old. A successful delivery writes
+// no bounce, so the 72 h clock simply runs out and sends resume; a fresh
+// bounce restarts it. No counter to maintain, no reset path to forget.
+const TRANSIENT_BACKOFF_MIN_BOUNCES = 3;
+const TRANSIENT_BACKOFF_WINDOW_DAYS = 7;
+const TRANSIENT_BACKOFF_PAUSE_HOURS = 72;
+
+// Email types worth pausing: recurring comfort emails whose next edition
+// carries the same information. Everything NOT listed keeps sending —
+// deliberately an allowlist of pausables, so a new email type is critical by
+// default until someone decides otherwise.
+const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
+  'mealReminder',
+  'weekly_menus',
+  'reminders',
+  'productNews',
+  'calculator_nurture',
+  'comeback_reminder',
+  'win_back',
+  'win_back_paid',
+  'pricing_nudge',
+  'activation_reminder',
+]);
+
+export function isTransientPausableEmailType(emailType: string | null | undefined): boolean {
+  return !!emailType && TRANSIENT_PAUSABLE_EMAIL_TYPES.has(emailType);
+}
+
+export async function isInTransientBounceBackoff(
+  to: string,
+  userId: string | null,
+): Promise<boolean> {
+  try {
+    const since = new Date(Date.now() - TRANSIENT_BACKOFF_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+    const bounces = await prisma.auditLog.findMany({
+      where: {
+        action: 'email.suppressed',
+        metadata: { path: ['reason'], equals: 'Transient' },
+        createdAt: { gte: since },
+        // Same dual match as getSuppressionState: the row carries a userId
+        // when the address had an account, and the webhook's `to` can arrive
+        // wrapped in a display name — the userId match covers those rows.
+        OR: [
+          ...(userId ? [{ userId }] : []),
+          { metadata: { path: ['to'], equals: to.trim().toLowerCase() } },
+        ],
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+      take: TRANSIENT_BACKOFF_MIN_BOUNCES,
+    });
+    if (bounces.length < TRANSIENT_BACKOFF_MIN_BOUNCES) return false;
+    const latest = bounces[0].createdAt.getTime();
+    return Date.now() - latest < TRANSIENT_BACKOFF_PAUSE_HOURS * 60 * 60 * 1000;
+  } catch (error) {
+    // The backoff is an optimisation: failing OPEN (send anyway) is the only
+    // acceptable failure mode — a broken query must never mute a customer.
+    logger.warn(
+      'EMAIL',
+      'Transient-bounce backoff check failed; sending anyway',
+      error instanceof Error ? error : new Error(String(error)),
+    );
+    return false;
+  }
+}
+
 function redactTrackedContent(content: string, values: string[] | undefined): string {
   if (!values || values.length === 0) {
     return content;

@@ -30,6 +30,8 @@ export type AuditAction =
   | 'email.provider_event'
   | 'email.suppressed'
   | 'email.skipped_suppressed'
+  // Pausable email skipped during a repeated-transient-bounce backoff window.
+  | 'email.skipped_backoff'
   | 'stripe.webhook.processed'
   // Triggered when the user changes plan from the settings (upgrade /
   // downgrade / billing interval swap). Stripe keeps its own ledger, but the
