@@ -70,6 +70,8 @@ export type AuditAction =
   | 'admin.access.revoked'
   | 'admin.discount.set'
   | 'admin.product_news_sent'
+  | 'admin.product_news_scheduled'
+  | 'admin.product_news_schedule_cancelled'
   | 'admin.announcement_published'
   | 'admin.announcement_activated'
   | 'admin.announcement_deactivated'
