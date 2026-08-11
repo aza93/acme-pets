@@ -4,7 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { HelpCircle } from 'lucide-react';
 
-const BUBBLE_WIDTH_PX = 320;
+// 420, not 320: the journal tooltips carry real content — a quiz question with
+// its three options, a list of chosen foods — and at 320 those wrapped into an
+// unreadable column. Still clamped to the viewport, so a phone gets the full
+// width minus the margins.
+const BUBBLE_WIDTH_PX = 420;
 const VIEWPORT_MARGIN_PX = 12;
 
 /**
@@ -101,7 +105,11 @@ export function InfoTip({ text, label = 'Explication' }: { text: ReactNode; labe
               visibility: position ? 'visible' : 'hidden',
               width: `min(${BUBBLE_WIDTH_PX}px, calc(100vw - ${2 * VIEWPORT_MARGIN_PX}px))`,
             }}
-            className="fixed z-50 block rounded-lg border border-white/10 bg-zinc-900 p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-zinc-300 shadow-xl shadow-black/40"
+            // @container: the detail table inside switches to two columns
+            // based on the BUBBLE's width, not the viewport's — a media query
+            // would have given a 420px bubble two columns on a desktop and
+            // squeezed them just as badly as before.
+            className="@container fixed z-50 block max-h-[70vh] overflow-y-auto overscroll-contain rounded-lg border border-white/10 bg-zinc-900 p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-zinc-300 shadow-xl shadow-black/40"
           >
             {text}
           </span>,
