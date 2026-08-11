@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { RotateCcw } from 'lucide-react';
+import { UserSearchSelect } from '@/app/admin/_components/UserSearchSelect';
 
 type FilterValues = {
   action: string;
@@ -109,13 +110,11 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
           <label htmlFor="filter-userId" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
             Utilisateur
           </label>
-          <input
+          <UserSearchSelect
             id="filter-userId"
-            type="text"
             value={filters.userId}
-            onChange={(event) => updateField('userId', event.target.value)}
+            onChange={(value) => updateField('userId', value)}
             placeholder="email, nom ou id"
-            className="w-full px-3 py-2 bg-zinc-900/50 border border-white/10 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           />
         </div>
 

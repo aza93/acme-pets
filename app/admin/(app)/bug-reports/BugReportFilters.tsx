@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { RotateCcw, Search } from 'lucide-react';
+import { UserSearchSelect } from '@/app/admin/_components/UserSearchSelect';
 
 type FilterValues = {
   q: string;
@@ -78,11 +79,13 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
         <div className="relative">
           <label className="sr-only" htmlFor="bug-report-search">Recherche</label>
           <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-          <input
+          {/* The field also matches BUG refs, titles and pages — the user
+              dropdown is one of its uses, not a constraint: free text keeps
+              filtering exactly as before. */}
+          <UserSearchSelect
             id="bug-report-search"
-            type="search"
             value={filters.q}
-            onChange={(event) => updateField('q', event.target.value)}
+            onChange={(value) => updateField('q', value)}
             placeholder="Référence BUG, email, nom, titre, page..."
             className="w-full rounded-lg border border-white/10 bg-zinc-900/50 py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder-zinc-600 focus:border-orange-500/50 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           />
