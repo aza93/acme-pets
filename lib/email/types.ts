@@ -48,6 +48,12 @@ export type EmailTrackingContext = {
     | 'productNews'
     | 'email_change_verification'
     | 'email_change_notice'
+    // One-time code mailed to a Google account (no password) before erasing
+    // it. Was sent through the RAW path, so the single most consequential
+    // email of the product left NO trace in the journal at all.
+    | 'account_deletion_code'
+    // Departure notice to the team when someone deletes their account.
+    | 'account_deletion_notice'
     | 'comeback_reminder'
     | 'comeback_reminder_vet_check'
     | 'calculator_nurture';
