@@ -64,6 +64,12 @@ export function formatEmailPreviewReason(reason: string | null): string | null {
     one_time_token: 'Le contenu complet a été masqué car il contenait un lien à usage unique.',
     body_contains_pet_profiles:
       'Le contenu réel n’est pas conservé : il contient les profils des animaux du compte (minimisation RGPD). L’aperçu ci-dessous est un exemple générique du modèle envoyé, avec des données fictives.',
+    feedback_contains_user_free_text:
+      'Le contenu réel n’est pas conservé : il reprend le message écrit par la personne. Le texte se lit dans Feedback.',
+    bug_report_contains_user_free_text:
+      'Le contenu réel n’est pas conservé : il reprend le message écrit par la personne. Le texte se lit dans Bugs.',
+    bug_report_metadata_only:
+      'Seules les métadonnées du signalement sont conservées ici — le message se lit dans Bugs.',
   };
 
   return labels[reason] ?? reason;

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
-import { hasEmailPreview } from '@/lib/email-audit';
+import { getEmailPreviewEmailType, hasEmailPreview } from '@/lib/email-audit';
+import { hasSampleEmailPreview } from '@/lib/email-preview-sample';
 import { PageHeader, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
 import { ACTION_LABELS, labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
 import { ownValue } from '@/lib/admin/labels';
@@ -285,7 +286,8 @@ export default async function AdminAuditLogsPage({
                             {/* Mobile: surface the email preview link here since
                                 the metadata column is hidden below md. */}
                             {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-                              hasEmailPreview(log.metadata) && (
+                              (hasEmailPreview(log.metadata) ||
+                                hasSampleEmailPreview(getEmailPreviewEmailType(log.metadata))) && (
                                 <Link
                                   href={`/admin/audit-logs/${log.id}/email`}
                                   className="mt-1 inline-flex text-[11px] text-orange-300 hover:text-orange-200 lg:hidden"
@@ -349,8 +351,13 @@ export default async function AdminAuditLogsPage({
                         >
                           {log.metadata ? 'Détails →' : 'Fiche →'}
                         </Link>
+                        {/* The link also shows for the emails whose body is
+                            never stored (pet profiles): those render the real
+                            template with sample data. Gating on the stored
+                            preview alone hid it on more than half of the sends. */}
                         {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-                          hasEmailPreview(log.metadata) && (
+                          (hasEmailPreview(log.metadata) ||
+                            hasSampleEmailPreview(getEmailPreviewEmailType(log.metadata))) && (
                             <Link
                               href={`/admin/audit-logs/${log.id}/email`}
                               className="inline-flex text-xs text-orange-300 hover:text-orange-200"
