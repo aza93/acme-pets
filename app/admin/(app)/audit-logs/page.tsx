@@ -55,16 +55,16 @@ function parisDayEnd(isoDay: string): Date {
 }
 
 function buildFilterQuery(params: {
-  action: string;
-  userId: string;
-  source: string;
-  locale: string;
-  provider: string;
-  emailType: string;
-  status: string;
-  dateFrom: string;
-  dateTo: string;
-  page: number;
+  action?: string;
+  userId?: string;
+  source?: string;
+  locale?: string;
+  provider?: string;
+  emailType?: string;
+  status?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
 }) {
   return {
     ...(params.action ? { action: params.action } : {}),
@@ -149,6 +149,11 @@ export default async function AdminAuditLogsPage({
           OR: [
             { userId },
             ...(matchingUserIds.length > 0 ? [{ userId: { in: matchingUserIds } }] : []),
+            // An erased account keeps its trail, with `userId` nulled and only
+            // `formerUserId` left in the metadata. Without this clause, the one
+            // filter that could gather those rows back into a readable story
+            // returned nothing at all.
+            { metadata: { path: ['formerUserId'], equals: userId } },
           ],
         }
       : {}),
@@ -297,6 +302,31 @@ export default async function AdminAuditLogsPage({
                         // answers "envoyé à qui ?" without opening the detail;
                         // a bare em dash read as "sent to nobody".
                         const meta = (log.metadata ?? {}) as Record<string, unknown>;
+                        // Account erased at its owner's request: the row is kept
+                        // but stripped of everything identifying, so the column
+                        // used to read « — » or « [purged-on-erasure] » and the
+                        // whole episode was unreadable. Say what it is, and let
+                        // one click gather the account's remaining trail.
+                        const formerUserId =
+                          typeof meta.formerUserId === 'string' ? meta.formerUserId : null;
+                        if (formerUserId) {
+                          return (
+                            <div className="min-w-0 max-w-[160px] sm:max-w-none">
+                              <Link
+                                href={{
+                                  pathname: '/admin/audit-logs',
+                                  query: buildFilterQuery({ userId: formerUserId }),
+                                }}
+                                className="block truncate text-sm text-zinc-200 hover:text-orange-300"
+                              >
+                                Compte supprimé
+                              </Link>
+                              <p className="text-[11px] text-zinc-500 truncate">
+                                effacé à sa demande · {formerUserId.slice(0, 8)}
+                              </p>
+                            </div>
+                          );
+                        }
                         const to = typeof meta.to === 'string' ? meta.to : null;
                         return to ? (
                           <div className="min-w-0 max-w-[160px] sm:max-w-none">
