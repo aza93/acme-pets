@@ -46,8 +46,13 @@ export function InfoTip({ text, label = 'Explication' }: { text: ReactNode; labe
     // Below the trigger by default; above it when the bottom edge would leave
     // the viewport (trigger sitting near the bottom of the screen).
     const below = rect.bottom + 6;
-    const top =
-      below + size.height > window.innerHeight - VIEWPORT_MARGIN_PX
+    // Taller than the viewport allows (max-h caps it, but a bubble opened low
+    // on the screen could still overflow the fold): pin it to the top margin
+    // and let its internal scroll do the rest.
+    const fitsNowhere = size.height > window.innerHeight - 2 * VIEWPORT_MARGIN_PX;
+    const top = fitsNowhere
+      ? VIEWPORT_MARGIN_PX
+      : below + size.height > window.innerHeight - VIEWPORT_MARGIN_PX
         ? Math.max(VIEWPORT_MARGIN_PX, rect.top - 6 - size.height)
         : below;
     setPosition({ left, top });
@@ -65,8 +70,14 @@ export function InfoTip({ text, label = 'Explication' }: { text: ReactNode; labe
       if (event.key === 'Escape') setOpen(false);
     };
     // A fixed bubble does not follow its trigger — fold it away on scroll
-    // rather than letting it float detached over unrelated content.
-    const onScroll = () => setOpen(false);
+    // rather than letting it float detached over unrelated content. Scrolls
+    // INSIDE the bubble are the exception: a long detail table scrolls within
+    // its own max-height, and closing on that very gesture locked phones out
+    // of the bottom rows (founder 13/08).
+    const onScroll = (event: Event) => {
+      if (bubbleRef.current?.contains(event.target as Node)) return;
+      setOpen(false);
+    };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('scroll', onScroll, { passive: true, capture: true });
