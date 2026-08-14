@@ -31,7 +31,10 @@ export function validateName(name: string): ValidationResult {
   }
 
   // Only letters, spaces, hyphens, apostrophes
-  const nameRegex = /^[a-zA-ZÀ-ÿ\s'-]+$/;
+  // Must stay identical to the copy in lib/schemas.ts: this one lights the
+  // form green, that one decides the 400. Both apostrophes — phone keyboards
+  // type the typographic ’ (U+2019).
+  const nameRegex = /^[a-zA-ZÀ-ÿ\s'’-]+$/;
   if (!nameRegex.test(trimmed)) {
     return { isValid: false, message: "nameOnlyLetters" };
   }
