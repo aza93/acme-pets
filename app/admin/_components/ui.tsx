@@ -11,7 +11,9 @@ export function PageHeader({
   action,
 }: {
   title: string;
-  description?: string;
+  /** ReactNode so a long description can fold its detail into an InfoTip
+      (founder 17/08: long paragraphs weighed the admin down). */
+  description?: ReactNode;
   action?: ReactNode;
 }) {
   return (
