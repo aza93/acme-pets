@@ -79,6 +79,7 @@ export type AuditAction =
   | 'admin.announcement_deactivated'
   | 'admin.discount.removed'
   | 'admin.settings.updated'
+  | 'admin.visit.deleted'
   // Marking an account (or a bare email, before signup) as excluded from the
   // statistics AND the revenue. Keyed by the target user when it exists;
   // `metadata.email` always carries the identity, since the exclusion outlives
