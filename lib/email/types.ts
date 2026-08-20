@@ -11,6 +11,8 @@ export type EmailTrackingContext = {
     | 'account_deleted'
     | 'trial_ending'
     | 'trial_ended'
+    // Card-first trial checkout confirmation: card saved, €0 charged today.
+    | 'trial_started'
     | 'beta_ending_warning'
     | 'beta_ended'
     | 'win_back'
