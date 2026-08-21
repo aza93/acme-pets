@@ -61,6 +61,9 @@ export type AuditAction =
   // An admin opened a customer's journal photo. Traced because it is someone's
   // private picture: support access to it must be answerable, not silent.
   | 'admin.pet.photo.viewed'
+  // Read-only space view of a customer (lib/space-view.ts): who looked at
+  // whose space, stamped at intent time.
+  | 'admin.space_view'
   | 'admin.verification.resent'
   | 'admin.trial.adjusted'
   // Free-access grants (beta tester / complimentary) and per-user Stripe
