@@ -189,14 +189,20 @@ if (upstashUrl && upstashToken) {
 } else if (tcpUrl) {
   try {
     const redisOptions: RedisOptions = {
+      // In-flight commands fail fast (and callers fall back or fail-closed)
+      // without ever tearing down the client itself.
       maxRetriesPerRequest: 3,
+      // Never give up: returning null would make ioredis emit 'end' and stop
+      // reconnecting for the whole lifetime of the process, so a one-second
+      // Redis blip would permanently degrade the instance. Retry forever with
+      // a capped backoff instead.
       retryStrategy: (times) => {
-        if (times > 3) {
-          logger.error('REDIS', 'Max retries reached, giving up');
-          return null;
+        const delay = Math.min(times * 200, 5000);
+        // Keep the logs readable: every attempt for the first few, then one
+        // line per minute of downtime (a 5000ms cap means ~12 attempts/min).
+        if (times <= 5 || times % 12 === 0) {
+          logger.info('REDIS', `Retrying connection in ${delay}ms (attempt ${times})`);
         }
-        const delay = Math.min(times * 200, 1000);
-        logger.info('REDIS', `Retrying connection in ${delay}ms (attempt ${times})`);
         return delay;
       },
       enableOfflineQueue: true,
