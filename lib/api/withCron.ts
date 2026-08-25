@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { secureStringCompare } from '@/lib/secure-compare';
+import { reportChannelDisabled } from '@/lib/channel-alarm';
 
 /**
  * Verify cron job authentication.
@@ -17,7 +18,16 @@ export function verifyCronSecret(request: NextRequest): NextResponse | null {
   }
 
   if (!cronSecret) {
-    logger.error('CRON', 'CRON_SECRET not configured');
+    // A dropped CRON_SECRET kills all 22 scheduled jobs at once — menus,
+    // reminders, trial warnings, GDPR purges — and `logger.error` announces it
+    // on a transport that creates no Sentry Issue and is never flushed before
+    // the lambda freezes. The single most consequential misconfiguration in
+    // the app used to be its quietest.
+    void reportChannelDisabled(
+      'CRON',
+      'missing_secret',
+      'CRON_SECRET is unset, every scheduled job is refused',
+    );
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 });
   }
 
