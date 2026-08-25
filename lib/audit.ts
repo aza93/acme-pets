@@ -32,6 +32,11 @@ export type AuditAction =
   | 'email.skipped_suppressed'
   // Pausable email skipped during a repeated-transient-bounce backoff window.
   | 'email.skipped_backoff'
+  // One row per scheduled-job execution (lib/cron-run.ts). Carries only the
+  // cron slug, its counters and its duration — never personal data. It exists
+  // so the ABSENCE of a run is visible: a cron dropped from vercel.json throws
+  // no error anywhere, it simply stops leaving marks. Read by /admin/sante.
+  | 'cron.run'
   | 'stripe.webhook.processed'
   // Triggered when the user changes plan from the settings (upgrade /
   // downgrade / billing interval swap). Stripe keeps its own ledger, but the
