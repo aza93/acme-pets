@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
@@ -34,6 +35,10 @@ export default async function AdminBugReportDetailPage({
 }: {
   params: Params;
 }) {
+  // Page-level authorization: fail before any Prisma read (the (app)
+  // layout redirect renders in parallel and does not stop these queries).
+  await requireAdminPage();
+
   const { id } = await params;
   const report = await prisma.bugReport.findUnique({
     where: { id },

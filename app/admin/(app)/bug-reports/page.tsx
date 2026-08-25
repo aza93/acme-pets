@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
 import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
@@ -52,6 +53,10 @@ export default async function AdminBugReportsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  // Page-level authorization: fail before any Prisma read (the (app)
+  // layout redirect renders in parallel and does not stop these queries).
+  await requireAdminPage();
+
   const params = await searchParams;
   const q = (params.q ?? '').trim();
   const rawStatus = (params.status ?? '').trim();

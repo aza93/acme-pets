@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -14,6 +15,10 @@ export const metadata = { title: 'Détail du journal — Admin' };
 // metadata (it dwarfed every other column) — this is where it lives, sanitized
 // (tokens masked) and pretty-printed.
 export default async function AuditLogDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  // Page-level authorization: fail before any Prisma read (the (app)
+  // layout redirect renders in parallel and does not stop these queries).
+  await requireAdminPage();
+
   const { id } = await params;
   const log = await prisma.auditLog.findUnique({
     where: { id },

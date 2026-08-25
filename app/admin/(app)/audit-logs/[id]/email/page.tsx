@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
@@ -20,6 +21,10 @@ type Props = {
 };
 
 export default async function AdminEmailPreviewPage({ params }: Props) {
+  // Page-level authorization: fail before any Prisma read (the (app)
+  // layout redirect renders in parallel and does not stop these queries).
+  await requireAdminPage();
+
   const { id } = await params;
   const auditLog = await prisma.auditLog.findUnique({
     where: { id },

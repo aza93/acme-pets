@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { PageHeader, Panel, StatCard, Badge } from '@/app/admin/_components/ui';
@@ -94,6 +95,10 @@ function ChannelRow({
 }
 
 export default async function AdminHealthPage() {
+  // Page-level authorization: fail before any Prisma read (the (app)
+  // layout redirect renders in parallel and does not stop these queries).
+  await requireAdminPage();
+
   const now = new Date();
   const since = new Date(now.getTime() - SEVEN_DAYS_MS);
 

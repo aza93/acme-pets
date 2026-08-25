@@ -1,3 +1,4 @@
+import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
@@ -86,6 +87,10 @@ export default async function AdminAuditLogsPage({
 }: {
   searchParams: SearchParams;
 }) {
+  // Page-level authorization: fail before any Prisma read (the (app)
+  // layout redirect renders in parallel and does not stop these queries).
+  await requireAdminPage();
+
   const params = await searchParams;
   const action = (params.action ?? '').trim();
   const userId = (params.userId ?? '').trim();
