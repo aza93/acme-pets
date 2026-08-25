@@ -47,6 +47,12 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   { slug: 'data-purge', label: 'Purge RGPD', schedule: '0 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'stripe-cancellation-dlq', label: 'Reprise des résiliations Stripe', schedule: '15 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'email-dlq', label: 'Reprise des e-mails en échec', schedule: '30 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
+  // The only sub-hourly job, and on purpose: it recovers a recipe or a guest
+  // dossier that was PAID FOR and never delivered, so the wait is a customer's
+  // wait. It runs empty almost every time — a run with 0 candidate is the
+  // normal, healthy state, not a sign it is doing nothing. HOURLY tolerance:
+  // a quarter-hourly job silent for 3 h has stopped, no doubt about it.
+  { slug: 'purchase-delivery', label: 'Livraison des achats payés', schedule: '*/15 * * * *', cadence: 'Toutes les 15 min', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'keepalive', label: 'Ping base de données', schedule: '0 6 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'indexnow-blog', label: 'Indexation du blog', schedule: '0 7 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'beta-transition', label: 'Sortie de bêta', schedule: '0 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
