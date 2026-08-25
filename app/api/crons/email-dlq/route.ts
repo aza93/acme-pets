@@ -94,6 +94,39 @@ export async function GET(request: NextRequest) {
           }
         }
 
+        // USERLESS payloads escape the check above entirely (entry.userId is
+        // null, so no UserSettings row exists to read): their consent lives in
+        // their OWN table, and it has to be re-read here or a replay a day
+        // later delivers an email the recipient already refused.
+        //
+        // calculator_nurture: unsubscribing DELETES the CalculatorLead row —
+        // the privacy policy promises « votre adresse est supprimée dès la
+        // désinscription ». Replaying step 2 the next morning both broke that
+        // promise and mailed an address that had been erased. Only a lead that
+        // still exists AND is still 'active' may be re-sent: 'unsubscribed'
+        // marks a suppressed (bounced) address and 'converted' means they
+        // signed up, and neither is ever nurtured again.
+        if (entry.emailType === 'calculator_nurture') {
+          const lead = await prisma.calculatorLead.findUnique({
+            where: { email: entry.to },
+            select: { status: true },
+          });
+          if (lead === null || lead.status !== 'active') {
+            await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+            continue;
+          }
+        }
+
+        // comeback_reminder*: the CalculatorComebackReminder row is the retry
+        // owner (the cron deletes it only after a successful send), and the
+        // send now sets skipDlq. Rows queued BEFORE that change are pure
+        // duplicates — replaying one hands the prospect the same weaning email
+        // the comeback cron is still due to send. Drop them.
+        if (entry.emailType === 'comeback_reminder' || entry.emailType === 'comeback_reminder_vet_check') {
+          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          continue;
+        }
+
         const processingLeaseUntil = new Date(now.getTime() + PROCESSING_LEASE_DAYS * 24 * 60 * 60 * 1000);
         // Increment attempts at lease time so a process death between this
         // update and sendRawEmail still consumes one retry slot — otherwise
@@ -114,8 +147,8 @@ export async function GET(request: NextRequest) {
 
         // Emit the delivery event so a DLQ-recovered send is visible in email
         // analytics (the in-process path tracks 'sent' too; sendRawEmail
-        // itself stays side-effect free). Also for USERLESS rows (comeback
-        // reminders go to visitor addresses): the admin funnel counts sends
+        // itself stays side-effect free). Also for USERLESS rows (the nurture
+        // sequence goes to prospect addresses): the admin funnel counts sends
         // from this very trail, and the initial 'queued_dlq' row already
         // carries the same address — tracking the recovery adds nothing new
         // GDPR-wise. trackEmailEvent swallows its own errors, so this never
