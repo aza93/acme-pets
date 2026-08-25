@@ -1,0 +1,340 @@
+import Link from 'next/link';
+import { prisma } from '@/lib/prisma';
+import { PageHeader, Panel, StatCard, Badge } from '@/app/admin/_components/ui';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
+import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
+import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
+
+// "Un canal mort se voit en un coup d'œil, sans lire un log."
+//
+// This screen exists because of the Google Ads hole (08/08→25/08/2026): the
+// "Inscription" conversion was refused by Google on EVERY call for 17 days
+// while people kept signing up. Nothing was broken enough to crash, so nothing
+// showed. The lesson was not "log it better" — the failure WAS logged, at a
+// level nobody reads. The lesson is that a channel has to be watched by
+// something that counts, and compared against a number we own.
+//
+// So every panel here answers one question: WHEN did this last work? A date
+// that stops advancing is the signal. No log reading, no Sentry search.
+//
+// The ad channels (Meta / Google spend vs first-party signups) already have
+// their own comparison on /admin/pubs — this page links to it rather than
+// duplicating a second, divergent answer.
+
+export const dynamic = 'force-dynamic';
+
+export const metadata = { title: 'Santé — Admin' };
+
+const STATUS_TONE: Record<CronHealthStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
+  ok: 'success',
+  failing: 'warning',
+  late: 'danger',
+  never: 'danger',
+  off: 'neutral',
+};
+
+const STATUS_LABEL: Record<CronHealthStatus, string> = {
+  ok: 'OK',
+  failing: 'Échecs',
+  late: 'En panne',
+  never: 'Jamais vue',
+  off: 'Désactivée',
+};
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function ageInDays(date: Date | null, now: Date): number | null {
+  if (!date) return null;
+  return Math.floor((now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000));
+}
+
+/** A channel row: what it is, when it last produced something, how much lately. */
+function ChannelRow({
+  name,
+  explanation,
+  lastAt,
+  volume,
+  now,
+  staleAfterDays,
+}: {
+  name: string;
+  explanation: string;
+  lastAt: Date | null;
+  volume: string;
+  now: Date;
+  staleAfterDays: number;
+}) {
+  const days = ageInDays(lastAt, now);
+  // "Never" is only alarming for a channel that should have fired by now; a
+  // brand-new queue that has legitimately never been used reads as neutral.
+  const tone = days === null ? 'neutral' : days > staleAfterDays ? 'danger' : 'success';
+  return (
+    <tr className="border-t border-white/5">
+      <td className="px-4 py-3">
+        <p className="font-medium text-zinc-100">
+          {name}
+          <InfoTip text={explanation} label={`Explication — ${name}`} />
+        </p>
+      </td>
+      <td className="px-4 py-3 text-zinc-300">{volume}</td>
+      <td className="px-4 py-3 text-zinc-400">
+        {lastAt ? (
+          <span title={frDateTimeFull(lastAt)}>{formatRelative(lastAt)}</span>
+        ) : (
+          <span className="text-zinc-500">jamais</span>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        <Badge tone={tone}>
+          {days === null ? 'aucun signal' : days > staleAfterDays ? 'silencieux' : 'actif'}
+        </Badge>
+      </td>
+    </tr>
+  );
+}
+
+export default async function AdminHealthPage() {
+  const now = new Date();
+  const since = new Date(now.getTime() - SEVEN_DAYS_MS);
+
+  const [
+    crons,
+    emailDlqCount,
+    emailDlqOldest,
+    stripeDlqCount,
+    stripeDlqOldest,
+    tiktokPending,
+    lastEmailSent,
+    emailsSent7d,
+    lastEmailFailed,
+    emailsFailed7d,
+    lastStripeWebhook,
+    stripeWebhooks7d,
+    lastResendWebhook,
+    resendWebhooks7d,
+    lastSignup,
+    signups7d,
+    lastCalculation,
+    calculations7d,
+  ] = await Promise.all([
+    getCronHealth(now),
+    prisma.emailDeadLetter.count(),
+    prisma.emailDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    prisma.stripeCancellationDeadLetter.count(),
+    prisma.stripeCancellationDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    prisma.tikTokEventDelivery.count({ where: { authorizedAt: { not: null } } }),
+    prisma.auditLog.findFirst({ where: { action: 'email.sent' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.auditLog.count({ where: { action: 'email.sent', createdAt: { gte: since } } }),
+    prisma.auditLog.findFirst({ where: { action: { in: ['email.failed', 'email.queued_dlq'] } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.auditLog.count({ where: { action: { in: ['email.failed', 'email.queued_dlq'] }, createdAt: { gte: since } } }),
+    prisma.stripeWebhookEvent.findFirst({ orderBy: { processedAt: 'desc' }, select: { processedAt: true } }),
+    prisma.stripeWebhookEvent.count({ where: { processedAt: { gte: since } } }),
+    prisma.resendWebhookEvent.findFirst({ orderBy: { processedAt: 'desc' }, select: { processedAt: true } }),
+    prisma.resendWebhookEvent.count({ where: { processedAt: { gte: since } } }),
+    prisma.user.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.user.count({ where: { createdAt: { gte: since } } }),
+    prisma.calculationEvent.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.calculationEvent.count({ where: { createdAt: { gte: since } } }),
+  ]);
+
+  const brokenCrons = crons.filter((c) => c.status === 'late' || c.status === 'never');
+  const failingCrons = crons.filter((c) => c.status === 'failing');
+
+  return (
+    <>
+      <PageHeader
+        title="Santé"
+        description={
+          <>
+            Quand chaque chose a fonctionné pour la dernière fois. Une date qui cesse d’avancer,
+            c’est un canal mort — sans avoir à lire un log.
+            <InfoTip
+              label="Explication — à quoi sert cette page"
+              text="La conversion Google Ads « Inscription » a été refusée à chaque appel pendant 17 jours pendant que des personnes s'inscrivaient. L'échec était bien attrapé et bien loggé — à un niveau que personne ne lit. Aucun log n'aurait suffi : ce qui manquait, c'était un endroit qui compte les passages et montre celui qui s'arrête. C'est cette page."
+            />
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Tâches en panne"
+          value={brokenCrons.length}
+          hint={brokenCrons.length ? brokenCrons.map((c) => c.label).join(', ') : 'Toutes les tâches planifiées ont tourné à l’heure'}
+          info="Une tâche est dite en panne quand elle n'a laissé AUCUNE trace depuis plus longtemps que sa tolérance (3 h pour une tâche horaire, 26 h pour une quotidienne, 8 jours pour une hebdomadaire). C'est le seul moyen de détecter une tâche qui ne tourne plus du tout : elle ne produit pas d'erreur, elle ne produit plus rien."
+        />
+        <StatCard
+          label="E-mails en file de reprise"
+          value={emailDlqCount}
+          hint={
+            emailDlqOldest
+              ? `Le plus ancien attend depuis ${formatRelative(emailDlqOldest.createdAt)}`
+              : 'Aucun e-mail en attente de reprise'
+          }
+          info="Un e-mail qui a échoué 3 fois part dans cette file, que la tâche « Reprise des e-mails en échec » réessaie chaque nuit. Une file qui grossit sans se vider = le fournisseur d'envoi est en panne, ou la tâche de reprise elle-même ne tourne plus."
+        />
+        <StatCard
+          label="Résiliations Stripe en file"
+          value={stripeDlqCount}
+          hint={
+            stripeDlqOldest
+              ? `Le plus ancien attend depuis ${formatRelative(stripeDlqOldest.createdAt)}`
+              : 'Aucune résiliation en attente'
+          }
+          info="Une résiliation d'abonnement que Stripe a refusée au moment de l'effacement du compte. Tant que la ligne est là, le client peut continuer d'être débité alors que son compte n'existe plus — c'est la file la plus coûteuse de la page."
+        />
+        <StatCard
+          label="Conversions TikTok en attente"
+          value={tiktokPending}
+          hint={tiktokPending ? 'À renvoyer par la tâche quotidienne' : 'Rien en attente de renvoi'}
+          info="Achats autorisés à être remontés à TikTok mais pas encore acceptés par leur API. Un chiffre qui ne redescend jamais signifie que la remontée échoue à chaque tentative — exactement ce qui est arrivé à Google Ads."
+        />
+      </div>
+
+      <Panel className="mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 px-4 py-3">
+          <h2 className="text-sm font-semibold text-zinc-100">
+            Tâches planifiées
+            <InfoTip
+              label="Explication — tâches planifiées"
+              text="Chaque passage écrit une ligne dans le journal d'audit (compteurs et durée, aucune donnée personnelle). La colonne « dernier passage » est donc la vérité du terrain, pas la théorie du planning. Une tâche retirée du planning Vercel ne déclenche aucune erreur : elle arrête simplement de laisser des traces, et c'est ici que ça se voit."
+            />
+          </h2>
+          <p className="text-xs text-zinc-500">{crons.length} tâches · fenêtre de 7 jours</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-wider text-zinc-500">
+              <tr>
+                <th className="px-4 py-2 font-medium">Tâche</th>
+                <th className="px-4 py-2 font-medium">Fréquence</th>
+                <th className="px-4 py-2 font-medium">Dernier passage</th>
+                <th className="px-4 py-2 font-medium">Passages (7 j)</th>
+                <th className="px-4 py-2 font-medium">État</th>
+              </tr>
+            </thead>
+            <tbody>
+              {crons.map((cron) => (
+                <tr key={cron.slug} className="border-t border-white/5">
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-zinc-100">{cron.label}</p>
+                    <p className="text-xs text-zinc-500">{cron.slug}</p>
+                  </td>
+                  <td className="px-4 py-3 text-zinc-400">{cron.cadence}</td>
+                  <td className="px-4 py-3 text-zinc-300">
+                    {cron.lastRunAt ? (
+                      <span title={frDateTimeFull(cron.lastRunAt)}>{formatRelative(cron.lastRunAt)}</span>
+                    ) : (
+                      <span className="text-zinc-500">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 tabular-nums text-zinc-300">
+                    {cron.unscheduled ? '—' : cron.runs7d}
+                    {cron.failedRuns7d > 0 && (
+                      <span className="ml-2 text-xs text-amber-400">{cron.failedRuns7d} avec échecs</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {failingCrons.length > 0 && (
+          <p className="border-t border-white/5 px-4 py-3 text-xs text-amber-300">
+            {failingCrons.length} tâche{failingCrons.length > 1 ? 's' : ''} a tourné mais avec des
+            échecs sur son dernier passage — le détail est dans le{' '}
+            <Link href="/admin/audit-logs?action=cron.run" className="underline">
+              journal d’audit
+            </Link>
+            .
+          </p>
+        )}
+      </Panel>
+
+      <Panel className="mt-6">
+        <div className="border-b border-white/5 px-4 py-3">
+          <h2 className="text-sm font-semibold text-zinc-100">
+            Canaux
+            <InfoTip
+              label="Explication — canaux"
+              text="Chaque ligne est un flux qui doit produire quelque chose en continu. La date du dernier signal est ce qui compte : un canal coupé garde des chiffres flatteurs sur 7 jours pendant un jour ou deux, mais sa date, elle, se fige tout de suite."
+            />
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-wider text-zinc-500">
+              <tr>
+                <th className="px-4 py-2 font-medium">Canal</th>
+                <th className="px-4 py-2 font-medium">Sur 7 jours</th>
+                <th className="px-4 py-2 font-medium">Dernier signal</th>
+                <th className="px-4 py-2 font-medium">État</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ChannelRow
+                now={now}
+                name="E-mails envoyés"
+                explanation="Envois confirmés par le fournisseur, comptés depuis le journal d'audit. Si ce chiffre tombe à zéro alors que les tâches d'envoi tournent, c'est le fournisseur qui est en panne, pas le produit."
+                volume={`${emailsSent7d} envoyés`}
+                lastAt={lastEmailSent?.createdAt ?? null}
+                staleAfterDays={2}
+              />
+              <ChannelRow
+                now={now}
+                name="E-mails en échec"
+                explanation="Échecs définitifs et mises en file de reprise. Ici, un canal SILENCIEUX est une bonne nouvelle : c'est le seul de la page où l'absence de signal est le résultat souhaité."
+                volume={`${emailsFailed7d} en échec`}
+                lastAt={lastEmailFailed?.createdAt ?? null}
+                staleAfterDays={36500}
+              />
+              <ChannelRow
+                now={now}
+                name="Webhooks Stripe"
+                explanation="Événements Stripe reçus et traités (paiements, résiliations, factures). Un silence prolongé alors qu'il y a des abonnements actifs signifie que Stripe n'arrive plus à nous joindre : les paiements passent chez eux, mais notre base ne le sait plus."
+                volume={`${stripeWebhooks7d} reçus`}
+                lastAt={lastStripeWebhook?.processedAt ?? null}
+                staleAfterDays={14}
+              />
+              <ChannelRow
+                now={now}
+                name="Webhooks Resend"
+                explanation="Retours du fournisseur d'e-mails (rebonds, plaintes). S'ils s'arrêtent, la liste de suppression cesse d'être alimentée et on continue d'écrire à des adresses mortes — ce qui dégrade la réputation d'envoi de tout le domaine."
+                volume={`${resendWebhooks7d} reçus`}
+                lastAt={lastResendWebhook?.processedAt ?? null}
+                staleAfterDays={30}
+              />
+              <ChannelRow
+                now={now}
+                name="Inscriptions"
+                explanation="Comptes réellement créés dans notre base — le chiffre de référence auquel comparer ce que chaque régie publicitaire prétend avoir vu. C'est l'écart entre les deux qui a révélé le trou Google Ads."
+                volume={`${signups7d} inscrits`}
+                lastAt={lastSignup?.createdAt ?? null}
+                staleAfterDays={7}
+              />
+              <ChannelRow
+                now={now}
+                name="Calculs de ration"
+                explanation="Le geste d'entrée du produit. S'il se tarit alors que la publicité tourne, le problème est en amont de l'inscription : la page de résultat, le mur, ou le calculateur lui-même."
+                volume={`${calculations7d} calculs`}
+                lastAt={lastCalculation?.createdAt ?? null}
+                staleAfterDays={3}
+              />
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-white/5 px-4 py-3 text-xs text-zinc-500">
+          Les régies publicitaires (dépense Meta et Google face aux inscrits de notre base) ont leur
+          propre comparaison sur{' '}
+          <Link href="/admin/pubs" className="underline">
+            Pubs
+          </Link>
+          .
+        </p>
+      </Panel>
+    </>
+  );
+}
