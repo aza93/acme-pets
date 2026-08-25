@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { verifyCronSecret } from '@/lib/api/withCron';
+import { startCronRun } from '@/lib/cron-run';
 import { prisma } from '@/lib/prisma';
 import { logger, maskEmail } from '@/lib/logger';
 import { sendRawEmail } from '@/lib/email';
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
   const authError = verifyCronSecret(request);
   if (authError) return authError;
 
+  const run = startCronRun('email-dlq');
   try {
     const now = new Date();
     const candidates = await prisma.emailDeadLetter.findMany({
@@ -118,10 +120,12 @@ export async function GET(request: NextRequest) {
         }
 
         // comeback_reminder*: the CalculatorComebackReminder row is the retry
-        // owner (the cron deletes it only after a successful send), and the
-        // send now sets skipDlq. Rows queued BEFORE that change are pure
-        // duplicates — replaying one hands the prospect the same weaning email
-        // the comeback cron is still due to send. Drop them.
+        // owner — the comeback cron leases it for the duration of one attempt
+        // (claimedAt), sends, and deletes it only once the send succeeded, so a
+        // failure leaves the row and its retry exactly where they were. The
+        // send sets skipDlq accordingly. Rows queued BEFORE that change are
+        // pure duplicates — replaying one hands the prospect the same weaning
+        // email the comeback cron is still due to send. Drop them.
         if (entry.emailType === 'comeback_reminder' || entry.emailType === 'comeback_reminder_vet_check') {
           await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
           continue;
@@ -131,10 +135,15 @@ export async function GET(request: NextRequest) {
         // Increment attempts at lease time so a process death between this
         // update and sendRawEmail still consumes one retry slot — otherwise
         // a poisoned payload could loop forever.
-        await prisma.emailDeadLetter.update({
-          where: { id: entry.id },
+        // Conditional CLAIM, not a blind write: the WHERE pins the nextRetryAt
+        // read at selection time, so of two overlapping invocations exactly one
+        // takes the lease and only that one replays the payload. A blind update
+        // let both proceed and the recipient received the queued email twice.
+        const lease = await prisma.emailDeadLetter.updateMany({
+          where: { id: entry.id, nextRetryAt: entry.nextRetryAt },
           data: { nextRetryAt: processingLeaseUntil, attempts: { increment: 1 } },
         });
+        if (lease.count !== 1) continue;
 
         await sendRawEmail({
           to: entry.to,
@@ -178,6 +187,7 @@ export async function GET(request: NextRequest) {
           purged = true;
         } catch (deleteError) {
           deleteFailures++;
+          run.fail();
           logger.error('CRON:email-dlq', `Resent DLQ entry ${entry.id} but purge failed`, deleteError);
           Sentry.captureException(deleteError, {
             tags: { component: 'cron', cron: 'email-dlq', phase: 'delete-after-send' },
@@ -189,6 +199,7 @@ export async function GET(request: NextRequest) {
           ? `Resent and purged DLQ entry ${entry.id}`
           : `Resent DLQ entry ${entry.id}; purge deferred by processing lease`);
       } catch (error) {
+        run.fail();
         const nextAttempts = entry.attempts + 1;
         const errMessage = error instanceof Error ? error.message : String(error);
 
@@ -233,6 +244,9 @@ export async function GET(request: NextRequest) {
       deleteFailures,
     });
 
+    run.count('sent', sent);
+    run.count('abandoned', abandoned);
+    run.count('deleteFailures', deleteFailures);
     return NextResponse.json({
       ok: true,
       candidates: candidates.length,
@@ -243,7 +257,10 @@ export async function GET(request: NextRequest) {
       timestamp: now.toISOString(),
     });
   } catch (error) {
+    run.markFailed(error);
     await logger.cronError('email-dlq', 'Cron failed', error);
     return NextResponse.json({ ok: false, error: 'Email DLQ cron failed' }, { status: 500 });
+  } finally {
+    await run.finish();
   }
 }
