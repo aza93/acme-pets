@@ -44,6 +44,10 @@ export async function GET(request: NextRequest) {
     let failed = 0;
     let abandoned = 0;
     let deleteFailures = 0;
+    // A suppressed recipient (permanent bounce, complaint) makes sendRawEmail
+    // answer {sent:false} WITHOUT throwing: nothing left, so it belongs here
+    // and never in sent.
+    let suppressed = 0;
 
     for (const entry of candidates) {
       try {
@@ -145,7 +149,7 @@ export async function GET(request: NextRequest) {
         });
         if (lease.count !== 1) continue;
 
-        await sendRawEmail({
+        const outcome = await sendRawEmail({
           to: entry.to,
           subject: entry.subject,
           html: entry.html,
@@ -162,7 +166,11 @@ export async function GET(request: NextRequest) {
         // carries the same address — tracking the recovery adds nothing new
         // GDPR-wise. trackEmailEvent swallows its own errors, so this never
         // blocks the purge below.
-        if (entry.emailType) {
+        // Only for a message that REALLY left. sendRawEmail answers
+        // {sent:false} without throwing for a suppressed recipient, and this
+        // block used to run anyway — writing a 'sent' analytics row for a mail
+        // nobody received, straight into the admin email funnel.
+        if (entry.emailType && outcome.sent) {
           await trackEmailEvent({
             tracking: {
               emailType: entry.emailType as EmailTrackingContext['emailType'],
@@ -193,6 +201,15 @@ export async function GET(request: NextRequest) {
             tags: { component: 'cron', cron: 'email-dlq', phase: 'delete-after-send' },
             extra: { dlqId: entry.id, to: maskEmail(entry.to) },
           });
+        }
+        // The row is dropped either way — a permanently bounced address will
+        // never take this message, and keeping it would burn a retry slot every
+        // run until maxAttempts. But it is NOT a resend, so it stays out of the
+        // `sent` figure the health panel reads.
+        if (!outcome.sent) {
+          suppressed++;
+          logger.warn('CRON:email-dlq', `DLQ entry ${entry.id} dropped: recipient is suppressed`);
+          continue;
         }
         sent++;
         logger.info('CRON:email-dlq', purged
@@ -241,11 +258,13 @@ export async function GET(request: NextRequest) {
       sent,
       failed,
       abandoned,
+      suppressed,
       deleteFailures,
     });
 
     run.count('sent', sent);
     run.count('abandoned', abandoned);
+    run.count('suppressed', suppressed);
     run.count('deleteFailures', deleteFailures);
     return NextResponse.json({
       ok: true,
@@ -253,6 +272,7 @@ export async function GET(request: NextRequest) {
       sent,
       failed,
       abandoned,
+      suppressed,
       deleteFailures,
       timestamp: now.toISOString(),
     });

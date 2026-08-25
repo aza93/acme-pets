@@ -38,6 +38,11 @@ export type AuditAction =
   // no error anywhere, it simply stops leaving marks. Read by /admin/sante.
   | 'cron.run'
   | 'stripe.webhook.processed'
+  // A Stripe event that answered 200 WITHOUT doing the expected work, and
+  // whose replay cannot fix it (the payload would be identical). Money or
+  // access is affected, so it must not live in a log line: the row is written
+  // INSIDE the webhook transaction and shows up in /admin/audit-logs.
+  | 'stripe.webhook.attention'
   // Triggered when the user changes plan from the settings (upgrade /
   // downgrade / billing interval swap). Stripe keeps its own ledger, but the
   // app-level audit log captures intent + actor IP so a dispute ("I never
