@@ -44,6 +44,31 @@ export function formatAdminLocaleDate(date: Date): string {
   }).format(date);
 }
 
+/**
+ * French plural agreement for the "count + label" phrases the admin builds by
+ * concatenation. 0 and 1 stay singular (French rule), and EVERY word of the
+ * phrase agrees ("vue connectée" → "vues connectées") — a single trailing "s"
+ * left the adjective behind.
+ *
+ * Irregular plurals ("animal" → "animaux") have no rule to derive: pass the
+ * plural form explicitly. Without it the naive rule wrote "animalaux", which
+ * is exactly how the concatenation was found on the user sheet (25/08).
+ *
+ * @param count the number the label agrees with.
+ * @param singular the singular phrase.
+ * @param plural the plural phrase, when it is not the singular + "s".
+ */
+export function frPlural(count: number, singular: string, plural?: string): string {
+  if (Math.abs(count) <= 1) return singular;
+  if (plural !== undefined) return plural;
+  return singular
+    .split(' ')
+    // Words already ending in s / x / z are invariable in French ("jours",
+    // "prix", "nez") — appending an "s" would corrupt them.
+    .map((word) => (/[sxz]$/i.test(word) ? word : `${word}s`))
+    .join(' ');
+}
+
 // Compact variant for notification timestamps ("28 mai, 14:30") in Paris time.
 // Drops the year because notifications are short-lived and the year is implicit.
 export function formatAdminNotificationDate(value: Date | string): string {
