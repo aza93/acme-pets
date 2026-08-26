@@ -14,6 +14,7 @@ const PAGE_SIZE = 50;
 
 type SearchParams = Promise<{
   action?: string;
+  technical?: string;
   userId?: string;
   source?: string;
   locale?: string;
@@ -93,6 +94,12 @@ export default async function AdminAuditLogsPage({
 
   const params = await searchParams;
   const action = (params.action ?? '').trim();
+  // cron.run rows are the heartbeat trail /admin/sante reads — written on
+  // every pass, so they flood this table (a 15-min sweep alone is ~100
+  // rows/day). Hidden by default; ?technical=1 or filtering on the action
+  // itself brings them back. The rows are always WRITTEN — only the view
+  // filters.
+  const showTechnical = params.technical === '1' || action === 'cron.run';
   const userId = (params.userId ?? '').trim();
   const source = (params.source ?? '').trim();
   const locale = (params.locale ?? '').trim();
@@ -149,7 +156,11 @@ export default async function AdminAuditLogsPage({
   }
 
   const where: Prisma.AuditLogWhereInput = {
-    ...(action && ownValue(ACTION_LABELS, action) ? { action } : {}),
+    ...(action && ownValue(ACTION_LABELS, action)
+      ? { action }
+      : showTechnical
+        ? {}
+        : { action: { not: 'cron.run' } }),
     ...(userId
       ? {
           OR: [
@@ -227,6 +238,26 @@ export default async function AdminAuditLogsPage({
           label: entry.label,
         }))}
       />
+
+      {!action && (
+        <p className="mb-4 text-xs text-zinc-500">
+          {showTechnical ? (
+            <>
+              Les passages techniques des tâches planifiées sont affichés.{' '}
+              <Link href="/admin/audit-logs" className="text-orange-300 hover:text-orange-200">
+                Les masquer
+              </Link>
+            </>
+          ) : (
+            <>
+              Les passages techniques des tâches planifiées (surveillance) sont masqués.{' '}
+              <Link href={{ pathname: '/admin/audit-logs', query: { technical: '1' } }} className="text-orange-300 hover:text-orange-200">
+                Les afficher
+              </Link>
+            </>
+          )}
+        </p>
+      )}
 
       <Panel>
         {logs.length === 0 ? (
