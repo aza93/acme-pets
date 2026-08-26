@@ -49,6 +49,7 @@ export type AuditAction =
   // asked for this plan") can be traced to the exact UI action.
   | 'subscription.plan_changed'
   | 'cgu.accepted'
+  | 'fiche.requested'
   // One-tap answer to "what stopped you?" at the end of a trial.
   | 'trial.feedback'
   | 'bug_report.created'

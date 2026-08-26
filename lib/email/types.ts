@@ -13,6 +13,9 @@ export type EmailTrackingContext = {
     | 'trial_ended'
     // Card-first trial checkout confirmation: card saved, €0 charged today.
     | 'trial_started'
+    // « La fiche de {petName} » — the wall's email-first enrolment: the bowl
+    // sheet whose CTA is the account's own verification link.
+    | 'fiche'
     | 'beta_ending_warning'
     | 'beta_ended'
     | 'win_back'
