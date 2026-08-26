@@ -59,6 +59,7 @@ function parisDayEnd(isoDay: string): Date {
 
 function buildFilterQuery(params: {
   action?: string;
+  technical?: string;
   userId?: string;
   source?: string;
   locale?: string;
@@ -71,6 +72,7 @@ function buildFilterQuery(params: {
 }) {
   return {
     ...(params.action ? { action: params.action } : {}),
+    ...(params.technical ? { technical: params.technical } : {}),
     ...(params.userId ? { userId: params.userId } : {}),
     ...(params.source ? { source: params.source } : {}),
     ...(params.locale ? { locale: params.locale } : {}),
@@ -421,7 +423,7 @@ export default async function AdminAuditLogsPage({
               <Link
                 href={{
                   pathname: '/admin/audit-logs',
-                  query: buildFilterQuery({ action, userId, source, locale, provider, emailType, status, dateFrom, dateTo, page: page - 1 }),
+                  query: buildFilterQuery({ action, technical: showTechnical ? '1' : undefined, userId, source, locale, provider, emailType, status, dateFrom, dateTo, page: page - 1 }),
                 }}
                 className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-200"
               >
@@ -432,7 +434,7 @@ export default async function AdminAuditLogsPage({
               <Link
                 href={{
                   pathname: '/admin/audit-logs',
-                  query: buildFilterQuery({ action, userId, source, locale, provider, emailType, status, dateFrom, dateTo, page: page + 1 }),
+                  query: buildFilterQuery({ action, technical: showTechnical ? '1' : undefined, userId, source, locale, provider, emailType, status, dateFrom, dateTo, page: page + 1 }),
                 }}
                 className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-200"
               >
