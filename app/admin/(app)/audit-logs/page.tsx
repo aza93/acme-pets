@@ -98,10 +98,12 @@ export default async function AdminAuditLogsPage({
   const action = (params.action ?? '').trim();
   // cron.run rows are the heartbeat trail /admin/sante reads — written on
   // every pass, so they flood this table (a 15-min sweep alone is ~100
-  // rows/day). Hidden by default; ?technical=1 or filtering on the action
-  // itself brings them back. The rows are always WRITTEN — only the view
-  // filters.
-  const showTechnical = params.technical === '1' || action === 'cron.run';
+  // rows/day). admin.space_view joined them (founder 27/08): the founder's
+  // own read-only visits filled the first screen of the journal. Hidden by
+  // default; ?technical=1 or filtering on the action itself brings them
+  // back. The rows are always WRITTEN — only the view filters.
+  const TECHNICAL_ACTIONS = ['cron.run', 'admin.space_view'];
+  const showTechnical = params.technical === '1' || TECHNICAL_ACTIONS.includes(action);
   const userId = (params.userId ?? '').trim();
   const source = (params.source ?? '').trim();
   const locale = (params.locale ?? '').trim();
@@ -162,7 +164,7 @@ export default async function AdminAuditLogsPage({
       ? { action }
       : showTechnical
         ? {}
-        : { action: { not: 'cron.run' } }),
+        : { action: { notIn: TECHNICAL_ACTIONS } }),
     ...(userId
       ? {
           OR: [
@@ -245,14 +247,14 @@ export default async function AdminAuditLogsPage({
         <p className="mb-4 text-xs text-zinc-500">
           {showTechnical ? (
             <>
-              Les passages techniques des tâches planifiées sont affichés.{' '}
+              Les passages techniques (tâches planifiées, consultations d’espace en vue admin) sont affichés.{' '}
               <Link href="/admin/audit-logs" className="text-orange-300 hover:text-orange-200">
                 Les masquer
               </Link>
             </>
           ) : (
             <>
-              Les passages techniques des tâches planifiées (surveillance) sont masqués.{' '}
+              Les passages techniques (tâches planifiées, consultations d’espace en vue admin) sont masqués.{' '}
               <Link href={{ pathname: '/admin/audit-logs', query: { technical: '1' } }} className="text-orange-300 hover:text-orange-200">
                 Les afficher
               </Link>
