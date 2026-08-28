@@ -49,8 +49,19 @@ export async function GET(request: NextRequest) {
     // and never in sent.
     let suppressed = 0;
 
+    // A dated e-mail (this week's menus, a trial deadline, a code) is noise
+    // or worse when it lands weeks later. 7 days is past every retry
+    // schedule; older rows are dropped rather than replayed as-is (review
+    // 28/08 — a 59-day-old e-mail went out verbatim).
+    const REPLAY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
     for (const entry of candidates) {
       try {
+        if (now.getTime() - entry.createdAt.getTime() > REPLAY_MAX_AGE_MS) {
+          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          abandoned++;
+          continue;
+        }
         // Recurring emails (weekly menus / reminders / trial reminders) are the
         // only DLQ payloads a user can opt out of. If they unsubscribed AFTER
         // the original send failed, honour it — drop the row instead of
@@ -81,6 +92,11 @@ export async function GET(request: NextRequest) {
           activation_reminder: 'trialReminderEnabled',
           productNews: 'productNewsEnabled',
           pricing_nudge: 'productNewsEnabled',
+          // Missing until 28/08: a replay ignored the opt-out for these three
+          // and mailed someone who had unsubscribed.
+          win_back_paid: 'trialReminderEnabled',
+          beta_ending_warning: 'productNewsEnabled',
+          beta_ended: 'productNewsEnabled',
         };
         const optOutFlag = entry.userId && entry.emailType ? OPT_OUT_FLAG[entry.emailType] : undefined;
         if (entry.userId && optOutFlag) {
