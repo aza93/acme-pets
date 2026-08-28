@@ -131,7 +131,10 @@ export default async function AdminAuditLogsPage({
           ],
         },
         select: { id: true },
-        take: 50,
+        // 200, and the count below says when it was truncated: at 50 the
+        // journal quietly dropped matching accounts and printed a total that
+        // did not match what it showed (review 28/08).
+        take: 200,
       })
     : [];
   const matchingUserIds = matchingUsers.map((user) => user.id);
@@ -160,7 +163,11 @@ export default async function AdminAuditLogsPage({
   }
 
   const where: Prisma.AuditLogWhereInput = {
-    ...(action && ownValue(ACTION_LABELS, action)
+    // Filter on the action ASKED FOR, labelled or not: an unknown value used
+    // to fall through and render the whole journal, which reads as « the
+    // filter does nothing » (review 28/08). The shape check keeps it a
+    // well-formed action name.
+    ...(action && /^[a-z0-9][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(action)
       ? { action }
       : showTechnical
         ? {}
@@ -248,14 +255,22 @@ export default async function AdminAuditLogsPage({
           {showTechnical ? (
             <>
               Les passages techniques (tâches planifiées, consultations d’espace en vue admin) sont affichés.{' '}
-              <Link href="/admin/audit-logs" className="text-orange-300 hover:text-orange-200">
+              <Link
+                // Keeps the active filters: the toggle used to reset the whole
+                // view (review 28/08).
+                href={{ pathname: '/admin/audit-logs', query: { ...params, technical: undefined } }}
+                className="text-orange-300 hover:text-orange-200"
+              >
                 Les masquer
               </Link>
             </>
           ) : (
             <>
               Les passages techniques (tâches planifiées, consultations d’espace en vue admin) sont masqués.{' '}
-              <Link href={{ pathname: '/admin/audit-logs', query: { technical: '1' } }} className="text-orange-300 hover:text-orange-200">
+              <Link
+                href={{ pathname: '/admin/audit-logs', query: { ...params, technical: '1' } }}
+                className="text-orange-300 hover:text-orange-200"
+              >
                 Les afficher
               </Link>
             </>

@@ -41,6 +41,12 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
     notFound();
   }
 
+  // The account may have been erased since: « Ouvrir l'utilisateur » then led
+  // to a 404 (review 28/08).
+  const targetStillExists = auditLog.userId
+    ? (await prisma.user.findUnique({ where: { id: auditLog.userId }, select: { id: true } })) !== null
+    : false;
+
   const subject = getMetadataString(auditLog.metadata, 'subject');
   const emailType = getMetadataString(auditLog.metadata, 'emailType');
   const locale = getMetadataString(auditLog.metadata, 'locale');
@@ -88,10 +94,13 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
         {locale && <span>Langue: {locale}</span>}
         {status && <span>Statut: {status}</span>}
         {to && <span>Destinataire: {to}</span>}
-        {auditLog.userId && (
+        {auditLog.userId && targetStillExists && (
           <Link href={`/admin/users/${auditLog.userId}`} className="text-orange-300 hover:text-orange-200">
             Ouvrir l’utilisateur
           </Link>
+        )}
+        {auditLog.userId && !targetStillExists && (
+          <span className="text-zinc-500">compte supprimé depuis</span>
         )}
       </div>
 

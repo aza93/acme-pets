@@ -5,6 +5,7 @@ import { PageHeader, Panel, StatCard, Badge } from '@/app/admin/_components/ui';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
+import { COUNTED_USER } from '@/lib/admin/stats-scope';
 
 // "Un canal mort se voit en un coup d'œil, sans lire un log."
 //
@@ -57,6 +58,7 @@ function ChannelRow({
   volume,
   now,
   staleAfterDays,
+  silenceIsGood = false,
 }: {
   name: string;
   explanation: string;
@@ -64,11 +66,23 @@ function ChannelRow({
   volume: string;
   now: Date;
   staleAfterDays: number;
+  /** Channels whose signal is BAD news (failures): silence is the good state
+   *  and a recent event is the alarm. Without it the failure row went GREEN
+   *  precisely when emails were failing (review 28/08). */
+  silenceIsGood?: boolean;
 }) {
   const days = ageInDays(lastAt, now);
   // "Never" is only alarming for a channel that should have fired by now; a
   // brand-new queue that has legitimately never been used reads as neutral.
-  const tone = days === null ? 'neutral' : days > staleAfterDays ? 'danger' : 'success';
+  const tone = silenceIsGood
+    ? days === null || days > staleAfterDays
+      ? 'success'
+      : 'danger'
+    : days === null
+      ? 'neutral'
+      : days > staleAfterDays
+        ? 'danger'
+        : 'success';
   return (
     <tr className="border-t border-white/5">
       <td className="px-4 py-3">
@@ -87,7 +101,15 @@ function ChannelRow({
       </td>
       <td className="px-4 py-3">
         <Badge tone={tone}>
-          {days === null ? 'aucun signal' : days > staleAfterDays ? 'silencieux' : 'actif'}
+          {silenceIsGood
+            ? days === null || days > staleAfterDays
+              ? 'silencieux'
+              : 'échecs récents'
+            : days === null
+              ? 'aucun signal'
+              : days > staleAfterDays
+                ? 'silencieux'
+                : 'actif'}
         </Badge>
       </td>
     </tr>
@@ -136,8 +158,11 @@ export default async function AdminHealthPage() {
     prisma.stripeWebhookEvent.count({ where: { processedAt: { gte: since } } }),
     prisma.resendWebhookEvent.findFirst({ orderBy: { processedAt: 'desc' }, select: { processedAt: true } }),
     prisma.resendWebhookEvent.count({ where: { processedAt: { gte: since } } }),
-    prisma.user.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
-    prisma.user.count({ where: { createdAt: { gte: since } } }),
+    // Same scope as /admin and /admin/pubs: counting WITHOUT the statistics
+    // exclusion made this page contradict the two others by a handful of
+    // signups (review 28/08).
+    prisma.user.findFirst({ where: COUNTED_USER, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    prisma.user.count({ where: { createdAt: { gte: since }, ...COUNTED_USER } }),
     prisma.calculationEvent.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.calculationEvent.count({ where: { createdAt: { gte: since } } }),
   ]);
@@ -294,7 +319,8 @@ export default async function AdminHealthPage() {
                 explanation="Échecs définitifs et mises en file de reprise. Ici, un canal SILENCIEUX est une bonne nouvelle : c'est le seul de la page où l'absence de signal est le résultat souhaité."
                 volume={`${emailsFailed7d} en échec`}
                 lastAt={lastEmailFailed?.createdAt ?? null}
-                staleAfterDays={36500}
+                staleAfterDays={2}
+                silenceIsGood
               />
               <ChannelRow
                 now={now}
