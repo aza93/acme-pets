@@ -72,6 +72,9 @@ export type EmailTrackingContext = {
   // dedup query reads this field, so omitting it makes idempotency a no-op.
   warningDay?: number;
   contentMode?: 'exact' | 'redacted' | 'hidden';
+  /** Store a MASKED recipient in the audit row: for mail sent after an
+   *  erasure, where the address must not come back into the database. */
+  maskRecipient?: boolean;
   redactValues?: string[];
   contentRedactionReason?: string;
 };

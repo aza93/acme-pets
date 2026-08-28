@@ -1,8 +1,9 @@
 import { prisma } from '../prisma';
-import { logger } from '../logger';
+import { logger, maskEmail } from '../logger';
 import { auditLog } from '../audit';
 import { normalizeAppLocale } from '../locales';
 import type { EmailTrackingContext } from './types';
+import { escapeHtml } from '../email-templates/escape-html';
 
 export async function resolveAuditUserId(
   to: string,
@@ -42,9 +43,18 @@ export async function getSuppressionState(
       // suppressions stop future sends. Seen live 08/08: one full Gmail
       // mailbox on the welcome email would have silently cut a real,
       // Google-signed-in customer off every future email.
-      NOT: { metadata: { path: ['reason'], equals: 'Transient' } },
+      // 'Undetermined' too: Resend could not classify the bounce, so it is
+      // not a proof the address is dead — treating it as permanent cut a
+      // customer off every e-mail with no way back (review 28/08).
+      NOT: [
+        { metadata: { path: ['reason'], equals: 'Transient' } },
+        { metadata: { path: ['reason'], equals: 'Undetermined' } },
+      ],
       OR: [
         ...(userId ? [{ userId }] : []),
+        // The ADDRESS that bounced, not the whole account: after an e-mail
+        // change the new address starts clean, and the old address's hard
+        // bounce must not follow the account (review 28/08).
         { metadata: { path: ['to'], equals: normalizedTo } },
       ],
     },
@@ -135,9 +145,16 @@ function redactTrackedContent(content: string, values: string[] | undefined): st
     return content;
   }
 
-  return values
+  // The body carries the value HTML-escaped (free text from a user) or
+  // URL-encoded (a token in a query string): a raw-only match left « O'Brien
+  // & co » in clear inside an « aperçu masqué » (review 28/08).
+  const forms = values
     .filter((value) => value.length > 0)
-    .reduce((current, value) => current.split(value).join('[redacted-token]'), content);
+    .flatMap((value) => [value, escapeHtml(value), encodeURIComponent(value)]);
+  return [...new Set(forms)].reduce(
+    (current, value) => current.split(value).join('[redacted-token]'),
+    content,
+  );
 }
 
 function buildTrackedContent(params: {
@@ -212,7 +229,7 @@ export async function trackEmailEvent(params: {
         emailType: params.tracking.emailType,
         locale: normalizeAppLocale(params.tracking.locale),
         status: params.status,
-        to: params.to,
+        to: params.tracking.maskRecipient ? maskEmail(params.to) : params.to,
         subject: params.subject,
         providerMessageId: params.messageId ?? null,
         error: params.error ?? null,
