@@ -93,6 +93,10 @@ export type AuditAction =
   | 'admin.announcement_deactivated'
   | 'admin.discount.removed'
   | 'admin.settings.updated'
+  // Ad spend typed by hand in /admin/rentabilite (TikTok, or an invoice that
+  // supersedes the API for a month).
+  | 'admin.adspend.saved'
+  | 'admin.adspend.deleted'
   | 'admin.visit.deleted'
   // Marking an account (or a bare email, before signup) as excluded from the
   // statistics AND the revenue. Keyed by the target user when it exists;
