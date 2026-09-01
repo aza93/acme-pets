@@ -84,6 +84,7 @@ export type AuditAction =
   | 'admin.access.revoked'
   | 'admin.discount.set'
   | 'admin.product_news_sent'
+  | 'admin.free_email_sent'
   | 'admin.product_news_scheduled'
   | 'admin.product_news_schedule_cancelled'
   | 'trial.survey_submitted'
