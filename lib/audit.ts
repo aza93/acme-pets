@@ -88,6 +88,7 @@ export type AuditAction =
   | 'admin.product_news_scheduled'
   | 'admin.product_news_schedule_cancelled'
   | 'trial.survey_submitted'
+  | 'subscriber.survey_submitted'
   | 'trial.extended'
   | 'admin.announcement_published'
   | 'admin.announcement_activated'

@@ -40,6 +40,7 @@ export type EmailTrackingContext = {
     | 'bug_report'
     | 'bug_report_received'
     | 'feedback_admin'
+    | 'subscriber_survey_admin'
     | 'payment_method_expiring'
     | 'weekly_menus'
     | 'reminders'
