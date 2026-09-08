@@ -34,6 +34,11 @@ export type EmailTrackingContext = {
     | 'two_factor_enabled'
     | 'two_factor_disabled'
     | 'admin_invitation'
+    // Veterinary pro space (lib/clinic-auth.ts): the first invitation, and
+    // the login link a clinic asks for itself. Both carry a magic link, so
+    // both are archived REDACTED.
+    | 'clinic_invitation'
+    | 'clinic_login_link'
     | 'policy_update_cgu'
     | 'policy_update_pricing'
     | 'policy_update_privacy'
