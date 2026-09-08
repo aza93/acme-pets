@@ -142,7 +142,21 @@ export type AuditAction =
   | 'admin.invitation_accepted'
   | 'admin.invitation_expired'
   | 'admin.invitations_cascade_erased'
-  | 'admin.revoked';
+  | 'admin.revoked'
+  // Veterinary pro spaces, managed from /admin/cliniques. The subject is a
+  // CLINIC, not an account, so the row is keyed on the admin actor and
+  // `metadata.clinicId` / `metadata.slug` name the space. `clinic.invited`
+  // covers both ways of handing over a magic link (copied by the founder or
+  // mailed), told apart by `metadata.mode`.
+  | 'clinic.created'
+  | 'clinic.invited'
+  | 'clinic.disabled'
+  | 'clinic.enabled'
+  // The exception in this family: keyed on the OWNER, not on an admin. An
+  // account that already existed added the animal its vet prepared to its own
+  // space (POST /api/v/<code>/claim). `metadata.code` / `metadata.clinicId`
+  // name the QR and its practice, `metadata.petId` the animal created.
+  | 'clinic.referral_claimed';
 
 // Truncate IP to /24 (IPv4) or /48 (IPv6) before persisting.
 // CNIL treats full IP as personal data (CJUE Breyer 2016). Storing a network
