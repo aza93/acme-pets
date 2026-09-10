@@ -20,6 +20,11 @@ export type AuditAction =
   | 'gdpr.profile.updated'
   | 'user.settings.updated'
   | 'password.reset.requested'
+  // First password of an account the calculator wall enrolled WITHOUT one
+  // (/choose-password). Never a CHANGE — the route refuses an account that
+  // already has a hash — so support can read it as « this account stopped
+  // depending on its 7-day session on that day ».
+  | 'password.chosen'
   // `email.sending` is the mark-before-send sentinel written by lifecycle
   // crons (e.g. beta-ending-warning) BEFORE the SMTP call so a retry skips a
   // user already being sent to; the dedup query reads it alongside sent/dlq.
