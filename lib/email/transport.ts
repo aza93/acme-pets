@@ -16,4 +16,11 @@ export const transporter = nodemailer.createTransport({
   tls: {
     rejectUnauthorized: process.env.NODE_ENV === 'production',
   },
+  // Bounded waits: nodemailer's defaults (2 min to connect, 10 min on the
+  // socket) let one silent SMTP hop hold a request past Vercel's 300 s cap.
+  // A normal send takes ~1.5 s; three attempts under these limits stay under
+  // ~2 min, so a batch of campaign emails always ends inside its budget.
+  connectionTimeout: 15_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 30_000,
 });
