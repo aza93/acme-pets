@@ -29,6 +29,9 @@ export type EmailTrackingContext = {
     | 'inactivity_warning'
     | 'payment_failed'
     | 'subscription_activated'
+    // Plan or billing-cadence change (POST /api/stripe/change-plan): the
+    // money moves in the same second, so the receipt is transactional.
+    | 'plan_changed'
     | 'subscription_paused'
     | 'subscription_resumed'
     | 'two_factor_enabled'
