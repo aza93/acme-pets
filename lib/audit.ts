@@ -102,6 +102,8 @@ export type AuditAction =
   | 'admin.announcement_deactivated'
   | 'admin.discount.removed'
   | 'admin.settings.updated'
+  | 'admin.promo.created'
+  | 'admin.promo.updated'
   // Ad spend typed by hand in /admin/rentabilite (TikTok, or an invoice that
   // supersedes the API for a month).
   | 'admin.adspend.saved'
