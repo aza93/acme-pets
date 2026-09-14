@@ -124,6 +124,8 @@ export interface CampaignQueue<R extends QueueRecipient> {
   campaignId: string;
   plannedCount: number;
   store: RecipientStore<R>;
+  /** Reversible preparation before the ledger and mailer; failures leave rows pending for resume. */
+  prepare?: (row: R) => Promise<'send' | 'skipped'>;
   /** The one-shot ledger of a model: 'skipped' when this account was already served. */
   beforeSend?: (row: R) => Promise<'send' | 'skipped'>;
   send: (row: R) => Promise<{ sent: boolean }>;
@@ -210,6 +212,12 @@ export async function runQueueBatch<R extends QueueRecipient>(
       // stamped in any ledger either (same rule as getProductNewsRecipients).
       if (row.user.settings && !row.user.settings.productNewsEnabled) {
         await queue.store.update(row.id, { status: 'opted_out' });
+        continue;
+      }
+      // No SMTP call has happened yet: a preparation error must hand the row
+      // back to the queue, never claim the mailer's dead-letter retry exists.
+      if (queue.prepare && (await queue.prepare(row)) === 'skipped') {
+        await queue.store.update(row.id, { status: 'skipped' });
         continue;
       }
       if (queue.beforeSend && (await queue.beforeSend(row)) === 'skipped') {

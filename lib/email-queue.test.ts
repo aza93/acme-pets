@@ -277,3 +277,33 @@ describe('a claim that cannot be read back', () => {
     expect(rows.every((r) => r.status === 'pending' && r.batchId === null)).toBe(true);
   });
 });
+
+
+describe('recipient preparation', () => {
+  it('pauses before SMTP, keeps unsent rows pending and resumes without mailing delivered accounts twice', async () => {
+    seed(3);
+    let broken = true;
+    const beforeSend = vi.fn(async () => 'send' as const);
+    const q = queue({
+      prepare: async (row) => {
+        if (row.id === 'r-1' && broken) throw new Error('Referral code unavailable');
+        return 'send';
+      },
+      beforeSend,
+    });
+    await expect(runQueueBatch(q)).rejects.toThrow('Referral code unavailable');
+    expect(rows.map((row) => row.status)).toEqual(['sent', 'pending', 'pending']);
+    expect(beforeSend).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual(['u0@example.com']);
+    broken = false;
+    expect(await runQueueBatch(q)).toMatchObject({ status: 'done', sentCount: 3, failedCount: 0, pendingCount: 0 });
+    expect(sent).toEqual(['u0@example.com', 'u1@example.com', 'u2@example.com']);
+  });
+
+  it('checks marketing consent before generating a personal offer', async () => {
+    seed(1, { user: { name: null, locale: 'fr', settings: { productNewsEnabled: false } } });
+    const prepare = vi.fn(async () => 'send' as const);
+    expect(await runQueueBatch(queue({ prepare }))).toMatchObject({ optedOutCount: 1, sentCount: 0 });
+    expect(prepare).not.toHaveBeenCalled();
+  });
+});
