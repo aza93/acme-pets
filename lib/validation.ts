@@ -163,10 +163,19 @@ export function normalizeFreeText(input: string): string {
 }
 
 /**
- * Normalize email (lowercase and trim)
+ * Normalize email and its IDN domain without changing the physical inbox.
  */
 export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+  const normalized = email.trim().toLowerCase();
+  const separator = normalized.lastIndexOf('@');
+  const domain = normalized.slice(separator + 1);
+  if (separator < 1 || !/^[\p{L}\p{M}\p{N}.-]+$/u.test(domain)) return normalized;
+  try {
+    // URL applies IDNA in both browsers and Node, including fullwidth aliases.
+    return `${normalized.slice(0, separator)}@${new URL(`http://${domain}`).hostname}`;
+  } catch {
+    return normalized;
+  }
 }
 
 /**
