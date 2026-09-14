@@ -167,7 +167,7 @@ export async function queueProgress<R extends QueueRecipient>(
  */
 export async function runQueueBatch<R extends QueueRecipient>(
   queue: CampaignQueue<R>,
-  options: { size?: number; budgetMs?: number; now?: Date } = {},
+  options: { size?: number; budgetMs?: number; now?: Date; onSendFailure?: () => void } = {},
 ): Promise<QueueProgress> {
   const size = options.size ?? CAMPAIGN_BATCH_SIZE;
   const budgetMs = options.budgetMs ?? BATCH_TIME_BUDGET_MS;
@@ -229,6 +229,8 @@ export async function runQueueBatch<R extends QueueRecipient>(
       try {
         outcome = await queue.send(row);
       } catch (error) {
+        // Report before later writes or cleanup can interrupt this batch.
+        options.onSendFailure?.();
         // One failing mailbox must not abort the batch; the failure is already
         // dead-lettered by sendEmail's retry pipeline. A provider refusing for
         // VOLUME is different: the rest of the batch would fail the same way,

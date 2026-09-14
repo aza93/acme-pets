@@ -27,6 +27,7 @@ export interface CronDefinition {
   /** What it does, in the founder's words. */
   label: string;
   translationKey?: string;
+  cadenceTranslationKey?: string;
   /** Cron expression, identical to vercel.json. */
   schedule: string;
   /** Human reading of `schedule`. */
@@ -46,12 +47,13 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   { slug: 'meal-reminder', label: 'Rappel de repas', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'meal-reminder-evening', label: 'Rappel du soir (décongélation)', schedule: '30 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'product-news', label: 'Nouveautés produit programmées', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
+  { slug: 'email-campaigns', label: 'email-campaigns', translationKey: 'emailCampaigns', cadenceTranslationKey: 'quarterHourly', schedule: '*/15 * * * *', cadence: 'quarterHourly', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'google-ads-events', label: 'Renvoi des conversions Google Ads', schedule: '15 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'tiktok-events', label: 'Renvoi des conversions TikTok', schedule: '30 2 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'data-purge', label: 'Purge RGPD', schedule: '0 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'stripe-cancellation-dlq', label: 'Reprise des résiliations Stripe', schedule: '15 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'email-dlq', label: 'Reprise des e-mails en échec', schedule: '30 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  // The only sub-hourly job, and on purpose: it recovers a recipe or a guest
+  // This sub-hourly job recovers a recipe or a guest
   // dossier that was PAID FOR and never delivered, so the wait is a customer's
   // wait. It runs empty almost every time — a run with 0 candidate is the
   // normal, healthy state, not a sign it is doing nothing. HOURLY tolerance:
