@@ -33,6 +33,7 @@ export type AuditAction =
   | 'email.sent'
   | 'email.failed'
   | 'email.queued_dlq'
+  | 'email.retry_skipped'
   | 'email.provider_event'
   | 'email.suppressed'
   | 'email.skipped_suppressed'
@@ -111,6 +112,7 @@ export type AuditAction =
   | 'admin.adspend.saved'
   | 'admin.adspend.deleted'
   | 'admin.visit.deleted'
+  | 'admin.pending_signup.deleted'
   // Marking an account (or a bare email, before signup) as excluded from the
   // statistics AND the revenue. Keyed by the target user when it exists;
   // `metadata.email` always carries the identity, since the exclusion outlives
