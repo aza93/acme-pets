@@ -108,7 +108,7 @@ export interface RecipientStore<R extends QueueRecipient> {
   /** status pending → sending, guarded on `pending`: returns how many were taken. */
   claim(ids: string[], batchId: string, now: Date): Promise<number>;
   readClaimed(batchId: string): Promise<R[]>;
-  update(id: string, data: { status: string; sentAt?: Date; error?: string }): Promise<void>;
+  update(id: string, data: { status: string; sentAt?: Date; error?: string; providerMessageId?: string; subject?: string }): Promise<void>;
   /** Rows `sending` since before `before` → lost. */
   markLost(before: Date): Promise<void>;
   /** Rows of the batch still `sending` (but `exceptId`) → back to pending. */
@@ -128,7 +128,7 @@ export interface CampaignQueue<R extends QueueRecipient> {
   prepare?: (row: R) => Promise<'send' | 'skipped'>;
   /** The one-shot ledger of a model: 'skipped' when this account was already served. */
   beforeSend?: (row: R) => Promise<'send' | 'skipped'>;
-  send: (row: R) => Promise<{ sent: boolean }>;
+  send: (row: R) => Promise<{ sent: boolean; providerMessageId?: string; subject?: string }>;
   /** Flip the campaign to done once nothing is pending; guarded server-side. */
   close: (progress: QueueProgress) => Promise<QueueProgress>;
 }
@@ -225,7 +225,7 @@ export async function runQueueBatch<R extends QueueRecipient>(
         continue;
       }
       inFlightId = row.id;
-      let outcome: { sent: boolean };
+      let outcome: { sent: boolean; providerMessageId?: string; subject?: string };
       try {
         outcome = await queue.send(row);
       } catch (error) {
@@ -255,7 +255,9 @@ export async function runQueueBatch<R extends QueueRecipient>(
       // in flight and is counted lost, the honest word for « unknown ».
       await queue.store.update(
         row.id,
-        outcome.sent ? { status: 'sent', sentAt: new Date() } : { status: 'suppressed' },
+        outcome.sent
+          ? { status: 'sent', sentAt: new Date(), ...(outcome.providerMessageId ? { providerMessageId: outcome.providerMessageId } : {}), ...(outcome.subject ? { subject: outcome.subject } : {}) }
+          : { status: 'suppressed' },
       );
       inFlightId = null;
     }

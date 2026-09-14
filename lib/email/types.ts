@@ -88,3 +88,11 @@ export type EmailTrackingContext = {
   redactValues?: string[];
   contentRedactionReason?: string;
 };
+
+// Persisted with failed campaign sends so a replay can recheck its audience.
+export type EmailCampaignRetryContext = {
+  campaignKind: 'free' | 'news';
+  campaignRecipientId: string;
+  sourceCampaignRef: string | null;
+  audience: string;
+};

@@ -307,3 +307,17 @@ describe('recipient preparation', () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 });
+
+
+describe('campaign provider correlation', () => {
+  it('persists the provider message id and actual subject returned by the mailer', async () => {
+    rows.length = 0;
+    seed(1);
+    sentToday = 0;
+    quotaHit = false;
+    inFlightElsewhere = 0;
+    const q = queue({ send: async () => ({ sent: true, providerMessageId: '<smtp-id@example.com>', subject: 'Localized subject' }) });
+    await runQueueBatch(q);
+    expect(rows[0]).toMatchObject({ status: 'sent', providerMessageId: '<smtp-id@example.com>', subject: 'Localized subject' });
+  });
+});

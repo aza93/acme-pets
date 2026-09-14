@@ -10,6 +10,8 @@ import { prisma } from '@/lib/prisma';
 import { logger, maskEmail } from '@/lib/logger';
 import { sendRawEmail } from '@/lib/email';
 import { trackEmailEvent } from '@/lib/email/audit';
+import { auditLog } from '@/lib/audit';
+import { campaignRetrySkipReason } from '@/lib/email-campaign-retry';
 import type { EmailTrackingContext } from '@/lib/email/types';
 
 export const dynamic = 'force-dynamic';
@@ -99,7 +101,7 @@ export async function GET(request: NextRequest) {
           beta_ended: 'productNewsEnabled',
         };
         const optOutFlag = entry.userId && entry.emailType ? OPT_OUT_FLAG[entry.emailType] : undefined;
-        if (entry.userId && optOutFlag) {
+        if (entry.retryContext == null && entry.userId && optOutFlag) {
           const settings = await prisma.userSettings.findUnique({
             where: { userId: entry.userId },
             select: {
@@ -164,6 +166,25 @@ export async function GET(request: NextRequest) {
           data: { nextRetryAt: processingLeaseUntil, attempts: { increment: 1 } },
         });
         if (lease.count !== 1) continue;
+
+        const skipReason = await campaignRetrySkipReason(entry);
+        if (skipReason) {
+          await prisma.emailDeadLetter.update({
+            where: { id: entry.id },
+            data: {
+              attempts: Math.max(entry.maxAttempts, DLQ_MAX_ATTEMPTS),
+              lastError: `Retry skipped: ${skipReason}`,
+              nextRetryAt: new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000),
+            },
+          });
+          await auditLog({
+            userId: skipReason === 'user_deleted' ? null : entry.userId,
+            action: 'email.retry_skipped',
+            metadata: { dlqId: entry.id, reason: skipReason, retryContext: entry.retryContext },
+          });
+          abandoned++;
+          continue;
+        }
 
         const outcome = await sendRawEmail({
           to: entry.to,
