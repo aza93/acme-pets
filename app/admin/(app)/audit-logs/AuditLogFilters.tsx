@@ -1,7 +1,9 @@
 'use client';
 
-// Admin UI is intentionally French-only — internal back-office, not customer
-// facing. Hardcoded FR strings here are by design; do not move to next-intl.
+import { useTranslations } from 'next-intl';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
+
+
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -39,6 +41,7 @@ function buildQuery(values: FilterValues): string {
 }
 
 export function AuditLogFilters({ initialValues, actionOptions }: Props) {
+  const help = useTranslations('adminOperationsHelp');
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -85,11 +88,10 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
   }
 
   return (
-    <div className="mb-6 space-y-3">
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+    <div className="admin-audit-filters" aria-busy={isPending || undefined}>
         <div>
           <label htmlFor="filter-action" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Action
+            Action <InfoTip label={help('explanation')} text={help('filterAction')} />
           </label>
           <select
             id="filter-action"
@@ -108,7 +110,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-userId" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Utilisateur
+            Utilisateur <InfoTip label={help('explanation')} text={help('filterUser')} />
           </label>
           <UserSearchSelect
             id="filter-userId"
@@ -118,9 +120,12 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
           />
         </div>
 
+      <details className="admin-audit-advanced">
+        <summary className="min-h-11 cursor-pointer text-sm text-zinc-300">{help('advancedFilters')}</summary>
+        <div className="admin-audit-advanced-content grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <div>
           <label htmlFor="filter-source" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Source
+            Source <InfoTip label={help('explanation')} text={help('filterSource')} />
           </label>
           <input
             id="filter-source"
@@ -134,7 +139,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-locale" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Locale
+            Locale <InfoTip label={help('explanation')} text={help('filterLocale')} />
           </label>
           <select
             id="filter-locale"
@@ -153,7 +158,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-provider" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Méthode de connexion
+            Méthode de connexion <InfoTip label={help('explanation')} text={help('filterProvider')} />
           </label>
           <input
             id="filter-provider"
@@ -167,7 +172,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-emailType" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Type d’email
+            Type d’email <InfoTip label={help('explanation')} text={help('filterEmailType')} />
           </label>
           <input
             id="filter-emailType"
@@ -181,7 +186,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-status" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Statut email
+            Statut email <InfoTip label={help('explanation')} text={help('filterStatus')} />
           </label>
           <input
             id="filter-status"
@@ -195,7 +200,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-dateFrom" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Depuis
+            Depuis <InfoTip label={help('explanation')} text={help('filterDate')} />
           </label>
           <input
             id="filter-dateFrom"
@@ -220,20 +225,20 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-zinc-500">
+      </details>
+        <p className="admin-audit-note text-xs text-zinc-500" role="status">
           Filtres appliqués automatiquement pendant la saisie.
           {isPending ? ' Mise à jour en cours...' : ''}
         </p>
         <button
           type="button"
           onClick={resetFilters}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
+          disabled={isPending}
+          className="admin-audit-reset inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
           <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
           Vider les filtres
         </button>
-      </div>
     </div>
   );
 }

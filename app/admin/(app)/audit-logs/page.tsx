@@ -1,12 +1,13 @@
+import { getTranslations } from 'next-intl/server';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { getEmailPreviewEmailType, hasEmailPreview } from '@/lib/email-audit';
 import { hasSampleEmailPreview } from '@/lib/email-preview-sample';
-import { PageHeader, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
+import { PageHeader, TableScroll, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
 import { ACTION_LABELS, labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
-import { ownValue } from '@/lib/admin/labels';
 import { formatAdminDate } from '@/lib/admin/format';
 import { AuditLogFilters } from './AuditLogFilters';
 
@@ -93,6 +94,7 @@ export default async function AdminAuditLogsPage({
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
+  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
 
   const params = await searchParams;
   const action = (params.action ?? '').trim();
@@ -131,7 +133,7 @@ export default async function AdminAuditLogsPage({
           ],
         },
         select: { id: true },
-        // 200, and the count below says when it was truncated: at 50 the
+        // 200, and the count below says when it was break-wordsd: at 50 the
         // journal quietly dropped matching accounts and printed a total that
         // did not match what it showed (review 28/08).
         take: 200,
@@ -282,38 +284,26 @@ export default async function AdminAuditLogsPage({
         {logs.length === 0 ? (
           <EmptyState title="Aucun événement pour ces filtres" />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <TableScroll>
+            <table className="admin-audit-table w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-zinc-500 border-b border-white/5">
-                  <th className="hidden text-left font-medium px-3 py-3 md:table-cell sm:px-5">Horodatage</th>
+                  <th className="text-left font-medium px-3 py-3 sm:px-5">Horodatage</th>
                   <th className="text-left font-medium px-3 py-3 sm:px-5">Action</th>
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Utilisateur</th>
-                  <th className="hidden text-left font-medium px-3 py-3 lg:table-cell sm:px-5">Détails</th>
+                  <th className="text-left font-medium px-3 py-3 sm:px-5">Utilisateur <InfoTip label={help('explanation')} text={help('auditUser')} /></th>
+                  <th className="text-left font-medium px-3 py-3 sm:px-5">Détails <InfoTip label={help('explanation')} text={help('auditDetails')} /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {logs.map((log) => (
                   <tr key={log.id} className="hover:bg-white/[0.02]">
-                    <td className="hidden px-3 py-3 text-zinc-400 tabular-nums text-xs font-mono md:table-cell sm:px-5">
+                    <td className="px-3 py-3 text-zinc-400 tabular-nums text-xs font-mono sm:px-5">
                       {formatDate(log.createdAt)}
                     </td>
                     <td className="px-3 py-3 sm:px-5">
-                      <div className="flex flex-col gap-1">
+                      <div className="flex flex-col gap-0.5">
                         <Badge tone={toneForAction(log.action)}>{labelForAction(log.action)}</Badge>
-                        <code className="text-[10px] text-zinc-600 font-mono break-all">{log.action}</code>
-                        {/* Mobile: show timestamp under action since the column is hidden */}
-                        <span className="text-[10px] text-zinc-500 tabular-nums font-mono md:hidden">
-                          {formatDate(log.createdAt)}
-                        </span>
-                        {/* Mobile: the metadata column is hidden below lg —
-                            keep the detail page reachable from the row. */}
-                        <Link
-                          href={`/admin/audit-logs/${log.id}`}
-                          className="inline-flex text-[11px] text-zinc-400 hover:text-orange-300 lg:hidden"
-                        >
-                          {log.metadata ? 'Détails →' : 'Fiche →'}
-                        </Link>
+                        {labelForAction(log.action) !== log.action && <code className="text-[10px] leading-3 text-zinc-600 font-mono break-all">{log.action}</code>}
                       </div>
                     </td>
                     <td className="px-3 py-3 sm:px-5">
@@ -324,32 +314,20 @@ export default async function AdminAuditLogsPage({
                             {user ? (
                               <Link
                                 href={`/admin/users/${log.userId}`}
-                                className="text-sm text-zinc-200 hover:text-orange-300 truncate block"
+                                className="text-sm text-zinc-200 hover:text-orange-300 break-words block"
                               >
                                 {user.email}
                               </Link>
                             ) : (
                               // Deleted account: /admin/users/[id] would 404,
                               // so render plain text instead of a link.
-                              <span className="text-sm text-zinc-200 truncate block">
+                              <span className="text-sm text-zinc-200 break-words block">
                                 Utilisateur supprimé
                               </span>
                             )}
-                            <p className="text-[11px] text-zinc-500 truncate">
+                            <p className="text-[11px] text-zinc-500 break-words">
                               {user?.name ?? log.userId}
                             </p>
-                            {/* Mobile: surface the email preview link here since
-                                the metadata column is hidden below md. */}
-                            {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-                              (hasEmailPreview(log.metadata) ||
-                                hasSampleEmailPreview(getEmailPreviewEmailType(log.metadata))) && (
-                                <Link
-                                  href={`/admin/audit-logs/${log.id}/email`}
-                                  className="mt-1 inline-flex text-[11px] text-orange-300 hover:text-orange-200 lg:hidden"
-                                >
-                                  Aperçu email →
-                                </Link>
-                              )}
                           </div>
                         );
                       })() : (() => {
@@ -374,11 +352,11 @@ export default async function AdminAuditLogsPage({
                                   pathname: '/admin/audit-logs',
                                   query: buildFilterQuery({ userId: formerUserId }),
                                 }}
-                                className="block truncate text-sm text-zinc-200 hover:text-orange-300"
+                                className="block break-words text-sm text-zinc-200 hover:text-orange-300"
                               >
                                 Compte supprimé
                               </Link>
-                              <p className="text-[11px] text-zinc-500 truncate">
+                              <p className="text-[11px] text-zinc-500 break-words">
                                 effacé à sa demande · {formerUserId.slice(0, 8)}
                               </p>
                             </div>
@@ -387,7 +365,7 @@ export default async function AdminAuditLogsPage({
                         const to = typeof meta.to === 'string' ? meta.to : null;
                         return to ? (
                           <div className="min-w-0 max-w-[160px] sm:max-w-none">
-                            <span className="block truncate text-sm text-zinc-200">{to}</span>
+                            <span className="block break-words text-sm text-zinc-200">{to}</span>
                             <p className="text-[11px] text-zinc-500">sans compte (email seul)</p>
                           </div>
                         ) : (
@@ -398,7 +376,7 @@ export default async function AdminAuditLogsPage({
                     {/* Raw metadata JSON is deliberately NOT shown in the list
                         (it dwarfed every other column) — the detail page
                         renders it in full. */}
-                    <td className="hidden px-3 py-3 lg:table-cell sm:px-5">
+                    <td className="px-3 py-3 sm:px-5">
                       <div className="flex flex-wrap items-center gap-3">
                         <Link
                           href={`/admin/audit-logs/${log.id}`}
@@ -426,7 +404,7 @@ export default async function AdminAuditLogsPage({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
 

@@ -1,4 +1,8 @@
 import { ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import { Loader2 } from 'lucide-react';
+import { PageHeaderFrame } from './AdminSurface';
+export { TableScroll } from './AdminSurface';
 import { InfoTip } from './InfoTip';
 
 // Thin, stateless primitives used across the admin. Kept co-located with the
@@ -17,13 +21,13 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+    <PageHeaderFrame>
       <div className="min-w-0">
-        <h1 className="break-words text-2xl font-semibold tracking-tight text-zinc-50">{title}</h1>
-        {description && <p className="mt-1 break-words text-sm text-zinc-400">{description}</p>}
+        <h1 className="admin-page-title">{title}</h1>
+        {description && <p className="admin-page-description">{description}</p>}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
-    </div>
+      {action ? <div className="admin-page-action">{action}</div> : null}
+    </PageHeaderFrame>
   );
 }
 
@@ -36,7 +40,7 @@ export function Panel({
 }) {
   return (
     <div
-      className={`relative rounded-xl border border-white/5 bg-zinc-900/50 backdrop-blur-sm overflow-hidden ${className}`}
+      className={`admin-panel ${className}`}
     >
       {children}
     </div>
@@ -61,26 +65,27 @@ export function StatCard({
   /** Optional trailing element — typically a link to the detail screen. */
   footer?: ReactNode;
 }) {
+  const t = useTranslations('adminUi');
   return (
-    <Panel className="p-5">
-      <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
+    <Panel className="admin-stat">
+      <p className="admin-stat-label">
         {label}
-        {info && <InfoTip text={info} label={`Explication — ${label}`} />}
+        {info && <InfoTip text={info} label={t('explanation', { label })} />}
       </p>
-      <div className="mt-3 flex items-baseline gap-2">
-        <p className="text-3xl font-semibold tracking-tight tabular-nums text-zinc-50">{value}</p>
+      <div className="admin-stat-reading">
+        <p className="admin-stat-value">{value}</p>
         {trend && (
           <span
-            className={`text-xs font-medium tabular-nums ${
-              trend.positive === false ? 'text-rose-400' : 'text-emerald-400'
+            className={`admin-stat-trend ${
+              trend.positive === false ? 'admin-trend-down' : 'admin-trend-up'
             }`}
           >
             {trend.value}
           </span>
         )}
       </div>
-      {hint && <p className="mt-2 text-xs text-zinc-500">{hint}</p>}
-      {footer && <div className="mt-2">{footer}</div>}
+      {hint && <p className="admin-stat-hint">{hint}</p>}
+      {footer && <div className="admin-stat-footer">{footer}</div>}
     </Panel>
   );
 }
@@ -90,7 +95,7 @@ export function Badge({
   tone = 'neutral',
 }: {
   children: ReactNode;
-  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info' | 'blue';
 }) {
   const tones: Record<string, string> = {
     neutral: 'bg-zinc-800/70 text-zinc-300 border-white/5',
@@ -98,10 +103,11 @@ export function Badge({
     warning: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
     danger: 'bg-rose-500/10 text-rose-300 border-rose-500/20',
     info: 'bg-orange-500/10 text-orange-300 border-orange-500/20',
+    blue: 'bg-blue-500/10 text-blue-300 border-blue-500/20',
   };
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${tones[tone]}`}
+      className={`admin-badge ${tones[tone]}`}
     >
       {children}
     </span>
@@ -113,6 +119,7 @@ export function Button({
   variant = 'secondary',
   type = 'button',
   disabled,
+  loading = false,
   onClick,
   className = '',
   asChild,
@@ -121,12 +128,13 @@ export function Button({
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
   type?: 'button' | 'submit';
   disabled?: boolean;
+  loading?: boolean;
   onClick?: () => void;
   className?: string;
   asChild?: boolean;
 }) {
   const base =
-    'inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+    'admin-button';
   const variants: Record<string, string> = {
     primary:
       'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-500/20 hover:from-orange-400 hover:to-orange-500',
@@ -136,10 +144,11 @@ export function Button({
     ghost: 'text-zinc-300 hover:bg-white/5 hover:text-zinc-100',
   };
   if (asChild) {
-    return <span className={`${base} ${variants[variant]} ${className}`}>{children}</span>;
+    return <span data-variant={variant} className={`${base} ${variants[variant]} ${className}`}>{children}</span>;
   }
   return (
-    <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${variants[variant]} ${className}`}>
+    <button data-variant={variant} type={type} disabled={disabled || loading} aria-busy={loading || undefined} onClick={onClick} className={`${base} ${variants[variant]} ${className}`}>
+      {loading && <Loader2 aria-hidden="true" className="admin-button-spinner h-4 w-4" />}
       {children}
     </button>
   );
@@ -147,12 +156,41 @@ export function Button({
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-      <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-4">
+    <div className="admin-empty">
+      <div className="admin-empty-icon">
         <div className="w-3 h-3 rounded-full bg-zinc-600" aria-hidden="true" />
       </div>
       <p className="text-sm font-medium text-zinc-200">{title}</p>
-      {description && <p className="mt-1 text-xs text-zinc-500 max-w-sm">{description}</p>}
+      {description && <p className="admin-empty-description">{description}</p>}
+    </div>
+  );
+}
+
+
+export function PanelSkeleton({ rows = 3 }: { rows?: number }) {
+  const t = useTranslations('adminUi');
+  return (
+    <Panel className="admin-panel-skeleton">
+      <span className="sr-only" role="status">{t('loading')}</span>
+      <div aria-hidden="true" className="admin-skeleton-lines">
+        <div className="admin-skeleton admin-skeleton-label" />
+        {Array.from({ length: rows }, (_, index) => <div key={index} className="admin-skeleton admin-skeleton-line" />)}
+      </div>
+    </Panel>
+  );
+}
+
+export function AdminPageSkeleton({ title, variant = 'overview' }: { title?: string; variant?: 'overview' | 'table' | 'form' | 'detail' }) {
+  const t = useTranslations('adminUi');
+  return (
+    <div className="admin-loading" aria-busy="true">
+      <PageHeader title={title ?? t('loading')} />
+      {variant === 'overview' && (
+        <div className="admin-skeleton-grid">
+          {Array.from({ length: 4 }, (_, index) => <PanelSkeleton key={index} rows={2} />)}
+        </div>
+      )}
+      <PanelSkeleton rows={variant === 'form' ? 6 : 4} />
     </div>
   );
 }

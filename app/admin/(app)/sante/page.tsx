@@ -1,7 +1,9 @@
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
-import { PageHeader, Panel, StatCard, Badge } from '@/app/admin/_components/ui';
+import { PageHeader, Panel, StatCard, Badge, TableScroll } from '@/app/admin/_components/ui';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
@@ -71,6 +73,7 @@ function ChannelRow({
    *  precisely when emails were failing (review 28/08). */
   silenceIsGood?: boolean;
 }) {
+  const help = useTranslations('adminControlHelp');
   const days = ageInDays(lastAt, now);
   // "Never" is only alarming for a channel that should have fired by now; a
   // brand-new queue that has legitimately never been used reads as neutral.
@@ -88,7 +91,7 @@ function ChannelRow({
       <td className="px-4 py-3">
         <p className="font-medium text-zinc-100">
           {name}
-          <InfoTip text={explanation} label={`Explication — ${name}`} />
+          <InfoTip text={<>{explanation}<span className="mt-3 block">{help('health.channelVolume')}</span><span className="mt-3 block">{help('health.channelState', { days: staleAfterDays })}</span></>} label={`Explication — ${name}`} />
         </p>
       </td>
       <td className="px-4 py-3 text-zinc-300">{volume}</td>
@@ -120,6 +123,7 @@ export default async function AdminHealthPage() {
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
+  const help = await getTranslations({ locale: 'fr', namespace: 'adminControlHelp' });
 
   const now = new Date();
   const since = new Date(now.getTime() - SEVEN_DAYS_MS);
@@ -144,7 +148,9 @@ export default async function AdminHealthPage() {
     lastCalculation,
     calculations7d,
   ] = await Promise.all([
-    getCronHealth(now),
+    Promise.all([getCronHealth(now), getTranslations({ locale: 'fr', namespace: 'adminConversion.crons' })]).then(([rows, t]) =>
+      rows.map((row) => row.translationKey ? { ...row, label: t(row.translationKey), cadence: t('daily') } : row),
+    ),
     prisma.emailDeadLetter.count(),
     prisma.emailDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
     prisma.stripeCancellationDeadLetter.count(),
@@ -175,22 +181,22 @@ export default async function AdminHealthPage() {
       <PageHeader
         title="Santé"
         description={
-          <>
-            Quand chaque chose a fonctionné pour la dernière fois. Une date qui cesse d’avancer,
-            c’est un canal mort — sans avoir à lire un log.
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 flex-1">{help('health.summary')}</span>
             <InfoTip
               label="Explication — à quoi sert cette page"
               text="La conversion Google Ads « Inscription » a été refusée à chaque appel pendant 17 jours pendant que des personnes s'inscrivaient. L'échec était bien attrapé et bien loggé — à un niveau que personne ne lit. Aucun log n'aurait suffi : ce qui manquait, c'était un endroit qui compte les passages et montre celui qui s'arrête. C'est cette page."
             />
-          </>
+          </span>
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="Tâches en panne"
           value={brokenCrons.length}
-          hint={brokenCrons.length ? brokenCrons.map((c) => c.label).join(', ') : 'Toutes les tâches planifiées ont tourné à l’heure'}
+          hint={brokenCrons.length ? undefined : 'Toutes les tâches planifiées ont tourné à l’heure'}
+          footer={brokenCrons.length > 0 ? <details className="admin-disclosure"><summary>{help('health.broken')}</summary><ul className="admin-disclosure-content space-y-2">{brokenCrons.map((cron) => <li key={cron.slug}>{cron.label}</li>)}</ul></details> : undefined}
           info="Une tâche est dite en panne quand elle n'a laissé AUCUNE trace depuis plus longtemps que sa tolérance (3 h pour une tâche horaire, 26 h pour une quotidienne, 8 jours pour une hebdomadaire). C'est le seul moyen de détecter une tâche qui ne tourne plus du tout : elle ne produit pas d'erreur, elle ne produit plus rien."
         />
         <StatCard
@@ -232,14 +238,14 @@ export default async function AdminHealthPage() {
           </h2>
           <p className="text-xs text-zinc-500">{crons.length} tâches · fenêtre de 7 jours</p>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        <TableScroll>
+          <table className="w-full whitespace-nowrap text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-4 py-2 font-medium">Tâche</th>
-                <th className="px-4 py-2 font-medium">Fréquence</th>
-                <th className="px-4 py-2 font-medium">Dernier passage</th>
-                <th className="px-4 py-2 font-medium">Passages (7 j)</th>
+                <th className="px-4 py-2 font-medium">Fréquence<InfoTip text={help('health.cronCadence')} /></th>
+                <th className="px-4 py-2 font-medium">Dernier passage<InfoTip text={help('health.lastRun')} /></th>
+                <th className="px-4 py-2 font-medium">Passages (7 j)<InfoTip text={help('health.cronRuns')} /></th>
                 <th className="px-4 py-2 font-medium">État</th>
               </tr>
             </thead>
@@ -265,13 +271,13 @@ export default async function AdminHealthPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge>
+                    <span className="inline-flex items-center"><Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge><InfoTip label={cron.label} text={<>{help('health.cronState')}<span className="mt-2 block">{cron.lastRunAt ? frDateTimeFull(cron.lastRunAt) : '—'}</span></>} /></span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {failingCrons.length > 0 && (
           <p className="border-t border-white/5 px-4 py-3 text-xs text-amber-300">
             {failingCrons.length} tâche{failingCrons.length > 1 ? 's' : ''} a tourné mais avec des
@@ -294,13 +300,13 @@ export default async function AdminHealthPage() {
             />
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-zinc-500">
               <tr>
                 <th className="px-4 py-2 font-medium">Canal</th>
-                <th className="px-4 py-2 font-medium">Sur 7 jours</th>
-                <th className="px-4 py-2 font-medium">Dernier signal</th>
+                <th className="px-4 py-2 font-medium">Sur 7 jours<InfoTip text={help('health.channelVolume')} /></th>
+                <th className="px-4 py-2 font-medium">Dernier signal<InfoTip text={help('health.channelLast')} /></th>
                 <th className="px-4 py-2 font-medium">État</th>
               </tr>
             </thead>
@@ -356,7 +362,7 @@ export default async function AdminHealthPage() {
               />
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="border-t border-white/5 px-4 py-3 text-xs text-zinc-500">
           Les régies publicitaires (dépense Meta et Google face aux inscrits de notre base) ont leur
           propre comparaison sur{' '}

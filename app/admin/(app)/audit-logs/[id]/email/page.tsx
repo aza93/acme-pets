@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -24,6 +26,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
+  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
 
   const { id } = await params;
   const auditLog = await prisma.auditLog.findUnique({
@@ -90,9 +93,10 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
                 ? 'aperçu générique (données fictives)'
                 : 'aperçu indisponible'}
         </Badge>
+        <InfoTip label={help('explanation')} text={help('emailPreview')} />
         {emailType && <span>Type d’email: {emailType}</span>}
         {locale && <span>Langue: {locale}</span>}
-        {status && <span>Statut: {status}</span>}
+        {status && <span>Statut: {status} <InfoTip label={help('explanation')} text={help('filterStatus')} /></span>}
         {to && <span>Destinataire: {to}</span>}
         {auditLog.userId && targetStillExists && (
           <Link href={`/admin/users/${auditLog.userId}`} className="text-orange-300 hover:text-orange-200">

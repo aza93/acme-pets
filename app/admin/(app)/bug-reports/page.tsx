@@ -1,11 +1,12 @@
+import { getTranslations } from 'next-intl/server';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
 import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
-import { ArrowRight } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { COUNTED_VIA_OPTIONAL_USER, excludedUserIds } from '@/lib/admin/stats-scope';
-import { Badge, EmptyState, PageHeader, Panel, StatCard } from '@/app/admin/_components/ui';
+import { Badge, EmptyState, PageHeader, TableScroll, Panel, StatCard } from '@/app/admin/_components/ui';
 import { formatAdminDate } from '@/lib/admin/format';
 import { BugReportFilters } from './BugReportFilters';
 
@@ -56,6 +57,7 @@ export default async function AdminBugReportsPage({
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
+  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
 
   const params = await searchParams;
   const q = (params.q ?? '').trim();
@@ -130,13 +132,13 @@ export default async function AdminBugReportsPage({
     <>
       <PageHeader
         title="Signalements de bugs"
-        description={`${total.toLocaleString('fr-FR')} ${total > 1 ? 'signalements' : 'signalement'} — triage par statut, gravité, utilisateur ou page. Les trois compteurs ci-dessous excluent l’équipe et les comptes marqués « exclu des statistiques » ; la liste, elle, reste complète.`}
+        description={<>{help('bugOverview', { count: total.toLocaleString('fr-FR') })} <InfoTip label={help('explanation')} text={help('bugOverviewHelp')} /></>}
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <StatCard label="Nouveaux" value={newCount.toLocaleString('fr-FR')} hint="À qualifier en priorité" />
-        <StatCard label="Ouverts" value={totalOpenCount.toLocaleString('fr-FR')} hint="Nouveau, trié, en cours ou attente user" />
-        <StatCard label="Haut impact" value={openHighCount.toLocaleString('fr-FR')} hint="Ouverts en important ou bloquant" />
+        <StatCard info={help('bugNew')} label="Nouveaux" value={newCount.toLocaleString('fr-FR')} hint="À qualifier en priorité" />
+        <StatCard info={help('bugOpen')} label="Ouverts" value={totalOpenCount.toLocaleString('fr-FR')} hint="Nouveau, trié, en cours ou attente user" />
+        <StatCard info={help('bugHigh')} label="Haut impact" value={openHighCount.toLocaleString('fr-FR')} hint="Ouverts en important ou bloquant" />
       </div>
 
       <BugReportFilters
@@ -152,95 +154,70 @@ export default async function AdminBugReportsPage({
             description="Les nouveaux signalements utilisateurs apparaîtront ici avec leur contexte technique."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <TableScroll>
+            <table className="w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="border-b border-white/5 text-[11px] uppercase tracking-wider text-zinc-500">
                   <th className="px-3 py-3 text-left font-medium sm:px-5">Signalement</th>
                   <th className="px-3 py-3 text-left font-medium sm:px-5">Utilisateur</th>
-                  <th className="hidden px-3 py-3 text-left font-medium sm:table-cell sm:px-5">Statut</th>
-                  <th className="hidden px-3 py-3 text-left font-medium sm:table-cell sm:px-5">Gravité</th>
-                  <th className="hidden px-3 py-3 text-left font-medium lg:table-cell sm:px-5">Page</th>
-                  <th className="hidden px-3 py-3 text-left font-medium md:table-cell sm:px-5">Créé le</th>
-                  <th className="w-10 px-3 py-3 sm:px-5"></th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Statut </th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Gravité </th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Page</th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Créé le</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
                 {reports.map((report) => (
                   <tr key={report.id} className="group hover:bg-white/[0.02]">
-                    <td className="px-3 py-3 sm:px-5">
+                    <td className="whitespace-nowrap px-3 py-3 sm:px-5">
                       <Link
                         href={`/admin/bug-reports/${report.id}`}
-                        className="block max-w-[160px] truncate font-medium text-zinc-100 hover:text-orange-300 sm:max-w-none"
+                        className="block whitespace-nowrap font-medium text-zinc-100 hover:text-orange-300"
                       >
                         {report.title}
                       </Link>
                       <p className="mt-0.5 font-mono text-[10px] text-zinc-600">
                         BUG-{report.id.slice(0, 8).toUpperCase()}
                       </p>
-                      {/* Mobile: status + severity collapsed under the title */}
-                      <div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">
-                        <Badge tone={statusTone(report.status)}>{STATUS_LABELS[report.status]}</Badge>
-                        <Badge tone={severityTone(report.severity)}>{SEVERITY_LABELS[report.severity]}</Badge>
-                      </div>
-                      {/* Below md/lg the date and page columns are hidden:
-                          collapse them under the title like status/severity */}
-                      <p className="mt-1 text-[11px] tabular-nums text-zinc-500 md:hidden">
-                        {formatAdminDate(report.createdAt)}
-                      </p>
-                      {report.pathname && (
-                        <p className="mt-0.5 max-w-[160px] truncate text-[11px] text-zinc-600 sm:max-w-[220px] lg:hidden" title={report.pathname}>
-                          {report.pathname}
-                        </p>
-                      )}
                     </td>
-                    <td className="px-3 py-3 sm:px-5">
+                    <td className="whitespace-nowrap px-3 py-3 sm:px-5">
                       {report.userId ? (
                         <Link
                           href={`/admin/users/${report.userId}`}
-                          className="block max-w-[160px] truncate text-zinc-200 hover:text-orange-300 sm:max-w-none"
+                          className="block whitespace-nowrap text-zinc-200 hover:text-orange-300"
                         >
                           {report.emailSnapshot}
                         </Link>
                       ) : (
-                        <span className="block max-w-[160px] truncate text-zinc-200 sm:max-w-none">{report.emailSnapshot}</span>
+                        <span className="block whitespace-nowrap text-zinc-200">{report.emailSnapshot}</span>
                       )}
-                      <p className="mt-0.5 text-[11px] text-zinc-500">{report.nameSnapshot ?? '—'}</p>
+                      {report.nameSnapshot && <span className="mr-2 text-[11px] text-zinc-500">{report.nameSnapshot}</span>}
                       {/* Why this row is in the list but not in the cards. */}
                       {report.userId && excludedUsers.has(report.userId) && (
-                        <span className="mt-1 inline-flex">
+                        <span className="inline-flex">
                           <Badge tone="neutral">exclu des stats</Badge>
                         </span>
                       )}
                     </td>
-                    <td className="hidden px-3 py-3 sm:table-cell sm:px-5">
+                    <td className="px-3 py-3 sm:px-5">
                       <Badge tone={statusTone(report.status)}>{STATUS_LABELS[report.status]}</Badge>
                     </td>
-                    <td className="hidden px-3 py-3 sm:table-cell sm:px-5">
+                    <td className="px-3 py-3 sm:px-5">
                       <Badge tone={severityTone(report.severity)}>{SEVERITY_LABELS[report.severity]}</Badge>
                     </td>
-                    <td className="hidden max-w-[220px] px-3 py-3 text-xs text-zinc-500 lg:table-cell sm:px-5">
-                      <span className="block truncate" title={report.pathname ?? undefined}>
+                    <td className="max-w-[220px] px-3 py-3 text-xs text-zinc-500 sm:px-5">
+                      <span className="block break-words" title={report.pathname ?? undefined}>
                         {report.pathname ?? '—'}
                       </span>
                     </td>
-                    <td className="hidden px-3 py-3 text-xs tabular-nums text-zinc-400 md:table-cell sm:px-5">
+                    <td className="px-3 py-3 text-xs tabular-nums text-zinc-400 sm:px-5">
                       {formatAdminDate(report.createdAt)}
-                    </td>
-                    <td className="px-3 py-3 sm:px-5">
-                      <Link
-                        href={`/admin/bug-reports/${report.id}`}
-                        className="inline-flex text-zinc-500 transition-colors group-hover:text-zinc-200"
-                        aria-label={`Ouvrir le signalement ${report.title}`}
-                      >
-                        <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                      </Link>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
 

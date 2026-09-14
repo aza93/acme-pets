@@ -1,3 +1,5 @@
+import { getTranslations } from 'next-intl/server';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -18,6 +20,7 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
+  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
 
   const { id } = await params;
   const log = await prisma.auditLog.findUnique({
@@ -80,19 +83,27 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
 
       <div className="mt-4">
         <Panel>
-          <div className="border-b border-white/5 px-5 py-4">
+          <details>
+          <summary className="min-h-11 cursor-pointer px-5 py-4 text-sm font-semibold text-zinc-100">
+            Métadonnées
+          </summary>
+          <div className="px-5">
+            <InfoTip label={help('explanation')} text={help('auditMetadata')} />
+          </div>
+          <div className="sr-only">
             <h2 className="text-sm font-semibold text-zinc-100">
               Métadonnées
               <span className="ml-2 text-xs font-normal text-zinc-500">tokens et secrets masqués</span>
             </h2>
           </div>
           {log.metadata ? (
-            <pre className="overflow-x-auto px-5 py-4 font-mono text-[11px] leading-relaxed text-zinc-400">
+            <pre className="whitespace-pre-wrap break-all px-5 py-4 font-mono text-[11px] leading-relaxed text-zinc-400">
               {stringifyMetadata(sanitizeMetadataForDisplay(log.metadata))}
             </pre>
           ) : (
             <p className="px-5 py-4 text-xs text-zinc-600">Aucune métadonnée sur cette entrée.</p>
           )}
+          </details>
         </Panel>
       </div>
     </>

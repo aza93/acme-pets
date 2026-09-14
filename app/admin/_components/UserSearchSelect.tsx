@@ -1,5 +1,7 @@
 'use client';
 
+import { useAdminOverlay } from '@/app/admin/_components/useAdminOverlay';
+
 // Admin UI is intentionally French-only — internal back-office, not customer
 // facing. Hardcoded FR strings here are by design; do not move to next-intl.
 
@@ -31,6 +33,7 @@ export function UserSearchSelect({ id, value, onChange, placeholder, className }
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  useAdminOverlay({ open, onClose: () => setOpen(false), contentRef: containerRef });
   // Out-of-order responses: a slow "fil" reply must never overwrite the
   // list for the "filou" already typed. Only the latest request may land.
   const requestSeqRef = useRef(0);
@@ -143,13 +146,12 @@ export function UserSearchSelect({ id, value, onChange, placeholder, className }
             <li key={user.id} role="option" aria-selected={index === highlighted}>
               <button
                 type="button"
-                // mousedown, not click: click fires after the input's blur and
-                // the row would be gone before the handler runs.
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  pick(user);
+                // Keep input focus during a tap; click also supports keyboard activation.
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => pick(user)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') setHighlighted(index);
                 }}
-                onMouseEnter={() => setHighlighted(index)}
                 className={`block w-full px-3 py-2 text-left ${
                   index === highlighted ? 'bg-white/10' : ''
                 }`}

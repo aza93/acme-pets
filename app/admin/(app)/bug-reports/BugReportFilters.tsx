@@ -1,5 +1,9 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
+
+
 // Admin UI is intentionally French-only — internal back-office, not customer
 // facing. Hardcoded FR strings here are by design; do not move to next-intl.
 
@@ -34,6 +38,7 @@ function buildQuery(values: FilterValues): string {
 }
 
 export function BugReportFilters({ initialValues, statusOptions, severityOptions }: Props) {
+  const help = useTranslations('adminOperationsHelp');
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -75,10 +80,10 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
 
   return (
     <div className="mb-6 space-y-3">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_180px_180px_auto]">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
         <div className="relative">
-          <label className="sr-only" htmlFor="bug-report-search">Recherche</label>
-          <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-search">Recherche <InfoTip label={help('explanation')} text={help('bugSearch')} /></label>
+          <Search aria-hidden="true" className="absolute bottom-3.5 left-3 h-4 w-4 text-zinc-500" />
           {/* The field also matches BUG refs, titles and pages — the user
               dropdown is one of its uses, not a constraint: free text keeps
               filtering exactly as before. */}
@@ -91,36 +96,40 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
           />
         </div>
 
-        <label className="sr-only" htmlFor="bug-report-status">Statut</label>
+        <div>
+        <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-status">Statut <InfoTip label={help('explanation')} text={help('bugStatus')} /></label>
         <select
           id="bug-report-status"
           value={filters.status}
           onChange={(event) => updateField('status', event.target.value)}
-          className="rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+          className="w-full rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
         >
           <option value="">Tous les statuts</option>
           {statusOptions.map((entry) => (
             <option key={entry.value} value={entry.value}>{entry.label}</option>
           ))}
         </select>
+        </div>
 
-        <label className="sr-only" htmlFor="bug-report-severity">Gravité</label>
+        <div>
+        <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-severity">Gravité <InfoTip label={help('explanation')} text={help('bugSeverity')} /></label>
         <select
           id="bug-report-severity"
           value={filters.severity}
           onChange={(event) => updateField('severity', event.target.value)}
-          className="rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+          className="w-full rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
         >
           <option value="">Toutes les gravités</option>
           {severityOptions.map((entry) => (
             <option key={entry.value} value={entry.value}>{entry.label}</option>
           ))}
         </select>
+        </div>
 
         <button
           type="button"
           onClick={resetFilters}
-          className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
+          className="inline-flex h-11 self-end items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
           <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
           Vider les filtres

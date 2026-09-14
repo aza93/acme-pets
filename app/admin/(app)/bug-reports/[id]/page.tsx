@@ -1,7 +1,9 @@
+import { getTranslations } from 'next-intl/server';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
+import { Prisma } from '@/lib/generated/prisma/client';
 import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
 import { Field } from '@/app/admin/(app)/users/[id]/_lib/format';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
@@ -20,7 +22,7 @@ function TextBlock({ title, children }: { title: string; children: React.ReactNo
   return (
     <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
       <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-zinc-500">{title}</p>
-      <div className="whitespace-pre-wrap text-sm leading-6 text-zinc-200">{children || '-'}</div>
+      <div className="whitespace-pre-wrap break-words text-sm leading-6 text-zinc-200">{children || '-'}</div>
     </div>
   );
 }
@@ -38,6 +40,7 @@ export default async function AdminBugReportDetailPage({
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
+  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
 
   const { id } = await params;
   const report = await prisma.bugReport.findUnique({
@@ -100,8 +103,10 @@ export default async function AdminBugReportDetailPage({
             </div>
           </Panel>
 
-          <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Contexte technique</h2>
+          <Panel className="px-5 py-2">
+            <details>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-zinc-100">Contexte technique</summary>
+            <InfoTip label={help('explanation')} text={help('bugTechnical')} />
             <div className="grid gap-4 md:grid-cols-2">
               <Field
                 label="Page"
@@ -126,16 +131,17 @@ export default async function AdminBugReportDetailPage({
 
             <div className="mt-4">
               <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">Métadonnées</p>
-              <pre className="max-h-56 overflow-auto rounded-xl border border-white/5 bg-zinc-950/60 p-3 text-[11px] leading-5 text-zinc-400">
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-white/5 bg-zinc-950/60 p-3 text-[11px] leading-5 text-zinc-400">
                 {formatMetadata(report.metadata)}
               </pre>
             </div>
+            </details>
           </Panel>
         </div>
 
         <div className="space-y-4">
           <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Triage</h2>
+            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Triage <InfoTip label={help('explanation')} text={help('bugStatus') + ' ' + help('bugSeverity')} /></h2>
             <BugReportActions
               reportId={report.id}
               initialStatus={report.status}
@@ -165,7 +171,7 @@ export default async function AdminBugReportDetailPage({
           </Panel>
 
           <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Cycle</h2>
+            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Cycle <InfoTip label={help('explanation')} text={help('bugCycle')} /></h2>
             <div className="grid gap-4">
               <Field label="Créé le" value={formatDate(report.createdAt)} />
               <Field label="Trié le" value={formatDate(report.triagedAt)} />
