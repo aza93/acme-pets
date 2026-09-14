@@ -1,6 +1,7 @@
 import { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from './prisma';
 import { logger } from './logger';
+import { refreshConversionScore } from './conversion-score-service';
 
 // Canonical action codes. Adding a new code = new line here so we get a
 // grep-friendly view of every auditable event in the app.
@@ -43,6 +44,7 @@ export type AuditAction =
   // no error anywhere, it simply stops leaving marks. Read by /admin/sante.
   | 'cron.run'
   | 'stripe.webhook.processed'
+  | 'referral.credited'
   // A Stripe event that answered 200 WITHOUT doing the expected work, and
   // whose replay cannot fix it (the payload would be identical). Money or
   // access is affected, so it must not live in a log line: the row is written
@@ -213,6 +215,9 @@ export async function auditLog(params: {
           : Prisma.JsonNull,
       },
     });
+    if (params.userId && params.action === 'account.logged_in') {
+      await refreshConversionScore(params.userId);
+    }
   } catch (err) {
     logger.error(
       'AUDIT',

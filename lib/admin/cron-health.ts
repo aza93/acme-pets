@@ -26,6 +26,7 @@ export interface CronDefinition {
   slug: string;
   /** What it does, in the founder's words. */
   label: string;
+  translationKey?: string;
   /** Cron expression, identical to vercel.json. */
   schedule: string;
   /** Human reading of `schedule`. */
@@ -40,6 +41,8 @@ export interface CronDefinition {
 }
 
 export const CRON_REGISTRY: readonly CronDefinition[] = [
+  { slug: 'referral-credits', label: 'referral-credits', translationKey: 'referralCredits', schedule: '30 3 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'conversion-scores', label: 'conversion-scores', translationKey: 'conversionScores', schedule: '15 4 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'meal-reminder', label: 'Rappel de repas', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'meal-reminder-evening', label: 'Rappel du soir (décongélation)', schedule: '30 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'product-news', label: 'Nouveautés produit programmées', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },

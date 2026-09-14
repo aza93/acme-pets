@@ -25,6 +25,7 @@ export type EmailTrackingContext = {
     | 'activation_reminder'
     | 'cancellation_confirmed'
     | 'subscription_reactivated'
+    | 'referral_credit'
     | 'account_exists'
     | 'inactivity_warning'
     | 'payment_failed'
