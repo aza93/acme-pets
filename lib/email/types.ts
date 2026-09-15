@@ -7,6 +7,7 @@ export type EmailTrackingContext = {
     | 'verification'
     | 'verification_reminder'
     | 'password_reset'
+    | 'access-link'
     | 'welcome'
     | 'account_deleted'
     | 'trial_ending'
