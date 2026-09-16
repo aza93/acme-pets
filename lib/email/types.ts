@@ -85,7 +85,7 @@ export type EmailTrackingContext = {
   warningDay?: number;
   /** Only the figure actually included by the rendered template. */
   savingsCents?: number | null;
-  savingsKind?: 'actual' | 'upTo' | 'saved' | null;
+  savingsKind?: 'actual' | 'upTo' | 'advised' | 'saved' | null;
   contentMode?: 'exact' | 'redacted' | 'hidden';
   /** Store a MASKED recipient in the audit row: for mail sent after an
    *  erasure, where the address must not come back into the database. */
