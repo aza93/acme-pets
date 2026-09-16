@@ -1,5 +1,8 @@
 'use client';
 
+import { useSpaceView } from '@/components/SpaceViewProvider';
+import type { ComponentProps } from 'react';
+
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -61,7 +64,7 @@ function collectContext() {
   };
 }
 
-export function BugReportDialog({
+function BugReportDialogContent({
   open,
   onClose,
 }: {
@@ -463,4 +466,9 @@ export function BugReportDialog({
       </form>
     </AppModal>
   );
+}
+
+export function BugReportDialog(props: ComponentProps<typeof BugReportDialogContent>) {
+  const readOnly = useSpaceView();
+  return readOnly ? null : <BugReportDialogContent {...props} />;
 }
