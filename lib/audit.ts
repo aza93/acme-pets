@@ -21,11 +21,24 @@ export type AuditAction =
   | 'gdpr.profile.updated'
   | 'user.settings.updated'
   | 'password.reset.requested'
+  // A rescue access link was mailed to an account whose activation link had
+  // already been consumed (lib/access-link.ts). The row says WHO was handed a
+  // one-shot session credential and from which network — never the credential
+  // itself. The sign-in that follows is journaled separately as
+  // `account.logged_in` with provider `access-link`.
+  | 'access_link.requested'
   // First password of an account the calculator wall enrolled WITHOUT one
   // (/choose-password). Never a CHANGE — the route refuses an account that
   // already has a hash — so support can read it as « this account stopped
   // depending on its 7-day session on that day ».
   | 'password.chosen'
+  // An address the signup refused, with the address itself and WHY. The
+  // browser beacon only reports « rejected » and its detail column accepts no
+  // « @ », so the admin timeline printed two identical « adresse envoyée »
+  // lines and a tooltip that named no address (founder 15/09). The refusal is
+  // decided server-side, so it is recorded server-side, here — the audit is
+  // already the identity-carrying table, the funnel stays anonymous.
+  | 'signup.rejected'
   | 'checkout.started'
   // `email.sending` is the mark-before-send sentinel written by lifecycle
   // crons (e.g. beta-ending-warning) BEFORE the SMTP call so a retry skips a

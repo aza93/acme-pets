@@ -8,6 +8,7 @@ import { formatEmailPreviewReason, getEmailPreviewState } from '@/lib/email-audi
 import { renderSampleEmailPreview } from '@/lib/email-preview-sample';
 import { PageHeader, Panel, Badge } from '@/app/admin/_components/ui';
 import { labelForAction } from '@/app/admin/_components/actionLabels';
+import { emailTypeLabel } from '@/lib/admin/user-labels';
 
 function getMetadataString(metadata: unknown, key: string): string | null {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
@@ -94,7 +95,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
                 : 'aperçu indisponible'}
         </Badge>
         <InfoTip label={help('explanation')} text={help('emailPreview')} />
-        {emailType && <span>Type d’email: {emailType}</span>}
+        {emailType && <span>Type d’email: {emailTypeLabel(emailType)}</span>}
         {locale && <span>Langue: {locale}</span>}
         {status && <span>Statut: {status} <InfoTip label={help('explanation')} text={help('filterStatus')} /></span>}
         {to && <span>Destinataire: {to}</span>}
