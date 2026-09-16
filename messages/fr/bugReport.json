@@ -1,14 +1,14 @@
 {
   "title": "Signaler un bug",
-  "description": "Décrivez simplement ce qui ne marche pas. L'équipe recevra votre message et les infos de page si vous laissez l'option cochée.",
+  "description": "Décrivez simplement ce qui ne marche pas. L’équipe recevra votre message et les infos de page si vous laissez l’option cochée.",
   "close": "Fermer la fenêtre de signalement",
   "cancel": "Annuler",
   "submit": "Envoyer",
-  "footerPrivacy": "Aucune pièce jointe n'est acceptée ici. Ne collez pas de donnée personnelle sensible.",
+  "footerPrivacy": "Aucune pièce jointe n’est acceptée ici. Ne collez pas de donnée personnelle sensible.",
   "privacyPolicyLink": "Voir la politique de confidentialité",
   "privacyTitle": "Ce qui est envoyé",
-  "privacyDescription": "Votre message, votre compte et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
-  "privacyDescriptionPublic": "Votre message, votre email et les infos de page si l'option est cochée. Aucun fichier, cookie ni mot de passe.",
+  "privacyDescription": "Votre message, votre compte et les infos de page si l’option est cochée. Aucun fichier, cookie ni mot de passe.",
+  "privacyDescriptionPublic": "Votre message, votre email et les infos de page si l’option est cochée. Aucun fichier, cookie ni mot de passe.",
   "fields": {
     "reporterName": {
       "label": "Votre nom",
@@ -20,7 +20,7 @@
     },
     "title": {
       "label": "Titre du problème",
-      "placeholder": "Ex. La liste de courses ne s'affiche plus",
+      "placeholder": "Ex. La liste de courses ne s’affiche plus",
       "hint": "{count}/{min} caractères minimum."
     },
     "severity": {
@@ -28,7 +28,7 @@
     },
     "description": {
       "label": "Description",
-      "placeholder": "Expliquez ce qui s'est passé, depuis quelle page, et si le problème est reproductible.",
+      "placeholder": "Expliquez ce qui s’est passé, depuis quelle page, et si le problème est reproductible.",
       "hint": "{count}/{min} caractères minimum. Une phrase suffit."
     },
     "expected": {
@@ -56,31 +56,31 @@
   },
   "context": {
     "label": "Joindre les infos techniques de la page",
-    "description": "Cette option aide l'équipe à reproduire le bug sans vous redemander la page et l'environnement utilisés.",
+    "description": "Cette option aide l’équipe à reproduire le bug sans vous redemander la page et l’environnement utilisés.",
     "statusOn": "Activé : ces infos seront jointes au signalement.",
     "statusOff": "Désactivé : seul votre message sera envoyé.",
     "items": {
       "page": "Page actuelle",
       "browser": "Navigateur",
-      "screen": "Taille d'écran",
+      "screen": "Taille d’écran",
       "theme": "Thème",
       "language": "Langue {locale}"
     }
   },
   "errors": {
-    "reporterEmail": "Ajoutez un email valide pour que l'équipe puisse vous répondre.",
+    "reporterEmail": "Ajoutez un email valide pour que l’équipe puisse vous répondre.",
     "title": "Le titre doit contenir au moins {min} caractères.",
     "description": "La description doit contenir au moins {min} caractères."
   },
   "toast": {
     "success": "Bug transmis. Référence : {reference}",
-    "error": "Impossible d'envoyer le signalement",
+    "error": "Impossible d’envoyer le signalement",
     "formError": "Corrigez les champs indiqués.",
     "rateLimited": "Trop de signalements envoyés. Réessayez dans {minutes} min.",
     "defaultReference": "BUG"
   },
   "launcher": {
     "label": "Signaler un bug",
-    "ariaLabel": "Signaler un bug à l'équipe Product"
+    "ariaLabel": "Signaler un bug à l’équipe Product"
   }
 }
