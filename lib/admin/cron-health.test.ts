@@ -29,6 +29,17 @@ function routeSlugs(): string[] {
 }
 
 describe('cron registry parity', () => {
+  it('keeps the morning daily sequence in chronological order', () => {
+    const start = CRON_REGISTRY.findIndex((entry) => entry.slug === 'beta-transition');
+    const end = CRON_REGISTRY.findIndex((entry) => entry.slug === 'trial-start-reminder');
+    const minutes = CRON_REGISTRY.slice(start, end + 1).map((entry) => {
+      const [minute, hour] = entry.schedule.split(' ').map(Number);
+      return hour * 60 + minute;
+    });
+    expect(minutes).toHaveLength(10);
+    expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
+  });
+
   it('lists every cron declared in vercel.json', () => {
     const known = new Set(CRON_REGISTRY.map((c) => c.slug));
     const missing = declaredCrons()

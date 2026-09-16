@@ -96,6 +96,7 @@ const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
   'win_back_paid',
   'pricing_nudge',
   'activation_reminder',
+  'trial_start_reminder',
 ]);
 
 export function isTransientPausableEmailType(emailType: string | null | undefined): boolean {
@@ -235,6 +236,8 @@ export async function trackEmailEvent(params: {
         error: params.error ?? null,
         dlqId: params.dlqId ?? null,
         warningDay: params.tracking.warningDay ?? null,
+        savingsCents: params.tracking.savingsCents ?? null,
+        savingsKind: params.tracking.savingsKind ?? null,
         previewHtml: trackedContent.previewHtml,
         previewText: trackedContent.previewText,
         contentMode: trackedContent.contentMode,

@@ -24,6 +24,7 @@ export type EmailTrackingContext = {
     | 'pricing_nudge'
     | 'win_back_paid'
     | 'activation_reminder'
+    | 'trial_start_reminder'
     | 'cancellation_confirmed'
     | 'subscription_reactivated'
     | 'referral_credit'
@@ -82,6 +83,9 @@ export type EmailTrackingContext = {
   // different anchor points (e.g. beta_ending_warning at J-7 vs J-3). The cron
   // dedup query reads this field, so omitting it makes idempotency a no-op.
   warningDay?: number;
+  /** Only the figure actually included by the rendered template. */
+  savingsCents?: number | null;
+  savingsKind?: 'actual' | 'upTo' | 'saved' | null;
   contentMode?: 'exact' | 'redacted' | 'hidden';
   /** Store a MASKED recipient in the audit row: for mail sent after an
    *  erasure, where the address must not come back into the database. */

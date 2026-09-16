@@ -70,6 +70,7 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   { slug: 'win-back-paid', label: 'Reconquête (client parti)', schedule: '30 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'verification-reminder', label: 'Relance de vérification e-mail', schedule: '35 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'calculator-nurture', label: 'Kit de démarrage (calculateur)', schedule: '40 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'trial-start-reminder', label: 'trial-start-reminder', translationKey: 'trialStartReminder', schedule: '45 9 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
