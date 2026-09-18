@@ -42,6 +42,7 @@ export interface CronDefinition {
 }
 
 export const CRON_REGISTRY: readonly CronDefinition[] = [
+  { slug: 'streak-offer', label: 'streak-offer', translationKey: 'streakOffer', cadenceTranslationKey: 'hourly', schedule: '0 * * * *', cadence: 'hourly', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'referral-credits', label: 'referral-credits', translationKey: 'referralCredits', schedule: '30 3 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'conversion-scores', label: 'conversion-scores', translationKey: 'conversionScores', schedule: '15 4 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'meal-reminder', label: 'Rappel de repas', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
