@@ -1,3 +1,4 @@
+import { STREAK_OFFER_TRIAL_DAYS } from '@/lib/streak-offer';
 import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { requireAdminPage } from '@/lib/admin-page-guard';
@@ -149,7 +150,7 @@ export default async function AdminHealthPage() {
     calculations7d,
   ] = await Promise.all([
     Promise.all([getCronHealth(now), getTranslations({ locale: 'fr', namespace: 'adminConversion.crons' })]).then(([rows, t]) =>
-      rows.map((row) => row.translationKey ? { ...row, label: t(row.translationKey), cadence: t(row.cadenceTranslationKey ?? 'daily') } : row),
+      rows.map((row) => row.translationKey ? { ...row, label: t(row.translationKey, { days: STREAK_OFFER_TRIAL_DAYS }), cadence: t(row.cadenceTranslationKey ?? 'daily') } : row),
     ),
     prisma.emailDeadLetter.count(),
     prisma.emailDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),

@@ -204,6 +204,10 @@
 .admin-disclosure-content { padding: 0 1rem 1rem; }
 .admin-content .admin-complete-text { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .admin-settings-sections { display: grid; gap: 1rem; }
+/* The welcome-offer numbers only: the 44 px rule above wins over the utility
+   class on the input (same specificity, later sheet), and raising it for the
+   WHOLE settings page stretched every unrelated field. */
+.admin-theme .admin-streak-offer-fields :where(input:not([type=checkbox]):not([type=radio]):not([type=range])) { min-height: 56px; }
 .admin-settings-sections > details > summary { font-weight: 600; }
 .admin-settings-actions { position: sticky; bottom: 0; z-index: 10; padding: 1rem; border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: #141416; box-shadow: var(--admin-shadow); }
 
