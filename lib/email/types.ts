@@ -14,6 +14,11 @@ export type EmailTrackingContext = {
     | 'trial_ended'
     // Card-first trial checkout confirmation: card saved, €0 charged today.
     | 'trial_started'
+    // Welcome-offer reservation receipt: card saved, 0 EUR today, date and
+    // both possible amounts of the first charge. Sent by the checkout webhook.
+    | 'streak_offer_reserved'
+    | 'streak_offer_earned'
+    | 'streak_offer_failed'
     // « La fiche de {petName} » — the wall's email-first enrolment: the bowl
     // sheet whose CTA is the account's own verification link.
     | 'fiche'
