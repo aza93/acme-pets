@@ -67,6 +67,13 @@ export type EmailTrackingContext = {
     // One-shot day-2 nudge: "tomorrow's bowl is ready", the evening after
     // signup. Once per account, ever.
     | 'day_two_nudge'
+    // The four service reminders of the first free batch: the cooking
+    // evening, the morning of the first served day, the eve of a frozen tray,
+    // and the last served day. Once each, ever.
+    | 'first_batch_cook_reminder'
+    | 'first_batch_first_day_reminder'
+    | 'first_batch_thaw_reminder'
+    | 'first_batch_ending_reminder'
     | 'productNews'
     | 'email_change_verification'
     | 'email_change_notice'
