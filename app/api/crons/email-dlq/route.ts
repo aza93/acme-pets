@@ -12,6 +12,7 @@ import { sendRawEmail } from '@/lib/email';
 import { trackEmailEvent } from '@/lib/email/audit';
 import { auditLog } from '@/lib/audit';
 import { campaignRetrySkipReason } from '@/lib/email-campaign-retry';
+import { FIRST_BATCH_REMINDER_EMAIL_TYPES } from '@/lib/first-batch-reminder';
 import type { EmailTrackingContext } from '@/lib/email/types';
 
 export const dynamic = 'force-dynamic';
@@ -150,6 +151,43 @@ export async function GET(request: NextRequest) {
         // email the comeback cron is still due to send. Drop them.
         if (entry.emailType === 'comeback_reminder' || entry.emailType === 'comeback_reminder_vet_check') {
           await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          continue;
+        }
+
+        // first_batch_*: the four home-cooking service reminders own their
+        // retry in their OWN cron, exactly like the comeback rows above own
+        // theirs. app/api/crons/first-batch-reminder runs EVERY HOUR, and its
+        // delivery stamp is written only on a real send: a failed send leaves
+        // the account unstamped, so the next hourly run selects it again with
+        // fresh eligibility (opt-out, checkout, deletion all re-read) and
+        // inside the household's own window.
+        //
+        // Replaying the stored payload here could only do one of two wrong
+        // things. Either the hourly cron has meanwhile delivered the mail and
+        // this is a second copy; or it has not, and this copy arrives outside
+        // the moment the sentence describes — each of these four mails is
+        // valid inside ONE short window on the owner's clock (3 h for the
+        // first day, 4 h for the cooking evening and the thaw, 6 h for the
+        // last day), and three of them on ONE calendar day only. This cron
+        // polls once a day, so by the time it picks a row up that window has
+        // closed: « ce soir, sortez la barquette » read the next morning is
+        // simply false.
+        //
+        // Nothing is lost by dropping it: the cooking reminder comes back
+        // every evening for two weeks until the trays are made, and the three
+        // others describe a day that is over. The reason goes in the journal.
+        if (entry.emailType !== null && FIRST_BATCH_REMINDER_EMAIL_TYPES.has(entry.emailType)) {
+          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          await auditLog({
+            userId: entry.userId,
+            action: 'email.retry_skipped',
+            metadata: { dlqId: entry.id, reason: 'own_cron_owns_retry', emailType: entry.emailType },
+          });
+          abandoned++;
+          logger.info(
+            'CRON:email-dlq',
+            `DLQ entry ${entry.id} dropped: ${entry.emailType} is retried by its own hourly cron, inside its own window`,
+          );
           continue;
         }
 

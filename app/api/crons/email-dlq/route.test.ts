@@ -162,3 +162,52 @@ describe('campaign dead-letter eligibility at retry time', () => {
     expect(mocks.audit).not.toHaveBeenCalled();
   });
 });
+
+// The four home-cooking service reminders. Their own hourly cron re-sends an
+// unstamped account with fresh eligibility, inside the household's own window;
+// this daily queue can only arrive after that window has closed.
+describe('first-batch service reminders in the dead-letter queue', () => {
+  const FIRST_BATCH_TYPES = [
+    'first_batch_cook_reminder',
+    'first_batch_first_day_reminder',
+    'first_batch_thaw_reminder',
+    'first_batch_ending_reminder',
+  ] as const;
+
+  function reminder(emailType: string) {
+    return { ...entry(), emailType, retryContext: null, subject: 'Ce soir, sortez la barquette de Rocky' };
+  }
+
+  it.each(FIRST_BATCH_TYPES)('drops %s instead of replaying it, and says why', async (emailType) => {
+    const queued = reminder(emailType);
+    mocks.candidates.mockResolvedValue([queued]);
+
+    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, abandoned: 1 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
+    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: queued.id } });
+    expect(mocks.audit).toHaveBeenCalledWith({
+      userId: queued.userId,
+      action: 'email.retry_skipped',
+      metadata: { dlqId: queued.id, reason: 'own_cron_owns_retry', emailType },
+    });
+  });
+
+  it('drops the reminder WITHOUT burning a retry slot or taking the lease', async () => {
+    mocks.candidates.mockResolvedValue([reminder('first_batch_thaw_reminder')]);
+
+    await runCron();
+    expect(mocks.lease).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.eligibility).not.toHaveBeenCalled();
+  });
+
+  it('still replays the other mails queued in the same run', async () => {
+    const other = { ...entry(), id: 'dlq-2', retryContext: null };
+    mocks.candidates.mockResolvedValue([reminder('first_batch_cook_reminder'), other]);
+
+    expect(await runCron()).toMatchObject({ sent: 1, abandoned: 1 });
+    expect(mocks.send).toHaveBeenCalledOnce();
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ subject: other.subject }));
+  });
+});
