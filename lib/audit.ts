@@ -109,6 +109,10 @@ export type AuditAction =
   | 'admin.discount.set'
   | 'admin.product_news_sent'
   | 'admin.free_email_sent'
+  // Rehearsal of a home-cooking service reminder, sent by an admin TO HIMSELF
+  // to read it in a real inbox (Gmail's Principale/Promotions split cannot be
+  // measured locally). Never touches a customer account.
+  | 'admin.first_batch_test_email_sent'
   | 'admin.product_news_scheduled'
   | 'admin.product_news_schedule_cancelled'
   | 'trial.survey_submitted'
