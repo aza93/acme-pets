@@ -27,6 +27,17 @@ export type AuditAction =
   // itself. The sign-in that follows is journaled separately as
   // `account.logged_in` with provider `access-link`.
   | 'access_link.requested'
+  // The same rescue access, but SENT by an admin from the support sheet
+  // (lib/admin/access-link-admin.ts) instead of asked for by the person: the
+  // row names the admin who sent it and the life of the link, never the link.
+  | 'access_link.sent_by_admin'
+  // The owner re-opened an activation link an antispam robot (or a mail
+  // client's in-app browser) had already consumed, within minutes and before
+  // anyone had ever signed in: the screen signed them in instead of asking for
+  // a rescue e-mail (lib/reopened-activation-login.ts). The row is ALSO the
+  // marker that this can happen only once per account, so it is written inside
+  // the transaction that mints the credential — never after it.
+  | 'account.reopened_link_login'
   // First password of an account the calculator wall enrolled WITHOUT one
   // (/choose-password). Never a CHANGE — the route refuses an account that
   // already has a hash — so support can read it as « this account stopped
