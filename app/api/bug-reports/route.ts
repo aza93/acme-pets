@@ -1,3 +1,4 @@
+import { recordUserActivity } from '@/lib/user-activity';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { Prisma } from '@/lib/generated/prisma/client';
 import * as Sentry from '@sentry/nextjs';
@@ -142,6 +143,7 @@ export async function POST(request: NextRequest) {
         ip,
       },
     });
+    if (user) await recordUserActivity(user.id, 'bug_report_submitted');
 
     Sentry.captureMessage('User bug report submitted', {
       level: report.severity === 'critical' ? 'error' : 'info',
