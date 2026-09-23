@@ -242,6 +242,7 @@ export async function trackEmailEvent(params: {
         warningDay: params.tracking.warningDay ?? null,
         savingsCents: params.tracking.savingsCents ?? null,
         savingsKind: params.tracking.savingsKind ?? null,
+        savingsBasis: params.tracking.savingsBasis ?? null,
         previewHtml: trackedContent.previewHtml,
         previewText: trackedContent.previewText,
         contentMode: trackedContent.contentMode,
