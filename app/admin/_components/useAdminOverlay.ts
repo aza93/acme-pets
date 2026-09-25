@@ -82,12 +82,17 @@ export function useAdminOverlay({
     };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', keydown);
-    document.addEventListener('click', navigation, true);
+    // Bubble phase, never capture: React dispatches clicks from its own
+    // document listener, registered earlier. Closing in the capture phase
+    // unmounted a panel's <Link> before its onClick could run, so every bell
+    // line fell back to a full page reload, and that reload could render the
+    // bell before the line's « seen » request landed.
+    document.addEventListener('click', navigation);
     window.addEventListener('popstate', close);
     return () => {
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('keydown', keydown);
-      document.removeEventListener('click', navigation, true);
+      document.removeEventListener('click', navigation);
       window.removeEventListener('popstate', close);
       unlockScroll?.();
       if (!currentOverlay && trigger?.isConnected && (document.activeElement === document.body || content?.contains(document.activeElement))) {

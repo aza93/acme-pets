@@ -256,3 +256,8 @@
   .admin-users-search > p { grid-column: 1 / -1; }
   .admin-content :where(.mb-8, .mb-10) { margin-bottom: 1.5rem; }
 }
+
+/* Arrival highlight of a notification target (ArrivalHighlight.tsx). */
+.admin-content [data-admin-flash] { outline: 2px solid rgb(251 146 60 / .75); outline-offset: 3px; background-color: rgb(251 146 60 / .07); transition: outline-color .6s ease, background-color .6s ease; }
+@media (prefers-reduced-motion: reduce) { .admin-content [data-admin-flash] { transition: none; } }
+.admin-content [data-flash-item][data-admin-flash] { outline-offset: -2px; }
