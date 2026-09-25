@@ -9,6 +9,8 @@ interface AppModalProps {
   titleId: string;
   title: string;
   description?: string;
+  /** Id of a description rendered inside the body instead of the header. */
+  describedById?: string;
   icon?: ReactNode;
   closeLabel?: string;
   onClose?: () => void;
@@ -41,6 +43,7 @@ export function AppModal({
   titleId,
   title,
   description,
+  describedById,
   icon,
   closeLabel,
   onClose,
@@ -99,7 +102,7 @@ export function AppModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={description ? `${titleId}-description` : undefined}
+        aria-describedby={description ? `${titleId}-description` : describedById}
         onClick={(event) => event.stopPropagation()}
         tabIndex={-1}
         className={`app-modal-panel app-modal-shell ${SIZE_CLASSNAME[size]} flex w-full max-h-[min(92vh,54rem)] flex-col overflow-hidden rounded-[30px] ${panelClassName}`.trim()}
