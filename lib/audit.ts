@@ -119,7 +119,15 @@ export type AuditAction =
   | 'admin.access.revoked'
   | 'admin.discount.set'
   | 'admin.product_news_sent'
+  // An « Email libre » campaign queued, with the accounts the admin added to
+  // or removed from its audience by hand (metadata.addedUserIds / removedUserIds).
+  | 'admin.free_email_started'
   | 'admin.free_email_sent'
+  // « Mettre en pause » / « Reprendre » on an admin email campaign (« Email
+  // libre » or « Nouveautés », metadata.kind): the actor is the admin.
+  | 'admin.email_campaign_paused'
+  | 'admin.email_campaign_resumed'
+  | 'admin.email_campaign_stopped'
   // Rehearsal of a home-cooking service reminder, sent by an admin TO HIMSELF
   // to read it in a real inbox (Gmail's Principale/Promotions split cannot be
   // measured locally). Never touches a customer account.

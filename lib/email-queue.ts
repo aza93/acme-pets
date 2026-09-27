@@ -1,10 +1,14 @@
 import { logger, maskEmail } from '@/lib/logger';
 import { emailsSentToday, providerQuotaHitToday, rememberProviderQuotaHit } from '@/lib/email-daily-counter';
+import { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS } from '@/lib/email-queue-limits';
 
 // The batch runner behind every admin email campaign (« Email libre » and the
 // « Nouveautés » announcements). A campaign is a QUEUE of recipient rows; a
-// driver — the admin's browser, or the hourly cron for a scheduled
-// announcement — asks for one batch at a time and gets the progress back.
+// driver asks for one batch at a time and gets the progress back. The main
+// driver is the server itself: each batch request posts the next one
+// (lib/email-campaign-chain), so a campaign keeps going once its page is
+// closed. The page, the 15-minute cron and the hourly cron of scheduled
+// announcements are drivers too — they re-arm a chain that stopped.
 //
 // Why a queue: one request used to mail the whole audience in sequence — 114
 // recipients took 2 min 47 with a spinner and nothing else, and Vercel's
@@ -16,18 +20,29 @@ import { emailsSentToday, providerQuotaHitToday, rememberProviderQuotaHit } from
 // opted_out (unsubscribed between the queue and the batch) | failed (mailer
 // failed three times, dead-lettered, the DLQ cron retries) | lost (a batch
 // that never confirmed: NOT mailed again — an email cannot be unsent).
+//
+// Campaign statuses: sending → done, with `paused` in between when the admin
+// pauses it: the queue stays open (and blocks a new campaign) but no batch
+// starts until « Reprendre » sets `sending` again. A batch already running
+// when the pause lands finishes its few recipients.
 
-export const CAMPAIGN_BATCH_SIZE = 10;
+export { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS };
+
+export type QueueStatus = 'sending' | 'paused' | 'done';
+
+/** Statuses of a queue still open: it may hold recipients to mail. */
+export const OPEN_CAMPAIGN_STATUSES: string[] = ['sending', 'paused'];
+
+/** The stored campaign status, as the progress reports it. */
+export function queueStatus(stored: string): QueueStatus {
+  return stored === 'done' || stored === 'paused' ? stored : 'sending';
+}
 
 // A batch stops taking new recipients past this budget and hands the rest
 // back to the queue: with the mailer's timeouts (lib/email/transport.ts) one
 // stubborn mailbox costs ~2 min at worst, so a batch always ends under the
 // 300 s its route declares.
 export const BATCH_TIME_BUDGET_MS = 120 * 1000;
-
-// A batch claimed this long ago and never confirmed (process death between
-// the claim and the status write) is counted as lost and NOT mailed again.
-export const LOST_BATCH_AFTER_MS = 10 * 60 * 1000;
 
 // The mail provider's daily allowance. The cap is OFF unless the environment
 // sets it: `EMAIL_DAILY_QUOTA` (0 or unset = unlimited) and
@@ -62,6 +77,20 @@ export async function campaignQuotaRemaining(inFlight = 0, now: Date = new Date(
   return Math.max(0, quota - emailQuotaReserve() - sent - inFlight);
 }
 
+/**
+ * A reader's progress (the page's poll, the composer's first render) says
+ * « quota » like the batch that hit it: a sending queue the day's allowance
+ * stopped (provider refusal, or EMAIL_DAILY_QUOTA spent) would otherwise read
+ * « arrêté depuis plus de 10 minutes » and offer a « Reprendre » that cannot
+ * mail anything before tomorrow.
+ */
+export async function withQuotaState<P extends QueueProgress>(progress: P, now: Date = new Date()): Promise<P> {
+  if (progress.status !== 'sending' || progress.pendingCount === 0 || progress.inFlightCount > 0 || progress.quotaReached) {
+    return progress;
+  }
+  return (await campaignQuotaRemaining(0, now)) === 0 ? { ...progress, quotaReached: true } : progress;
+}
+
 /** The provider refusing for the day's VOLUME, as seen through nodemailer's
  *  error. Transient throttles (« too many connections », « rate limit »)
  *  are deliberately NOT matched: a batch retried later is the right answer
@@ -72,7 +101,7 @@ export function looksLikeQuotaError(error: unknown): boolean {
 }
 
 export interface QueueProgress {
-  status: 'sending' | 'done';
+  status: QueueStatus;
   plannedCount: number;
   /** Accepted by the mailer at the first attempt. */
   sentCount: number;
@@ -88,6 +117,12 @@ export interface QueueProgress {
   lostCount: number;
   /** Still queued, or being mailed by a batch right now. */
   pendingCount: number;
+  /** Part of pendingCount a batch is mailing right now. */
+  inFlightCount: number;
+  /** Seconds since a batch last took recipients of this campaign (since the
+   *  queue was built when none ever did): how the screen tells a chain that
+   *  stopped from one that is just between two batches. Null: empty queue. */
+  idleSeconds: number | null;
   /** Recipients THIS batch request took — 0 means « nothing to claim now ». */
   claimedCount: number;
   /** The day's allowance is spent: the queue resumes tomorrow. */
@@ -116,6 +151,9 @@ export interface RecipientStore<R extends QueueRecipient> {
   countByStatus(): Promise<Map<string, number>>;
   /** Rows `sending` right now, whatever the campaign of this kind. */
   countInFlight(): Promise<number>;
+  /** When a batch last claimed rows of this campaign — when the queue was
+   *  built if none ever did; null for an empty queue. */
+  idleSince(): Promise<Date | null>;
 }
 
 export interface CampaignQueue<R extends QueueRecipient> {
@@ -135,9 +173,9 @@ export interface CampaignQueue<R extends QueueRecipient> {
 
 export async function queueProgress<R extends QueueRecipient>(
   queue: Pick<CampaignQueue<R>, 'store' | 'plannedCount'>,
-  status: 'sending' | 'done',
+  status: QueueStatus,
 ): Promise<QueueProgress> {
-  const counts = await queue.store.countByStatus();
+  const [counts, idleSince] = await Promise.all([queue.store.countByStatus(), queue.store.idleSince()]);
   const count = (key: string) => counts.get(key) ?? 0;
   return {
     status,
@@ -150,6 +188,8 @@ export async function queueProgress<R extends QueueRecipient>(
     lostCount: count('lost'),
     // A row a batch is working on right now still counts as pending on screen.
     pendingCount: count('pending') + count('sending'),
+    inFlightCount: count('sending'),
+    idleSeconds: idleSince ? Math.max(0, Math.floor((Date.now() - idleSince.getTime()) / 1000)) : null,
     claimedCount: 0,
     quotaReached: false,
   };

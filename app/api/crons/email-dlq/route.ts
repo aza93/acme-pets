@@ -11,7 +11,7 @@ import { logger, maskEmail } from '@/lib/logger';
 import { sendRawEmail } from '@/lib/email';
 import { trackEmailEvent } from '@/lib/email/audit';
 import { auditLog } from '@/lib/audit';
-import { campaignRetrySkipReason } from '@/lib/email-campaign-retry';
+import { CAMPAIGN_PAUSED_RETRY, campaignRetrySkipReason } from '@/lib/email-campaign-retry';
 import { FIRST_BATCH_REMINDER_EMAIL_TYPES } from '@/lib/first-batch-reminder';
 import type { EmailTrackingContext } from '@/lib/email/types';
 
@@ -206,6 +206,16 @@ export async function GET(request: NextRequest) {
         if (lease.count !== 1) continue;
 
         const skipReason = await campaignRetrySkipReason(entry);
+        if (skipReason === CAMPAIGN_PAUSED_RETRY) {
+          // Not this mail's failure: its campaign is paused. It waits a day with
+          // its retry slot handed back, and leaves once the admin resumes.
+          await prisma.emailDeadLetter.update({
+            where: { id: entry.id },
+            data: { attempts: { decrement: 1 }, nextRetryAt: new Date(now.getTime() + 24 * 60 * 60 * 1000) },
+          });
+          logger.info('CRON:email-dlq', `DLQ entry ${entry.id} postponed: its campaign is paused`);
+          continue;
+        }
         if (skipReason) {
           await prisma.emailDeadLetter.update({
             where: { id: entry.id },

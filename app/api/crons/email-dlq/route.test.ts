@@ -24,7 +24,7 @@ vi.mock('@/lib/prisma', () => ({
     userSettings: { findUnique: mocks.settings },
   },
 }));
-vi.mock('@/lib/email-campaign-retry', () => ({ campaignRetrySkipReason: mocks.eligibility }));
+vi.mock('@/lib/email-campaign-retry', () => ({ CAMPAIGN_PAUSED_RETRY: 'campaign_paused', campaignRetrySkipReason: mocks.eligibility }));
 vi.mock('@/lib/email', () => ({ sendRawEmail: mocks.send }));
 vi.mock('@/lib/audit', () => ({ auditLog: mocks.audit }));
 vi.mock('@/lib/email/audit', () => ({ trackEmailEvent: mocks.track }));
@@ -126,6 +126,19 @@ describe('campaign dead-letter eligibility at retry time', () => {
     expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'email.retry_skipped', metadata: expect.objectContaining({ reason }) }));
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ attempts: 5, lastError: `Retry skipped: ${reason}` }) }));
+  });
+
+  it('postpones a mail whose campaign is paused, its retry slot handed back, nothing audited', async () => {
+    mocks.eligibility.mockResolvedValue('campaign_paused');
+
+    expect(await runCron()).toMatchObject({ sent: 0, abandoned: 0, failed: 0 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    const postponed = mocks.update.mock.calls.at(-1)![0];
+    expect(postponed.data.attempts).toEqual({ decrement: 1 });
+    expect(postponed.data.nextRetryAt.getTime()).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000);
+    expect(postponed.data.nextRetryAt.getTime()).toBeLessThan(Date.now() + 25 * 60 * 60 * 1000);
   });
 
   it('does not evaluate or send a row leased by another invocation', async () => {

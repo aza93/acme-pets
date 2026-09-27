@@ -84,6 +84,7 @@ function queue(overrides: Partial<Queue> = {}): Queue {
         return counts;
       },
       countInFlight: async () => inFlightElsewhere + rows.filter((r) => r.status === 'sending').length,
+      idleSince: async () => null,
     },
     send: async (row) => {
       const error = failing.get(row.email);
