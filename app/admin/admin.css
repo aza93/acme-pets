@@ -69,6 +69,7 @@
 .admin-content { --admin-page-header-height: 7rem; padding-block: var(--admin-space-6); }
 .admin-page-header { display: flex; flex-direction: column; gap: var(--admin-space-3); margin-bottom: var(--admin-space-6); padding-block: var(--admin-space-3); background: rgb(9 9 11 / .97); }
 .admin-page-title { overflow-wrap: anywhere; font-size: var(--admin-text-title); line-height: var(--admin-leading-tight); font-weight: 650; letter-spacing: -.035em; color: #fafafa; }
+.admin-page-title--compact { display: flex; align-items: center; gap: var(--admin-space-2); font-size: 1.25rem; }
 .admin-page-description { margin-top: var(--admin-space-2); overflow-wrap: anywhere; font-size: var(--admin-text-body); line-height: var(--admin-leading-body); color: var(--admin-muted); }
 .admin-page-action { flex-shrink: 0; max-width: 100%; }
 .admin-page-action > div { flex-wrap: wrap; }
@@ -182,6 +183,86 @@
 .admin-filter-layout { display: contents; }
 .admin-filter-options { display: flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--admin-space-2); margin-block: var(--admin-space-2) var(--admin-space-6); }
 .admin-period-tabs { width: 100%; margin-bottom: var(--admin-space-2); padding: var(--admin-space-1); border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: var(--admin-surface); }
+/* Engagement period box. The box keeps its own padding, so the row inside
+   carries none (same geometry as when the row was the box). */
+.admin-period-scroll { padding-block: 0; }
+/* Engagement facets from `sm` up: the extra wrappers dissolve, the cell is
+   the regular pill (AdminFilterSelect's Tailwind classes). */
+@media (min-width: 640px) {
+  .admin-facet-row { display: contents; }
+}
+/* Phone-only / phone-hidden twins (classic media queries on purpose: the
+   Tailwind range syntax is ignored by older iOS Safari, which then showed
+   both twins at once). */
+@media (max-width: 639px) {
+  .admin-phone-hidden { display: none !important; }
+  .admin-tiles-odd-last-wide > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 640px) {
+  .admin-phone-only, .admin-period-help { display: none !important; }
+}
+/* Phones (< 640 px) only — tablets and desktops keep the layout above. */
+@media (max-width: 639px) {
+  /* ONE row of windows; when they do not fit, the row scrolls sideways
+     inside the box (never the page) and the hidden edge fades. */
+  .admin-period-box { display: flex; align-items: center; gap: var(--admin-space-1); }
+  .admin-period-scroll { flex: 0 1 auto; flex-wrap: nowrap; gap: var(--admin-space-1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .admin-period-scroll::-webkit-scrollbar { display: none; }
+  .admin-period-scroll[data-more-end] { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+  .admin-period-scroll[data-more-start] { mask-image: linear-gradient(to right, transparent, #000 2rem); -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem); }
+  .admin-period-scroll[data-more-start][data-more-end] { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
+  .admin-period-scroll .admin-chip, .admin-filter-options > .admin-chip { min-width: 44px; padding-inline: .75rem; flex-shrink: 0; white-space: nowrap; }
+  .admin-period-help { display: inline-flex; flex-shrink: 0; }
+  .admin-filter-options--facets { margin-bottom: var(--admin-space-3); }
+  /* The sticky box sits on an opaque band as wide as the screen: what
+     scrolls under it disappears cleanly instead of showing around its
+     rounded corners. */
+  .admin-period-tabs { isolation: isolate; }
+  .admin-period-tabs::before { content: ''; position: absolute; z-index: -1; inset: -1px -1rem calc(-1 * var(--admin-space-2) - 1px); background: var(--admin-bg); pointer-events: none; }
+  .admin-period-tabs::after { content: ''; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--admin-border); border-radius: inherit; background: var(--admin-surface); pointer-events: none; }
+  /* Compact page header (PageHeader `info`): tighter space above and below
+     the title, the figures start higher. */
+  .admin-page-header--compact { margin-top: calc(var(--admin-space-2) - var(--admin-space-6)); margin-bottom: var(--admin-space-2); padding-block: var(--admin-space-1); background: var(--admin-bg); }
+  /* Same page: the top bar is opaque too, so the figures scrolling under the
+     three sticky layers never show through as a blurred ghost. */
+  .admin-theme:has(.admin-page-header--compact) .admin-toolbar { background: var(--admin-bg); }
+  /* Three facets on one row: short label over the value; an active facet is
+     colored and carries its ✕. */
+  .admin-facet-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; width: 100%; }
+  .admin-facet { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .125rem; container-type: inline-size; min-width: 0; min-height: 52px; padding: .375rem .25rem .4375rem .375rem; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); background: rgb(255 255 255 / .04); font-size: .75rem; line-height: 1.3; }
+  .admin-facet[data-active] { border-color: rgb(249 115 22 / .45); background: rgb(249 115 22 / .12); }
+  .admin-facet-head, .admin-facet-body { display: flex; align-items: center; gap: .1875rem; min-width: 0; min-height: 18px; }
+  .admin-facet-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; line-height: 1.2; color: #a1a1aa; }
+  .admin-theme .admin-facet-trigger { position: static; display: flex; flex: 1 1 auto; align-items: center; gap: .25rem; min-width: 0; min-height: 0; padding: 0; text-align: left; font-weight: 500; color: #e4e4e7; }
+  .admin-facet[data-active] .admin-facet-trigger { color: #fed7aa; }
+  /* The whole cell opens the list; the ?, the gear and the ✕ sit on top. */
+  .admin-facet-trigger::before { content: ''; position: absolute; inset: 0; }
+  .admin-facet-trigger:focus-visible { outline: none; }
+  .admin-facet:has(.admin-facet-trigger:focus-visible) { outline: 2px solid #fb923c; outline-offset: 1px; }
+  /* The phone shows the short wording (one line from 360 px), the list the
+     full one; on the narrowest phones a chosen value may take a second line
+     rather than lose its end — the grid keeps the three cells equal. */
+  .admin-facet-value { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: 0 1 auto; min-width: 0; overflow: hidden; overflow-wrap: break-word; }
+  .admin-facet[data-clearable] .admin-facet-chevron { display: none; }
+  .admin-facet-head > :not(.admin-facet-label), .admin-facet-body > :not(.admin-facet-trigger) { position: relative; z-index: 1; flex-shrink: 0; }
+  /* Where the ✕ zone meets the « ? » zone, the « ? » (above it) wins. */
+  .admin-facet-head > :not(.admin-facet-label) { z-index: 2; }
+  /* The Groupe gear sits apart from the « ? », at the right end of the row. */
+  .admin-facet-trailing { display: inline-flex; margin-left: auto; }
+  /* Small icons inside the cell, each with an invisible 44 × 44 tap zone
+     that stays inside the cell and never overlaps its neighbour. */
+  .admin-theme .admin-facet :is(.admin-info-trigger, .admin-facet-clear, .admin-facet-trailing > button) { position: relative; width: 16px; height: 16px; min-width: 16px; min-height: 16px; padding: 0; border: 0; background: transparent; }
+  .admin-facet :is(.admin-info-trigger, .admin-facet-clear, .admin-facet-trailing > button)::after { content: ''; position: absolute; inset: -14px -8px -14px -20px; }
+  .admin-facet :is(.admin-facet-clear, .admin-facet-trailing > button)::after { inset: -14px -5px -14px -23px; }
+  /* Narrowest phones: not enough room for two 44 px zones side by side; the
+     zones shrink toward each other's gap instead of overlapping. */
+  @container (max-width: 95px) {
+    .admin-facet-head[data-trailing] .admin-info-trigger::after { inset: -14px -3px -14px -20px; }
+    .admin-facet .admin-facet-trailing > button::after { inset: -14px -5px -14px -3px; }
+  }
+  .admin-facet-clear { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; border-radius: 9999px; color: #fdba74; }
+  .admin-facet-clear:hover { color: #fff7ed; }
+}
 @media (max-width: 1023px) {
   .admin-period-tabs { position: sticky; top: calc(var(--admin-toolbar-height) + var(--admin-page-header-height)); z-index: 19; }
   .admin-theme :where(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) { font-size: var(--admin-text-input); }
