@@ -37,7 +37,7 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
 
   return (
     <>
-      <PageHeader title={labelForAction(log.action)} description={hint ?? 'Entrée du journal d’audit.'} />
+      <PageHeader title={labelForAction(log.action)} info={hint ?? 'Entrée du journal d’audit.'} />
 
       <div className="mb-4">
         <Link href="/admin/audit-logs" className="text-xs text-zinc-400 hover:text-orange-300">

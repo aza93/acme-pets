@@ -1,5 +1,4 @@
 import { getTranslations } from 'next-intl/server';
-import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
@@ -132,13 +131,19 @@ export default async function AdminBugReportsPage({
     <>
       <PageHeader
         title="Signalements de bugs"
-        description={<>{help('bugOverview', { count: total.toLocaleString('fr-FR') })} <InfoTip label={help('explanation')} text={help('bugOverviewHelp')} /></>}
+        description={`${total.toLocaleString('fr-FR')} signalement${total > 1 ? 's' : ''}`}
+        info={
+          <>
+            <span className="block">{help('bugOverview', { count: total.toLocaleString('fr-FR') })}</span>
+            <span className="mt-2 block">{help('bugOverviewHelp')}</span>
+          </>
+        }
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <StatCard info={help('bugNew')} label="Nouveaux" value={newCount.toLocaleString('fr-FR')} hint="À qualifier en priorité" />
-        <StatCard info={help('bugOpen')} label="Ouverts" value={totalOpenCount.toLocaleString('fr-FR')} hint="Nouveau, trié, en cours ou attente user" />
-        <StatCard info={help('bugHigh')} label="Haut impact" value={openHighCount.toLocaleString('fr-FR')} hint="Ouverts en important ou bloquant" />
+        <StatCard info={`À qualifier en priorité. ${help('bugNew')}`} label="Nouveaux" value={newCount.toLocaleString('fr-FR')} />
+        <StatCard info={`Nouveau, trié, en cours ou attente user. ${help('bugOpen')}`} label="Ouverts" value={totalOpenCount.toLocaleString('fr-FR')} />
+        <StatCard info={`Ouverts en important ou bloquant. ${help('bugHigh')}`} label="Haut impact" value={openHighCount.toLocaleString('fr-FR')} />
       </div>
 
       <BugReportFilters

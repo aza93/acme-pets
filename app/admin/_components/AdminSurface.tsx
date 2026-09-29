@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 
-export function PageHeaderFrame({ children }: { children: ReactNode }) {
+export function PageHeaderFrame({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const header = ref.current;
@@ -15,7 +15,7 @@ export function PageHeaderFrame({ children }: { children: ReactNode }) {
     observer.observe(header);
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref} className="admin-page-header">{children}</div>;
+  return <div ref={ref} className={compact ? 'admin-page-header admin-page-header--compact' : 'admin-page-header'}>{children}</div>;
 }
 
 export function TableScroll({ children, className = '', label }: { children: ReactNode; className?: string; label?: string }) {

@@ -7,7 +7,7 @@ import { InfoTip } from '@/app/admin/_components/InfoTip';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { RotateCcw } from 'lucide-react';
+import { Loader2, RotateCcw } from 'lucide-react';
 import { UserSearchSelect } from '@/app/admin/_components/UserSearchSelect';
 
 type FilterValues = {
@@ -91,7 +91,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
     <div className="admin-audit-filters" aria-busy={isPending || undefined}>
         <div>
           <label htmlFor="filter-action" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Action <InfoTip label={help('explanation')} text={help('filterAction')} />
+            Action <InfoTip label={help('explanation')} text={<><span className="block">{help('filterAction')}</span><span className="mt-2 block">Filtres appliqués automatiquement pendant la saisie.</span></>} />
           </label>
           <select
             id="filter-action"
@@ -226,9 +226,10 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
       </div>
 
       </details>
-        <p className="admin-audit-note text-xs text-zinc-500" role="status">
-          Filtres appliqués automatiquement pendant la saisie.
-          {isPending ? ' Mise à jour en cours...' : ''}
+        {/* The pending state shows on the reset button (spinner), so the row
+            never grows while typing; screen readers still hear it. */}
+        <p className="sr-only" role="status">
+          {isPending ? 'Mise à jour en cours...' : ''}
         </p>
         <button
           type="button"
@@ -236,7 +237,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
           disabled={isPending}
           className="admin-audit-reset inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
-          <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />
+          {isPending ? <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />}
           Vider les filtres
         </button>
     </div>

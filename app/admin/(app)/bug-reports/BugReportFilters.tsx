@@ -9,7 +9,7 @@ import { InfoTip } from '@/app/admin/_components/InfoTip';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { RotateCcw, Search } from 'lucide-react';
+import { Loader2, RotateCcw, Search } from 'lucide-react';
 import { UserSearchSelect } from '@/app/admin/_components/UserSearchSelect';
 
 type FilterValues = {
@@ -82,7 +82,7 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
     <div className="mb-6 space-y-3">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
         <div className="relative">
-          <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-search">Recherche <InfoTip label={help('explanation')} text={help('bugSearch')} /></label>
+          <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-search">Recherche <InfoTip label={help('explanation')} text={<><span className="block">{help('bugSearch')}</span><span className="mt-2 block">Filtres appliqués automatiquement pendant la saisie.</span></>} /></label>
           <Search aria-hidden="true" className="absolute bottom-3.5 left-3 h-4 w-4 text-zinc-500" />
           {/* The field also matches BUG refs, titles and pages — the user
               dropdown is one of its uses, not a constraint: free text keeps
@@ -131,14 +131,15 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
           onClick={resetFilters}
           className="inline-flex h-11 self-end items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
-          <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
+          {isPending ? <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />}
           Vider les filtres
         </button>
       </div>
 
-      <p className="text-xs text-zinc-500">
-        Filtres appliqués automatiquement pendant la saisie.
-        {isPending ? ' Mise à jour en cours...' : ''}
+      {/* The pending state shows on the reset button (spinner), so the block
+          never grows while typing; screen readers still hear it. */}
+      <p className="sr-only" role="status">
+        {isPending ? 'Mise à jour en cours...' : ''}
       </p>
     </div>
   );

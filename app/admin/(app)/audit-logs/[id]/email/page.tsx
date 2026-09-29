@@ -74,7 +74,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
     <>
       <PageHeader
         title={subject ?? 'Contenu d’email'}
-        description="Aperçu tracé du contenu envoyé. Les liens à usage unique sont automatiquement masqués."
+        info="Aperçu tracé du contenu envoyé. Les liens à usage unique sont automatiquement masqués."
       />
 
       <div className="mb-4">

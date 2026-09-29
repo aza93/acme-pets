@@ -139,6 +139,11 @@ export type AuditAction =
   | 'admin.first_batch_test_email_sent'
   | 'admin.product_news_scheduled'
   | 'admin.product_news_schedule_cancelled'
+  // « Pourquoi pas Premium ? » relance programmed, moved or cancelled from the
+  // survey page (lib/scheduled-survey-followup).
+  | 'admin.survey_followup_scheduled'
+  | 'admin.survey_followup_rescheduled'
+  | 'admin.survey_followup_schedule_cancelled'
   | 'trial.survey_submitted'
   | 'subscriber.survey_submitted'
   | 'trial.extended'

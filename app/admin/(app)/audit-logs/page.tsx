@@ -241,7 +241,8 @@ export default async function AdminAuditLogsPage({
     <>
       <PageHeader
         title="Journal d'audit"
-        description={`${total.toLocaleString('fr-FR')} ${total > 1 ? 'événements' : 'événement'} — filtre par action, email, nom, source, langue, méthode de connexion, type d'email ou période.`}
+        description={`${total.toLocaleString('fr-FR')} ${total > 1 ? 'événements' : 'événement'}`}
+        info="Filtre par action, email, nom, source, langue, méthode de connexion, type d'email ou période."
       />
 
       <AuditLogFilters

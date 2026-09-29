@@ -181,14 +181,13 @@ export default async function AdminHealthPage() {
     <>
       <PageHeader
         title="Santé"
-        description={
-          <span className="flex items-center gap-2">
-            <span className="min-w-0 flex-1">{help('health.summary')}</span>
-            <InfoTip
-              label="Explication — à quoi sert cette page"
-              text="La conversion Google Ads « Inscription » a été refusée à chaque appel pendant 17 jours pendant que des personnes s'inscrivaient. L'échec était bien attrapé et bien loggé — à un niveau que personne ne lit. Aucun log n'aurait suffi : ce qui manquait, c'était un endroit qui compte les passages et montre celui qui s'arrête. C'est cette page."
-            />
-          </span>
+        info={
+          <>
+            <span className="block">{help('health.summary')}</span>
+            <span className="mt-2 block">
+              La conversion Google Ads « Inscription » a été refusée à chaque appel pendant 17 jours pendant que des personnes s&apos;inscrivaient. L&apos;échec était bien attrapé et bien loggé — à un niveau que personne ne lit. Aucun log n&apos;aurait suffi : ce qui manquait, c&apos;était un endroit qui compte les passages et montre celui qui s&apos;arrête. C&apos;est cette page.
+            </span>
+          </>
         }
       />
 
@@ -223,8 +222,8 @@ export default async function AdminHealthPage() {
         <StatCard
           label="Conversions TikTok en attente"
           value={tiktokPending}
-          hint={tiktokPending ? 'À renvoyer par la tâche quotidienne' : 'Rien en attente de renvoi'}
-          info="Achats autorisés à être remontés à TikTok mais pas encore acceptés par leur API. Un chiffre qui ne redescend jamais signifie que la remontée échoue à chaque tentative — exactement ce qui est arrivé à Google Ads."
+          hint={tiktokPending ? `${tiktokPending.toLocaleString('fr-FR')} à renvoyer` : 'Rien en attente de renvoi'}
+          info={`Achats autorisés à être remontés à TikTok mais pas encore acceptés par leur API. Un chiffre qui ne redescend jamais signifie que la remontée échoue à chaque tentative — exactement ce qui est arrivé à Google Ads.${tiktokPending ? ' Le renvoi passe par la tâche quotidienne.' : ''}`}
         />
       </div>
 
@@ -297,7 +296,21 @@ export default async function AdminHealthPage() {
             Canaux
             <InfoTip
               label="Explication — canaux"
-              text="Chaque ligne est un flux qui doit produire quelque chose en continu. La date du dernier signal est ce qui compte : un canal coupé garde des chiffres flatteurs sur 7 jours pendant un jour ou deux, mais sa date, elle, se fige tout de suite."
+              text={
+                <>
+                  <span className="block">
+                    Chaque ligne est un flux qui doit produire quelque chose en continu. La date du dernier signal est ce qui compte : un canal coupé garde des chiffres flatteurs sur 7 jours pendant un jour ou deux, mais sa date, elle, se fige tout de suite.
+                  </span>
+                  <span className="mt-2 block">
+                    Les régies publicitaires (dépense Meta et Google face aux inscrits de notre base) ont leur
+                    propre comparaison sur{' '}
+                    <Link href="/admin/pubs" className="underline">
+                      Pubs
+                    </Link>
+                    .
+                  </span>
+                </>
+              }
             />
           </h2>
         </div>
@@ -364,14 +377,6 @@ export default async function AdminHealthPage() {
             </tbody>
           </table>
         </TableScroll>
-        <p className="border-t border-white/5 px-4 py-3 text-xs text-zinc-500">
-          Les régies publicitaires (dépense Meta et Google face aux inscrits de notre base) ont leur
-          propre comparaison sur{' '}
-          <Link href="/admin/pubs" className="underline">
-            Pubs
-          </Link>
-          .
-        </p>
       </Panel>
     </>
   );

@@ -12,18 +12,27 @@ import { InfoTip } from './InfoTip';
 export function PageHeader({
   title,
   description,
+  info,
   action,
 }: {
   title: string;
   /** ReactNode so a long description can fold its detail into an InfoTip
       (founder 17/08: long paragraphs weighed the admin down). */
   description?: ReactNode;
+  /** Compact header: smaller title, the explanation lives in an InfoTip. */
+  info?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <PageHeaderFrame>
+    <PageHeaderFrame compact={Boolean(info)}>
       <div className="min-w-0">
-        <h1 className="admin-page-title">{title}</h1>
+        {info ? (
+          <h1 className="admin-page-title admin-page-title--compact">
+            {title} <InfoTip text={info} label={`Explication — ${title}`} />
+          </h1>
+        ) : (
+          <h1 className="admin-page-title">{title}</h1>
+        )}
         {description && <p className="admin-page-description">{description}</p>}
       </div>
       {action ? <div className="admin-page-action">{action}</div> : null}

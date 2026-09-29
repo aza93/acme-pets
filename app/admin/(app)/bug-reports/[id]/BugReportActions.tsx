@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock3, Loader2, Save, type LucideIcon } from 'lucide-react';
+import { InfoTip } from '@/app/admin/_components/InfoTip';
 import type { BugReportStatus, BugReportSeverity } from '@/lib/generated/prisma/client';
 
 const STATUS_OPTIONS: Array<{ value: BugReportStatus; label: string; description: string }> = [
@@ -171,10 +172,8 @@ export function BugReportActions({
       <div>
         <label htmlFor="bug-admin-note" className="mb-1.5 block text-[10px] uppercase tracking-wider text-zinc-500">
           Note interne
+          <InfoTip label="Explication — note interne" text="Note de triage, hypothèse, lien de ticket ou décision produit. Cette note reste visible uniquement en admin." />
         </label>
-        <p className="mb-2 text-xs leading-5 text-zinc-500">
-          Note de triage, hypothèse, lien de ticket ou décision produit. Cette note reste visible uniquement en admin.
-        </p>
         <textarea
           id="bug-admin-note"
           value={adminNote}
