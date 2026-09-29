@@ -1,6 +1,5 @@
 'use client';
 
-import { useSpaceView } from '@/components/SpaceViewProvider';
 import type { ComponentProps } from 'react';
 
 import { FormEvent, useState } from 'react';
@@ -71,7 +70,6 @@ function BugReportDialogContent({
   open: boolean;
   onClose: () => void;
 }) {
-  const readOnly = useSpaceView();
   const locale = useLocale();
   const t = useTranslations('bugReport');
   const { status } = useSession();
@@ -91,7 +89,6 @@ function BugReportDialogContent({
   const isFormValid = Object.keys(errors).length === 0;
 
   function updateField<Key extends keyof FormState>(key: Key, value: FormState[Key]) {
-    if (readOnly) return;
     setForm((current) => ({ ...current, [key]: value }));
     if (key === 'reporterEmail' || key === 'title' || key === 'description') {
       setTouched((current) => ({ ...current, [key]: true }));
@@ -127,7 +124,6 @@ function BugReportDialogContent({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (readOnly) return;
     setSubmitAttempted(true);
     const nextErrors = validateForm(form);
     if (Object.keys(nextErrors).length > 0) {
@@ -179,7 +175,6 @@ function BugReportDialogContent({
 
   return (
     <AppModal
-      panelClassName={readOnly ? 'space-view-readonly' : undefined}
       titleId="bug-report-dialog-title"
       title={t('title')}
       description={t('description')}
@@ -214,7 +209,7 @@ function BugReportDialogContent({
             <button
               type="submit"
               form="bug-report-form"
-              disabled={readOnly || loading || !isFormValid} data-space-view-disabled={(readOnly && !(loading || !isFormValid)) || undefined}
+              disabled={loading || !isFormValid}
               className="inline-flex items-center justify-center gap-2 rounded-[16px] bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_18px_34px_-24px_rgba(234, 88, 12,0.9)] transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
@@ -249,7 +244,7 @@ function BugReportDialogContent({
               <label htmlFor="bug-report-reporter-name" className="app-form-label">
                 {t('fields.reporterName.label')}
               </label>
-              <input disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+              <input
                 id="bug-report-reporter-name"
                 value={form.reporterName}
                 onChange={(event) => updateField('reporterName', event.target.value)}
@@ -264,12 +259,12 @@ function BugReportDialogContent({
               <label htmlFor="bug-report-reporter-email" className="app-form-label">
                 {t('fields.reporterEmail.label')}
               </label>
-              <input disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+              <input
                 id="bug-report-reporter-email"
                 type="email"
                 value={form.reporterEmail}
                 onChange={(event) => updateField('reporterEmail', event.target.value)}
-                onBlur={() => { if (readOnly) return; setTouched((current) => ({ ...current, reporterEmail: true })); }}
+                onBlur={() => { setTouched((current) => ({ ...current, reporterEmail: true })); }}
                 maxLength={BUG_REPORT_LIMITS.reporterEmailMax}
                 autoComplete="email"
                 required
@@ -292,11 +287,11 @@ function BugReportDialogContent({
             <label htmlFor="bug-report-title" className="app-form-label">
               {t('fields.title.label')}
             </label>
-            <input disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+            <input
               id="bug-report-title"
               value={form.title}
               onChange={(event) => updateField('title', event.target.value)}
-              onBlur={() => { if (readOnly) return; setTouched((current) => ({ ...current, title: true })); }}
+              onBlur={() => { setTouched((current) => ({ ...current, title: true })); }}
               minLength={BUG_REPORT_LIMITS.titleMin}
               maxLength={BUG_REPORT_LIMITS.titleMax}
               required
@@ -317,7 +312,7 @@ function BugReportDialogContent({
             <label htmlFor="bug-report-severity" className="app-form-label">
               {t('fields.severity.label')}
             </label>
-            <select disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+            <select
               id="bug-report-severity"
               value={form.severity}
               onChange={(event) => updateField('severity', event.target.value as Severity)}
@@ -336,11 +331,11 @@ function BugReportDialogContent({
           <label htmlFor="bug-report-description" className="app-form-label">
             {t('fields.description.label')}
           </label>
-          <textarea disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+          <textarea
             id="bug-report-description"
             value={form.description}
             onChange={(event) => updateField('description', event.target.value)}
-            onBlur={() => { if (readOnly) return; setTouched((current) => ({ ...current, description: true })); }}
+            onBlur={() => { setTouched((current) => ({ ...current, description: true })); }}
             minLength={BUG_REPORT_LIMITS.descriptionMin}
             maxLength={BUG_REPORT_LIMITS.descriptionMax}
             rows={5}
@@ -370,7 +365,7 @@ function BugReportDialogContent({
               <label htmlFor="bug-report-expected" className="app-form-label">
                 {t('fields.expected.label')}
               </label>
-              <textarea disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+              <textarea
                 id="bug-report-expected"
                 value={form.expectedBehavior}
                 onChange={(event) => updateField('expectedBehavior', event.target.value)}
@@ -385,7 +380,7 @@ function BugReportDialogContent({
               <label htmlFor="bug-report-actual" className="app-form-label">
                 {t('fields.actual.label')}
               </label>
-              <textarea disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+              <textarea
                 id="bug-report-actual"
                 value={form.actualBehavior}
                 onChange={(event) => updateField('actualBehavior', event.target.value)}
@@ -401,7 +396,7 @@ function BugReportDialogContent({
             <label htmlFor="bug-report-steps" className="app-form-label">
               {t('fields.steps.label')}
             </label>
-            <textarea disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+            <textarea
               id="bug-report-steps"
               value={form.stepsToReproduce}
               onChange={(event) => updateField('stepsToReproduce', event.target.value)}
@@ -427,7 +422,7 @@ function BugReportDialogContent({
                 {t('context.description', { locale: locale.toUpperCase() })}
               </p>
             </div>
-            <button disabled={readOnly} data-space-view-disabled={readOnly || undefined}
+            <button
               type="button"
               role="switch"
               aria-checked={form.contextIncluded}
