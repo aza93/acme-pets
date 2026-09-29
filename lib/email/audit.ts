@@ -29,6 +29,16 @@ export async function resolveAuditUserId(
   }
 }
 
+// Bounce classes that are NOT a proof the address is dead (see the filter
+// below): the suppression list ignores them, and so does the pending signup's
+// « adresse introuvable » (app/api/resend-webhook).
+const NON_BLOCKING_BOUNCE_REASONS = ['Transient', 'Undetermined'] as const;
+
+/** True when a suppression journal reason stops future sends for good. */
+export function isBlockingSuppressionReason(reason: string): boolean {
+  return !(NON_BLOCKING_BOUNCE_REASONS as readonly string[]).includes(reason);
+}
+
 export async function getSuppressionState(
   to: string,
 ): Promise<{ suppressed: boolean; userId: string | null }> {
@@ -46,10 +56,7 @@ export async function getSuppressionState(
       // 'Undetermined' too: Resend could not classify the bounce, so it is
       // not a proof the address is dead — treating it as permanent cut a
       // customer off every e-mail with no way back (review 28/08).
-      NOT: [
-        { metadata: { path: ['reason'], equals: 'Transient' } },
-        { metadata: { path: ['reason'], equals: 'Undetermined' } },
-      ],
+      NOT: NON_BLOCKING_BOUNCE_REASONS.map((reason) => ({ metadata: { path: ['reason'], equals: reason } })),
       OR: [
         ...(userId ? [{ userId }] : []),
         // The ADDRESS that bounced, not the whole account: after an e-mail

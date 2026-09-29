@@ -50,6 +50,11 @@ export type AuditAction =
   // decided server-side, so it is recorded server-side, here — the audit is
   // already the identity-carrying table, the funnel stays anonymous.
   | 'signup.rejected'
+  // A pending signup moved to another address after the mail provider refused
+  // the first one (lib/pending-email-correction): `from`, `to` and the visit.
+  // Same reason as above — the funnel line cannot name an address, and the
+  // account sheet must still say which address was typed and refused.
+  | 'signup.email_corrected'
   | 'checkout.started'
   // `email.sending` is the mark-before-send sentinel written by lifecycle
   // crons (e.g. beta-ending-warning) BEFORE the SMTP call so a retry skips a
