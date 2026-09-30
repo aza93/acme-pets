@@ -86,6 +86,8 @@
 .admin-stat-hint { margin-top: var(--admin-space-3); font-size: var(--admin-text-small); line-height: var(--admin-leading-body); color: var(--admin-muted); }
 .admin-stat-footer { margin-top: auto; padding-top: var(--admin-space-3); font-size: var(--admin-text-small); }
 .admin-badge { display: inline-flex; align-items: center; gap: var(--admin-space-1); padding: .25rem .5rem; border-width: 1px; border-style: solid; border-radius: var(--admin-radius-sm); font-size: var(--admin-text-caption); line-height: var(--admin-leading-label); font-weight: 500; white-space: nowrap; }
+/* A long model name wraps inside a campaign row instead of pushing past the panel at 320 px. */
+.admin-campaign-history .admin-badge { max-width: 100%; white-space: normal; }
 .admin-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--admin-space-2); min-height: 44px; padding: .625rem .875rem; border-radius: var(--admin-radius-sm); font-size: var(--admin-text-body); line-height: var(--admin-leading-label); font-weight: 600; }
 .admin-button:disabled { opacity: .55; cursor: not-allowed; }
 .admin-button:active:not(:disabled) { transform: translateY(1px); }
@@ -197,6 +199,17 @@
 @media (max-width: 639px) {
   .admin-phone-hidden { display: none !important; }
   .admin-tiles-odd-last-wide > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* Engagement headline tiles on a computer: label + figure + one sub-line +
+   link in ~120 px (founder 30/09: seven tall tiles pushed the page down).
+   Same content at every width, only the spacing tightens. */
+@media (min-width: 1024px) {
+  .admin-tiles-compact > .admin-stat { padding: .75rem 1rem; }
+  .admin-tiles-compact .admin-stat-label { min-height: 24px; }
+  .admin-tiles-compact .admin-stat-reading { margin-top: .25rem; }
+  .admin-tiles-compact .admin-stat-value { font-size: 1.75rem; }
+  .admin-tiles-compact .admin-stat-hint { margin-top: .25rem; line-height: 1.35; }
+  .admin-tiles-compact .admin-stat-footer { padding-top: .25rem; line-height: 1.35; }
 }
 @media (min-width: 640px) {
   .admin-phone-only, .admin-period-help { display: none !important; }
