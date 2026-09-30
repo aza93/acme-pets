@@ -75,6 +75,9 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   // Hourly on purpose: both of its e-mails are gated on the household's own
   // evening, so a daily run would serve one timezone and silence the others.
   { slug: 'first-batch-reminder', label: 'Fait maison — rappels', schedule: '45 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
+  // Hourly for the same reason: « dernier jour demain » of the gift week
+  // leaves in the reader's own daytime (lib/gift-week-reminder).
+  { slug: 'gift-week-reminder', label: 'Semaine offerte — dernier jour', schedule: '50 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
