@@ -99,6 +99,10 @@ export type EmailTrackingContext = {
   savingsCents?: number | null;
   savingsKind?: 'actual' | 'upTo' | 'advised' | 'saved' | null;
   savingsBasis?: 'net';
+  /** « L'album des ingrédients »: the rendered template printed « Ce soir,
+   *  une nouvelle carte peut rejoindre l'album de … » (the daily reminders,
+   *  the day-2 nudge, the first-batch day-1 mail). Journaled only when true. */
+  albumTonight?: boolean;
   contentMode?: 'exact' | 'redacted' | 'hidden';
   /** Store a MASKED recipient in the audit row: for mail sent after an
    *  erasure, where the address must not come back into the database. */
