@@ -101,7 +101,7 @@ export type EmailTrackingContext = {
   warningDay?: number;
   /** Only the figure actually included by the rendered template. */
   savingsCents?: number | null;
-  savingsKind?: 'actual' | 'upTo' | 'advised' | 'saved' | null;
+  savingsKind?: 'actual' | 'cheapest' | 'advised' | 'saved' | null;
   savingsBasis?: 'net';
   /** « L'album des ingrédients »: the rendered template printed « Ce soir,
    *  une nouvelle carte peut rejoindre l'album de … » (the daily reminders,
