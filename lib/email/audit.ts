@@ -108,6 +108,11 @@ const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
   'pricing_nudge',
   'activation_reminder',
   'trial_start_reminder',
+  // « Semaine offerte automatique »: paused like the announcements that carry
+  // the manual week. Nothing is lost — the week is only granted when its mail
+  // can leave (lib/gift-week-service giftWeekDeliverable), and the hourly cron
+  // tries again once the pause is over.
+  'gift_week_started',
 ]);
 
 export function isTransientPausableEmailType(emailType: string | null | undefined): boolean {

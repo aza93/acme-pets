@@ -78,6 +78,9 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   // Hourly for the same reason: « dernier jour demain » of the gift week
   // leaves in the reader's own daytime (lib/gift-week-reminder).
   { slug: 'gift-week-reminder', label: 'Semaine offerte — dernier jour', schedule: '50 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
+  // Hourly too: the automatic week leaves at the first hour of the reader's
+  // own daytime, 24 h after the address was verified (lib/gift-week-auto).
+  { slug: 'gift-week-auto', label: 'Semaine offerte automatique', schedule: '20 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
