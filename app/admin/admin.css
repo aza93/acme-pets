@@ -142,6 +142,9 @@
   .admin-sidebar[data-open=true] { visibility: visible; }
   .admin-page-header { flex-direction: column; align-items: stretch; position: sticky; top: var(--admin-toolbar-height); z-index: 20; margin-inline: -1rem; padding-inline: var(--admin-space-4); border-bottom: 1px solid var(--admin-border); backdrop-filter: blur(16px); }
   .admin-tabs, .admin-anchor-tabs { position: sticky; top: calc(var(--admin-toolbar-height) + var(--admin-page-header-height)); z-index: 19; width: 100%; box-shadow: 0 8px 16px -14px black; }
+  /* The anchor bar bleeds to both screen edges (-mx-4): auto width keeps
+     its band as wide as the screen instead of stopping 2rem short. */
+  .admin-anchor-tabs { width: auto; }
   .admin-stat { padding: var(--admin-space-4); }
 }
 @media (min-width: 1024px) {
@@ -233,6 +236,13 @@
   .admin-period-tabs { isolation: isolate; }
   .admin-period-tabs::before { content: ''; position: absolute; z-index: -1; inset: -1px -1rem calc(-1 * var(--admin-space-2) - 1px); background: var(--admin-bg); pointer-events: none; }
   .admin-period-tabs::after { content: ''; position: absolute; z-index: -1; inset: -1px; border: 1px solid var(--admin-border); border-radius: inherit; background: var(--admin-surface); pointer-events: none; }
+  /* Full page header (title over description and actions): it scrolls away
+     with the page, only the tabs under it stay pinned under the top bar
+     (founder 02/10: header + tabs took ~440 px of a 640 px screen). The
+     actions tighten so they share a row when they can. */
+  .admin-page-header:not(.admin-page-header--compact) { position: static; }
+  .admin-page-action > div { gap: .375rem; }
+  .admin-page-action :where(button, a) { gap: .375rem; padding-inline: .625rem; font-size: .75rem; }
   /* Compact page header (PageHeader `info`): tighter space above and below
      the title, the figures start higher. */
   .admin-page-header--compact { margin-top: calc(var(--admin-space-2) - var(--admin-space-6)); margin-bottom: var(--admin-space-2); padding-block: var(--admin-space-1); background: var(--admin-bg); }
