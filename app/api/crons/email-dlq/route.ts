@@ -1,4 +1,4 @@
-// Cron (vercel.json): "30 3 * * *" — daily on Vercel Hobby.
+// Cron (vercel.json): "30 7 * * *" — daily inside the Paris send window.
 // Retries queued failed emails. `nextRetryAt` keeps the fine-grained backoff
 // schedule so higher-frequency plans can pick it up sooner, but on Hobby the
 // actual polling cadence is once per day.
@@ -9,11 +9,13 @@ import { startCronRun } from '@/lib/cron-run';
 import { prisma } from '@/lib/prisma';
 import { logger, maskEmail } from '@/lib/logger';
 import { sendRawEmail } from '@/lib/email';
-import { trackEmailEvent } from '@/lib/email/audit';
+import { trackEmailEvent, isInTransientBounceBackoff, isTransientPausableEmailType } from '@/lib/email/audit';
 import { auditLog } from '@/lib/audit';
-import { CAMPAIGN_PAUSED_RETRY, campaignRetrySkipReason } from '@/lib/email-campaign-retry';
+import { CAMPAIGN_PAUSED_RETRY, CAMPAIGN_IN_PROGRESS_RETRY, campaignRetrySkipReason, confirmCampaignRetryDelivery } from '@/lib/email-campaign-retry';
 import { FIRST_BATCH_REMINDER_EMAIL_TYPES } from '@/lib/first-batch-reminder';
 import type { EmailTrackingContext } from '@/lib/email/types';
+import { EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS } from '@/lib/email/types';
+import { nextSendWindowOpening, withinSendWindow } from '@/lib/send-window';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +53,9 @@ export async function GET(request: NextRequest) {
     // answer {sent:false} WITHOUT throwing: nothing left, so it belongs here
     // and never in sent.
     let suppressed = 0;
+    let deferredWindow = 0;
+    let deferredBackoff = 0;
+    let confirmationFailures = 0;
 
     // A dated e-mail (this week's menus, a trial deadline, a code) is noise
     // or worse when it lands weeks later. 7 days is past every retry
@@ -191,6 +196,29 @@ export async function GET(request: NextRequest) {
           continue;
         }
 
+        // Both Product campaign kinds use productNews, including legacy
+        // rows without retryContext. Transactional messages remain immediate.
+        if ((entry.emailType === 'productNews' || entry.retryContext != null) && !withinSendWindow(now)) {
+          const deferred = await prisma.emailDeadLetter.updateMany({
+            where: { id: entry.id, attempts: entry.attempts, nextRetryAt: entry.nextRetryAt },
+            data: { nextRetryAt: nextSendWindowOpening(now) },
+          });
+          if (deferred.count === 1) deferredWindow++;
+          continue;
+        }
+
+        // Raw replay must honour the same temporary pause as the first send.
+        // A deferred message consumes no attempt and retains its retry owner.
+        if (isTransientPausableEmailType(entry.emailType)
+          && await isInTransientBounceBackoff(entry.to, entry.userId)) {
+          const deferred = await prisma.emailDeadLetter.updateMany({
+            where: { id: entry.id, attempts: entry.attempts, nextRetryAt: entry.nextRetryAt },
+            data: { nextRetryAt: new Date(now.getTime() + EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS) },
+          });
+          if (deferred.count === 1) deferredBackoff++;
+          continue;
+        }
+
         const processingLeaseUntil = new Date(now.getTime() + PROCESSING_LEASE_DAYS * 24 * 60 * 60 * 1000);
         // Increment attempts at lease time so a process death between this
         // update and sendRawEmail still consumes one retry slot — otherwise
@@ -206,14 +234,17 @@ export async function GET(request: NextRequest) {
         if (lease.count !== 1) continue;
 
         const skipReason = await campaignRetrySkipReason(entry);
-        if (skipReason === CAMPAIGN_PAUSED_RETRY) {
-          // Not this mail's failure: its campaign is paused. It waits a day with
-          // its retry slot handed back, and leaves once the admin resumes.
+        if (skipReason === CAMPAIGN_PAUSED_RETRY || skipReason === CAMPAIGN_IN_PROGRESS_RETRY) {
+          // Waiting for the original queue is not a failed send. Paused queues
+          // wait a day; an active queue is checked again in six hours.
+          const deferMs = skipReason === CAMPAIGN_PAUSED_RETRY
+            ? 24 * 60 * 60 * 1000
+            : EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS;
           await prisma.emailDeadLetter.update({
             where: { id: entry.id },
-            data: { attempts: { decrement: 1 }, nextRetryAt: new Date(now.getTime() + 24 * 60 * 60 * 1000) },
+            data: { attempts: { decrement: 1 }, nextRetryAt: new Date(now.getTime() + deferMs) },
           });
-          logger.info('CRON:email-dlq', `DLQ entry ${entry.id} postponed: its campaign is paused`);
+          logger.info('CRON:email-dlq', `DLQ entry ${entry.id} postponed: ${skipReason}`);
           continue;
         }
         if (skipReason) {
@@ -242,6 +273,20 @@ export async function GET(request: NextRequest) {
           replyTo: entry.replyTo,
           unsubscribeUrl: entry.unsubscribeUrl,
         });
+
+        // SMTP already accepted (or permanently suppressed) this message.
+        // A receipt write must never send an accepted message a second time.
+        try {
+          await confirmCampaignRetryDelivery(entry, outcome);
+        } catch (confirmationError) {
+          confirmationFailures++;
+          run.fail();
+          logger.error('CRON:email-dlq', `Failed to confirm campaign recipient for ${entry.id}`, confirmationError);
+          Sentry.captureException(confirmationError, {
+            tags: { component: 'cron', cron: 'email-dlq', phase: 'confirm-after-send' },
+            extra: { dlqId: entry.id },
+          });
+        }
 
         // Emit the delivery event so a DLQ-recovered send is visible in email
         // analytics (the in-process path tracks 'sent' too; sendRawEmail
@@ -345,12 +390,18 @@ export async function GET(request: NextRequest) {
       abandoned,
       suppressed,
       deleteFailures,
+      deferredWindow,
+      deferredBackoff,
+      confirmationFailures,
     });
 
     run.count('sent', sent);
     run.count('abandoned', abandoned);
     run.count('suppressed', suppressed);
     run.count('deleteFailures', deleteFailures);
+    run.count('deferredWindow', deferredWindow);
+    run.count('deferredBackoff', deferredBackoff);
+    run.count('confirmationFailures', confirmationFailures);
     return NextResponse.json({
       ok: true,
       candidates: candidates.length,
@@ -359,6 +410,9 @@ export async function GET(request: NextRequest) {
       abandoned,
       suppressed,
       deleteFailures,
+      deferredWindow,
+      deferredBackoff,
+      confirmationFailures,
       timestamp: now.toISOString(),
     });
   } catch (error) {

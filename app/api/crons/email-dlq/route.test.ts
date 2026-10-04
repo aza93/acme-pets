@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import type { Prisma } from '@/lib/generated/prisma/client';
 
 const mocks = vi.hoisted(() => ({
@@ -11,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   audit: vi.fn(),
   track: vi.fn(),
+  backoff: vi.fn(),
+  confirm: vi.fn(),
 }));
 
 vi.mock('@/lib/prisma', () => ({
@@ -24,10 +27,14 @@ vi.mock('@/lib/prisma', () => ({
     userSettings: { findUnique: mocks.settings },
   },
 }));
-vi.mock('@/lib/email-campaign-retry', () => ({ CAMPAIGN_PAUSED_RETRY: 'campaign_paused', campaignRetrySkipReason: mocks.eligibility }));
+vi.mock('@/lib/email-campaign-retry', () => ({ CAMPAIGN_PAUSED_RETRY: 'campaign_paused', CAMPAIGN_IN_PROGRESS_RETRY: 'campaign_in_progress', campaignRetrySkipReason: mocks.eligibility, confirmCampaignRetryDelivery: mocks.confirm }));
 vi.mock('@/lib/email', () => ({ sendRawEmail: mocks.send }));
 vi.mock('@/lib/audit', () => ({ auditLog: mocks.audit }));
-vi.mock('@/lib/email/audit', () => ({ trackEmailEvent: mocks.track }));
+vi.mock('@/lib/email/audit', () => ({
+  trackEmailEvent: mocks.track,
+  isTransientPausableEmailType: (type: string) => type === 'productNews',
+  isInTransientBounceBackoff: mocks.backoff,
+}));
 vi.mock('@/lib/api/withCron', () => ({ verifyCronSecret: () => null }));
 vi.mock('@/lib/cron-run', () => ({
   startCronRun: () => ({ count: vi.fn(), fail: vi.fn(), markFailed: vi.fn(), finish: vi.fn() }),
@@ -74,6 +81,10 @@ async function runCron() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-10-04T10:00:00Z'));
+  mocks.backoff.mockResolvedValue(false);
+  mocks.confirm.mockResolvedValue(undefined);
   mocks.candidates.mockResolvedValue([entry()]);
   mocks.lease.mockResolvedValue({ count: 1 });
   mocks.update.mockResolvedValue({});
@@ -82,8 +93,96 @@ beforeEach(() => {
   mocks.eligibility.mockResolvedValue(null);
   mocks.send.mockResolvedValue({ sent: true });
 });
+afterEach(() => vi.useRealTimers());
+
+describe('campaign replay send window', () => {
+  it.each([
+    ['2026-10-04T03:30:00Z', '2026-10-04T06:00:00Z', false],
+    ['2026-12-04T21:30:00Z', '2026-12-05T07:00:00Z', true],
+  ])('defers %s to the next Paris opening without taking an attempt', async (now, opening, legacy) => {
+    vi.setSystemTime(new Date(now));
+    const queued = { ...entry(), ...(legacy ? { retryContext: null } : {}) };
+    mocks.candidates.mockResolvedValue([queued]);
+    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, deferredWindow: 1 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.lease).toHaveBeenCalledExactlyOnceWith({
+      where: { id: queued.id, attempts: queued.attempts, nextRetryAt: queued.nextRetryAt },
+      data: { nextRetryAt: new Date(opening) },
+    });
+  });
+
+  it('sends the campaign at the first daytime passage', async () => {
+    vi.setSystemTime(new Date('2026-10-04T07:30:00Z'));
+    mocks.candidates.mockResolvedValue([entry()]);
+    expect(await runCron()).toMatchObject({ sent: 1, deferredWindow: 0 });
+  });
+
+  it('never holds a transactional message at night', async () => {
+    vi.setSystemTime(new Date('2026-10-04T03:30:00Z'));
+    mocks.candidates.mockResolvedValue([{ ...entry(), emailType: 'payment_failed', retryContext: null }]);
+    expect(await runCron()).toMatchObject({ sent: 1 });
+  });
+
+  it.each(['2026-07-04', '2026-12-04'])('schedules the daily passage inside Paris daytime on %s', (day) => {
+    const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { crons: { path: string; schedule: string }[] };
+    const [minute, hour] = config.crons.find((cron) => cron.path === '/api/crons/email-dlq')!.schedule.split(' ');
+    const date = new Date(`${day}T${hour.padStart(2, '0')}:${minute.padStart(2, '0')}:00Z`);
+    const localHour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(date));
+    expect(localHour).toBeGreaterThanOrEqual(8);
+    expect(localHour).toBeLessThan(21);
+  });
+});
+
+describe('transient bounce retry', () => {
+  it('keeps the paused message for six hours without consuming an attempt', async () => {
+    mocks.backoff.mockResolvedValue(true);
+    const queued = entry();
+    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, suppressed: 0, deferredBackoff: 1 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.lease).toHaveBeenCalledExactlyOnceWith({
+      where: { id: queued.id, attempts: queued.attempts, nextRetryAt: queued.nextRetryAt },
+      data: { nextRetryAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
+    });
+  });
+
+  it('delivers once the pause has lifted', async () => {
+    expect(await runCron()).toMatchObject({ sent: 1, deferredBackoff: 0 });
+    expect(mocks.send).toHaveBeenCalledOnce();
+    expect(mocks.remove).toHaveBeenCalledOnce();
+    expect(mocks.confirm).toHaveBeenCalledWith(entry(), { sent: true });
+  });
+
+  it('does not retry an accepted message when campaign confirmation fails', async () => {
+    mocks.confirm.mockRejectedValue(new Error('database unavailable'));
+    expect(await runCron()).toMatchObject({ sent: 1, failed: 0, confirmationFailures: 1 });
+    expect(mocks.remove).toHaveBeenCalledOnce();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it('keeps a permanent suppression out of delivery counts', async () => {
+    mocks.send.mockResolvedValue({ sent: false });
+    expect(await runCron()).toMatchObject({ sent: 0, suppressed: 1 });
+    expect(mocks.remove).toHaveBeenCalledOnce();
+    expect(mocks.track).not.toHaveBeenCalled();
+    expect(mocks.confirm).toHaveBeenCalledWith(entry(), { sent: false });
+  });
+});
 
 describe('campaign dead-letter eligibility at retry time', () => {
+  it('waits six hours for a campaign still sending, without consuming a retry or changing its count', async () => {
+    mocks.eligibility.mockResolvedValue('campaign_in_progress');
+    expect(await runCron()).toMatchObject({ sent: 0, abandoned: 0, failed: 0 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.confirm).not.toHaveBeenCalled();
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({
+      where: { id: 'dlq-1' },
+      data: { attempts: { decrement: 1 }, nextRetryAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
+    });
+  });
+
   it.each(['free', 'news'] as const)('abandons a failed %s reminder if the source was clicked before retry', async (kind) => {
     const failed = entry(kind);
     mocks.candidates.mockResolvedValue([failed]);
@@ -117,7 +216,7 @@ describe('campaign dead-letter eligibility at retry time', () => {
     expect(mocks.track).toHaveBeenCalledWith(expect.objectContaining({ status: 'sent' }));
   });
 
-  it.each(['audience_no_longer_matches', 'unsubscribed', 'user_deleted'])('audits and abandons %s without replaying the payload', async (reason) => {
+  it.each(['audience_no_longer_matches', 'unsubscribed', 'user_deleted', 'campaign_stopped'])('audits and abandons %s without replaying the payload', async (reason) => {
     mocks.eligibility.mockResolvedValue(reason);
     if (reason === 'unsubscribed') mocks.settings.mockResolvedValue({ productNewsEnabled: false });
 

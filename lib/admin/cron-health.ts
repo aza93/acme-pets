@@ -53,7 +53,7 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   { slug: 'tiktok-events', label: 'Renvoi des conversions TikTok', schedule: '30 2 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'data-purge', label: 'Purge RGPD', schedule: '0 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'stripe-cancellation-dlq', label: 'Reprise des résiliations Stripe', schedule: '15 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'email-dlq', label: 'Reprise des e-mails en échec', schedule: '30 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'email-dlq', label: 'Reprise des e-mails en échec', schedule: '30 7 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   // This sub-hourly job recovers a recipe or a guest
   // dossier that was PAID FOR and never delivered, so the wait is a customer's
   // wait. It runs empty almost every time — a run with 0 candidate is the

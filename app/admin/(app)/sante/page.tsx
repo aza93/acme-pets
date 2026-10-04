@@ -125,6 +125,7 @@ export default async function AdminHealthPage() {
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
   const help = await getTranslations({ locale: 'fr', namespace: 'adminControlHelp' });
+  const operationsHelp = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
 
   const now = new Date();
   const since = new Date(now.getTime() - SEVEN_DAYS_MS);
@@ -207,7 +208,7 @@ export default async function AdminHealthPage() {
               ? `Le plus ancien attend depuis ${formatRelative(emailDlqOldest.createdAt)}`
               : 'Aucun e-mail en attente de reprise'
           }
-          info="Un e-mail qui a échoué 3 fois part dans cette file, que la tâche « Reprise des e-mails en échec » réessaie chaque nuit. Une file qui grossit sans se vider = le fournisseur d'envoi est en panne, ou la tâche de reprise elle-même ne tourne plus."
+          info={operationsHelp('emailDlqRetryHelp')}
         />
         <StatCard
           label="Résiliations Stripe en file"
