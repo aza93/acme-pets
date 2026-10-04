@@ -256,6 +256,7 @@ export async function trackEmailEvent(params: {
         savingsKind: params.tracking.savingsKind ?? null,
         savingsBasis: params.tracking.savingsBasis ?? null,
         ...(params.tracking.albumTonight ? { albumTonight: true } : {}),
+        ...(params.tracking.streakTrial ? { streakTrial: params.tracking.streakTrial } : {}),
         previewHtml: trackedContent.previewHtml,
         previewText: trackedContent.previewText,
         contentMode: trackedContent.contentMode,

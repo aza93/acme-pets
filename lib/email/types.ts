@@ -107,6 +107,12 @@ export type EmailTrackingContext = {
    *  une nouvelle carte peut rejoindre l'album de … » (the daily reminders,
    *  the day-2 nudge, the first-batch day-1 mail). Journaled only when true. */
   albumTonight?: boolean;
+  /** The welcome-offer line of a trial without a card that the rendered J-3 /
+   *  J-1 printed (« 4 jours cochés sur 7 : posez votre carte avant le … »),
+   *  in the closed vocabulary of the offer's own display receipt:
+   *  `d:<days ticked>,n:<days the series asks>` (never its kibble days).
+   *  Journaled only when printed. */
+  streakTrial?: string;
   contentMode?: 'exact' | 'redacted' | 'hidden';
   /** Store a MASKED recipient in the audit row: for mail sent after an
    *  erasure, where the address must not come back into the database. */
