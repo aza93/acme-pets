@@ -1,6 +1,7 @@
 import { logger, maskEmail } from '@/lib/logger';
 import { emailsSentToday, providerQuotaHitToday, rememberProviderQuotaHit } from '@/lib/email-daily-counter';
 import { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS } from '@/lib/email-queue-limits';
+import adminHelpFr from '@/messages/fr/adminOperationsHelp.json';
 
 // The batch runner behind every admin email campaign (« Email libre » and the
 // « Nouveautés » announcements). A campaign is a QUEUE of recipient rows; a
@@ -166,7 +167,7 @@ export interface CampaignQueue<R extends QueueRecipient> {
   prepare?: (row: R) => Promise<'send' | 'skipped'>;
   /** The one-shot ledger of a model: 'skipped' when this account was already served. */
   beforeSend?: (row: R) => Promise<'send' | 'skipped'>;
-  send: (row: R) => Promise<{ sent: boolean; providerMessageId?: string; subject?: string }>;
+  send: (row: R) => Promise<{ sent: boolean; providerMessageId?: string; subject?: string; notSentReason?: 'suppressed' | 'backoff' }>;
   /** Flip the campaign to done once nothing is pending; guarded server-side. */
   close: (progress: QueueProgress) => Promise<QueueProgress>;
 }
@@ -265,7 +266,7 @@ export async function runQueueBatch<R extends QueueRecipient>(
         continue;
       }
       inFlightId = row.id;
-      let outcome: { sent: boolean; providerMessageId?: string; subject?: string };
+      let outcome: Awaited<ReturnType<CampaignQueue<R>['send']>>;
       try {
         outcome = await queue.send(row);
       } catch (error) {
@@ -299,7 +300,9 @@ export async function runQueueBatch<R extends QueueRecipient>(
         row.id,
         outcome.sent
           ? { status: 'sent', sentAt: new Date(), ...(outcome.providerMessageId ? { providerMessageId: outcome.providerMessageId } : {}), ...(outcome.subject ? { subject: outcome.subject } : {}) }
-          : { status: 'suppressed' },
+          : outcome.notSentReason === 'backoff'
+            ? { status: 'failed', error: adminHelpFr.campaignBouncePauseError }
+            : { status: 'suppressed' },
       );
       inFlightId = null;
     }

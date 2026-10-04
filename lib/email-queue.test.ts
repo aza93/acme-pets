@@ -116,6 +116,19 @@ beforeEach(() => {
 });
 
 describe('a batch', () => {
+  it('closes a transient bounce pause as failed and leaves its retry to the dead-letter queue', async () => {
+    seed(1);
+    const send = vi.fn(async () => ({ sent: false, notSentReason: 'backoff' as const }));
+    const onSendFailure = vi.fn();
+    expect(await runQueueBatch(queue({ send }), { onSendFailure })).toMatchObject({
+      status: 'done', failedCount: 1, suppressedCount: 0, pendingCount: 0,
+    });
+    expect(rows[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('Pause de rebond temporaire') });
+    expect(onSendFailure).not.toHaveBeenCalled();
+    await runQueueBatch(queue({ send }));
+    expect(send).toHaveBeenCalledOnce();
+  });
+
   it('mails the batch, leaves the rest queued, and closes on the empty queue', async () => {
     seed(12);
     const first = await runQueueBatch(queue(), { size: 10 });

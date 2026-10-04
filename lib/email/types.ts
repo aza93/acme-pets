@@ -123,6 +123,8 @@ export type EmailTrackingContext = {
 };
 
 // Persisted with failed campaign sends so a replay can recheck its audience.
+export const EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS = 6 * 60 * 60 * 1000;
+
 export type EmailCampaignRetryContext = {
   campaignKind: 'free' | 'news';
   campaignRecipientId: string;
