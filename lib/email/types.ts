@@ -34,9 +34,15 @@ export type EmailTrackingContext = {
     | 'gift_week_last_day'
     // « Semaine offerte automatique »: the week just granted (lib/gift-week-auto).
     | 'gift_week_started'
+    // « Programme poids de forme »: the weekly weigh-in reminder and the one
+    // mail of the program's end (app/api/crons/weight-program).
+    | 'weight_program_weigh'
+    | 'weight_program_report'
     // « Premier calcul payant »: the paid result, PDF attached, with the
     // button that signs the buyer into the space born at settlement.
     | 'first_result_delivery'
+    // « Programme poids de forme »: its delivery mail (the program commences).
+    | 'weight_program_delivery'
     | 'cancellation_confirmed'
     | 'subscription_reactivated'
     | 'referral_credit'

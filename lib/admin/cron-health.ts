@@ -81,6 +81,9 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   // Hourly too: the automatic week leaves at the first hour of the reader's
   // own daytime, 24 h after the address was verified (lib/gift-week-auto).
   { slug: 'gift-week-auto', label: 'Semaine offerte automatique', schedule: '20 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
+  // Hourly too: the weekly weigh-in reminder and the report of the
+  // « Programme poids de forme » leave in the reader's own daytime.
+  { slug: 'weight-program', label: 'Programme poids de forme — pesée et bilan', schedule: '55 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },

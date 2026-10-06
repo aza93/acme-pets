@@ -113,6 +113,11 @@ const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
   // can leave (lib/gift-week-service giftWeekDeliverable), and the hourly cron
   // tries again once the pause is over.
   'gift_week_started',
+  // « Programme poids de forme »: paused like the 30-day weigh-in reminder.
+  // Nothing is lost — the cron gives the week (or the report) back when the
+  // mail did not leave, and tries again at its next run.
+  'weight_program_weigh',
+  'weight_program_report',
 ]);
 
 export function isTransientPausableEmailType(emailType: string | null | undefined): boolean {
