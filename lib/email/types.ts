@@ -34,6 +34,9 @@ export type EmailTrackingContext = {
     | 'gift_week_last_day'
     // « Semaine offerte automatique »: the week just granted (lib/gift-week-auto).
     | 'gift_week_started'
+    // « Premier calcul payant »: the paid result, PDF attached, with the
+    // button that signs the buyer into the space born at settlement.
+    | 'first_result_delivery'
     | 'cancellation_confirmed'
     | 'subscription_reactivated'
     | 'referral_credit'
