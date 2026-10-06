@@ -21,19 +21,9 @@ function isAdminByEnvFallback(email: string | null | undefined): boolean {
   return ADMIN_BREAK_GLASS_EMAILS.includes(email.toLowerCase());
 }
 
-/**
- * True when the incoming Host header maps to the admin subdomain
- * (`admin.example.com` in prod, `admin.localhost[:port]` in dev). Checking
- * the leading label keeps the helper environment-agnostic — no env var,
- * no hardcoded domain list. Shared by `proxy.ts` (subdomain routing /
- * rate-limit bucket) and `/api/auth/2fa/trust-device` (admin TTL
- * selection) so both stay aligned.
- */
-export function isAdminHost(host: string | null | undefined): boolean {
-  if (!host) return false;
-  const hostname = host.split(':')[0]?.toLowerCase() ?? '';
-  return hostname === 'admin' || hostname.startsWith('admin.');
-}
+// Pure host helper, kept in its own module so proxy.ts does not pull
+// lib/auth and Prisma into its bundle.
+export { isAdminHost } from '@/lib/admin-host';
 
 /**
  * Returns true when the given user is recognised as an admin.
