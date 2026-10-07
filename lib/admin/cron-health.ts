@@ -84,6 +84,9 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   // Hourly too: the weekly weigh-in reminder and the report of the
   // « Programme poids de forme » leave in the reader's own daytime.
   { slug: 'weight-program', label: 'Programme poids de forme — pesée et bilan', schedule: '55 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
+  // Hourly too: « Sa ration vous attend » leaves in the reader's own daytime,
+  // J+1 and J+3 after the address of a locked bowl was verified.
+  { slug: 'locked-bowl-reminder', label: 'Sa ration vous attend (gamelle verrouillée)', schedule: '35 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },

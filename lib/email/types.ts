@@ -38,6 +38,10 @@ export type EmailTrackingContext = {
     // mail of the program's end (app/api/crons/weight-program).
     | 'weight_program_weigh'
     | 'weight_program_report'
+    // « Sa ration vous attend »: J+1 and J+3 of a locked bowl
+    // (app/api/crons/locked-bowl-reminder).
+    | 'locked_bowl_reminder_j1'
+    | 'locked_bowl_reminder_j3'
     // « Premier calcul payant »: the paid result, PDF attached, with the
     // button that signs the buyer into the space born at settlement.
     | 'first_result_delivery'

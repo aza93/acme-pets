@@ -118,6 +118,10 @@ const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
   // mail did not leave, and tries again at its next run.
   'weight_program_weigh',
   'weight_program_report',
+  // « Sa ration vous attend »: same — the claim is given back when the mail
+  // did not leave, and the hourly cron tries again at its next run.
+  'locked_bowl_reminder_j1',
+  'locked_bowl_reminder_j3',
 ]);
 
 export function isTransientPausableEmailType(emailType: string | null | undefined): boolean {
