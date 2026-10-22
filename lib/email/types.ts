@@ -42,6 +42,12 @@ export type EmailTrackingContext = {
     // (app/api/crons/locked-bowl-reminder).
     | 'locked_bowl_reminder_j1'
     | 'locked_bowl_reminder_j3'
+    // The public photo test (/photo-test): the result asked on
+    // the verdict, then the J+1 and J+3 reminders of a verdict 6-7
+    // (app/api/crons/test-photo-reminder). An address without an account.
+    | 'test_photo_result'
+    | 'test_photo_reminder_j1'
+    | 'test_photo_reminder_j3'
     // « Premier calcul payant »: the paid result, PDF attached, with the
     // button that signs the buyer into the space born at settlement.
     | 'first_result_delivery'
