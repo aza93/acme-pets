@@ -88,8 +88,9 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   // J+1 and J+3 after the address of a locked bowl was verified.
   { slug: 'locked-bowl-reminder', label: 'Sa ration vous attend (gamelle verrouillée)', schedule: '35 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   // Hourly too: the test photo's J+1 and J+3 leave in the reader's own
-  // daytime, after an address was left on a verdict 6-7.
-  { slug: 'test-photo-reminder', label: 'Test photo — relances J+1 et J+3', schedule: '40 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
+  // daytime, after an address was left on a verdict 6-7 — and the next-day
+  // « pas de photo sous la main » reminder rides the same run.
+  { slug: 'test-photo-reminder', label: 'Test photo — relances J+1 et J+3, rappel photo', schedule: '40 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },

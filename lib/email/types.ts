@@ -48,6 +48,9 @@ export type EmailTrackingContext = {
     | 'test_photo_result'
     | 'test_photo_reminder_j1'
     | 'test_photo_reminder_j3'
+    // « Pas de photo sous la main ? » (23/10): the one reminder, the next day
+    // at 18 h, to take the photo (same cron). An address without an account.
+    | 'test_photo_photo_reminder'
     // « Premier calcul payant »: the paid result, PDF attached, with the
     // button that signs the buyer into the space born at settlement.
     | 'first_result_delivery'
