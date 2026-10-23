@@ -11,11 +11,15 @@ import { InfoTip } from './InfoTip';
 
 export function PageHeader({
   title,
+  titleContent,
   description,
   info,
   action,
 }: {
   title: string;
+  /** What the h1 shows instead of the bare `title` (e.g. BreakableEmail);
+   *  `title` still names the page for the InfoTip. */
+  titleContent?: ReactNode;
   /** ReactNode so a long description can fold its detail into an InfoTip
       (founder 17/08: long paragraphs weighed the admin down). */
   description?: ReactNode;
@@ -28,10 +32,10 @@ export function PageHeader({
       <div className="min-w-0">
         {info ? (
           <h1 className="admin-page-title admin-page-title--compact">
-            {title} <InfoTip text={info} label={`Explication — ${title}`} />
+            {titleContent ?? title} <InfoTip text={info} label={`Explication — ${title}`} />
           </h1>
         ) : (
-          <h1 className="admin-page-title">{title}</h1>
+          <h1 className="admin-page-title">{titleContent ?? title}</h1>
         )}
         {description && <p className="admin-page-description">{description}</p>}
       </div>
@@ -60,6 +64,7 @@ export function StatCard({
   label,
   value,
   hint,
+  hintClassName = '',
   info,
   trend,
   footer,
@@ -67,6 +72,7 @@ export function StatCard({
   label: string;
   value: string | number;
   hint?: string;
+  hintClassName?: string;
   /** Methodology explanation, folded behind a tap-to-open tooltip — data goes
    *  in `hint` (always visible), caveats go here (visible on demand). */
   info?: string;
@@ -93,7 +99,7 @@ export function StatCard({
           </span>
         )}
       </div>
-      {hint && <p className="admin-stat-hint">{hint}</p>}
+      {hint && <p className={`admin-stat-hint ${hintClassName}`}>{hint}</p>}
       {footer && <div className="admin-stat-footer">{footer}</div>}
     </Panel>
   );
