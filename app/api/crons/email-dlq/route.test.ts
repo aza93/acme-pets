@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Prisma } from '@/lib/generated/prisma/client';
 
 const mocks = vi.hoisted(() => ({
+  pets: vi.fn(),
   candidates: vi.fn(),
   lease: vi.fn(),
   update: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
+    pet: { findMany: mocks.pets },
     emailDeadLetter: {
       findMany: mocks.candidates,
       updateMany: mocks.lease,
@@ -81,6 +83,7 @@ async function runCron() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.pets.mockResolvedValue([{ id: 'home', name: 'Home', homemadeSharePct: 100 }]);
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-10-04T10:00:00Z'));
   mocks.backoff.mockResolvedValue(false);
@@ -321,5 +324,17 @@ describe('first-batch service reminders in the dead-letter queue', () => {
     expect(await runCron()).toMatchObject({ sent: 1, abandoned: 1 });
     expect(mocks.send).toHaveBeenCalledOnce();
     expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ subject: other.subject }));
+  });
+});
+
+
+describe('DLQ mode revalidation', () => {
+  it.each(['weekly_menus', 'mealReminder', 'meal_reminder_evening', 'day_two_nudge', 'reminders'])('drops stale %s after a switch without sending', async (emailType) => {
+    mocks.candidates.mockResolvedValue([{ ...entry(), emailType, retryContext: null }]);
+    mocks.pets.mockResolvedValue([{ id: 'pet', name: 'Pet', homemadeSharePct: 0 }]);
+    const result = await runCron();
+    expect(result).toMatchObject({ sent: 0, abandoned: 1 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: 'dlq-1' } });
   });
 });

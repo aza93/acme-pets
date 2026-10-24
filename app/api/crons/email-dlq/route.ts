@@ -1,3 +1,6 @@
+import { neutralizeFeedingReplay } from '@/lib/email-templates/feeding-replay';
+import { communicationPets } from '@/lib/email-feeding-policy';
+import { feedingReplayAllowed } from '@/lib/email-feeding-policy';
 // Cron (vercel.json): "30 7 * * *" — daily inside the Paris send window.
 // Retries queued failed emails. `nextRetryAt` keeps the fine-grained backoff
 // schedule so higher-frequency plans can pick it up sooner, but on Hobby the
@@ -141,7 +144,9 @@ export async function GET(request: NextRequest) {
             where: { email: entry.to },
             select: { status: true },
           });
-          if (lead === null || lead.status !== 'active') {
+          if (lead === null || lead.status !== 'active'
+            || await prisma.user.findUnique({ where: { email: entry.to }, select: { id: true } })
+            || await prisma.firstResultPurchase.findFirst({ where: { buyerEmail: entry.to, product: 'weight_program', status: { in: ['paid', 'refunded'] } }, select: { id: true } })) {
             await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
             continue;
           }
@@ -265,11 +270,21 @@ export async function GET(request: NextRequest) {
           continue;
         }
 
+        if (!await feedingReplayAllowed(entry.userId, entry.emailType)) {
+          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          abandoned++;
+          continue;
+        }
+        const transactionalFeeding = ['subscription_activated', 'trial_started', 'beta_ending_warning', 'beta_ended'].includes(entry.emailType ?? '');
+        const replay = transactionalFeeding && entry.userId
+          && (await communicationPets(entry.userId)).some((pet) => pet.homemadeSharePct === 0)
+          ? neutralizeFeedingReplay(entry.emailType!, entry.html)
+          : { html: entry.html, text: entry.text };
         const outcome = await sendRawEmail({
           to: entry.to,
           subject: entry.subject,
-          html: entry.html,
-          text: entry.text,
+          html: replay.html,
+          text: replay.text,
           replyTo: entry.replyTo,
           unsubscribeUrl: entry.unsubscribeUrl,
         });
@@ -313,8 +328,8 @@ export async function GET(request: NextRequest) {
             },
             to: entry.to,
             subject: entry.subject,
-            html: entry.html,
-            text: entry.text ?? '',
+            html: replay.html,
+            text: replay.text ?? '',
             status: 'sent',
           });
         }

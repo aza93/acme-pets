@@ -148,6 +148,8 @@ export type EmailTrackingContext = {
 export const EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS = 6 * 60 * 60 * 1000;
 
 export type EmailCampaignRetryContext = {
+  /** Identifies the animal named by a culinary campaign; no derived values. */
+  kitchenPetId?: string;
   campaignKind: 'free' | 'news';
   campaignRecipientId: string;
   sourceCampaignRef: string | null;
