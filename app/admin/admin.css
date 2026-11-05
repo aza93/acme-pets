@@ -198,6 +198,10 @@
 .admin-tabs > a { flex-shrink: 0; white-space: nowrap; }
 .admin-filter-layout { display: contents; }
 .admin-filter-options { display: flex; min-width: 0; max-width: 100%; flex-wrap: wrap; align-items: center; gap: var(--admin-space-2); margin-block: var(--admin-space-2) var(--admin-space-6); }
+.admin-theme .admin-facet-reset { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; min-height: 54px; padding: 0; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); background: rgb(255 255 255 / .04); color: #fdba74; }
+.admin-facet-reset:hover:not(:disabled) { background: rgb(255 255 255 / .08); color: #fff7ed; }
+.admin-facet-reset:focus-visible { outline: 2px solid #fb923c; outline-offset: 1px; }
+.admin-facet-reset:disabled { cursor: wait; }
 .admin-period-tabs { width: 100%; margin-bottom: var(--admin-space-2); padding: var(--admin-space-1); border: 1px solid var(--admin-border); border-radius: var(--admin-radius); background: var(--admin-surface); }
 /* Engagement period box. The box keeps its own padding, so the row inside
    carries none (same geometry as when the row was the box). */
@@ -262,8 +266,13 @@
   .admin-facet-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; width: 100%; }
   /* Four facets (Provenance, Groupe, Niveau, Pays): two rows of two, never a
      lone cell under three squeezed ones. */
-  .admin-facet-row:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin-facet { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .125rem; container-type: inline-size; min-width: 0; min-height: 52px; padding: .375rem .25rem .4375rem .375rem; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); background: rgb(255 255 255 / .04); font-size: .75rem; line-height: 1.3; }
+  .admin-facet-row:has(> :where(.admin-facet:nth-of-type(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Reset owns a narrow first column; the facets keep two readable columns. */
+  .admin-facet-row:has(> .admin-facet-reset) { grid-template-columns: 44px repeat(2, minmax(0, 1fr)); }
+  .admin-facet-row:has(> .admin-facet-reset) > .admin-facet:nth-of-type(odd) { grid-column: 2; }
+  .admin-facet-row:has(> .admin-facet-reset) > .admin-facet:nth-of-type(even) { grid-column: 3; }
+  .admin-theme .admin-facet-reset { grid-column: 1; grid-row: 1; min-height: 64px; }
+  .admin-facet { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: .125rem; min-width: 0; min-height: 64px; padding: .75rem .75rem .75rem .375rem; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); background: rgb(255 255 255 / .04); font-size: .75rem; line-height: 1.3; }
   .admin-facet[data-active] { border-color: rgb(249 115 22 / .45); background: rgb(249 115 22 / .12); }
   .admin-facet-head, .admin-facet-body { display: flex; align-items: center; gap: .1875rem; min-width: 0; min-height: 18px; }
   .admin-facet-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .6875rem; line-height: 1.2; color: #a1a1aa; }
@@ -279,21 +288,13 @@
   .admin-facet-value { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: 0 1 auto; min-width: 0; overflow: hidden; overflow-wrap: break-word; }
   .admin-facet[data-clearable] .admin-facet-chevron { display: none; }
   .admin-facet-head > :not(.admin-facet-label), .admin-facet-body > :not(.admin-facet-trigger) { position: relative; z-index: 1; flex-shrink: 0; }
-  /* Where the ✕ zone meets the « ? » zone, the « ? » (above it) wins. */
-  .admin-facet-head > :not(.admin-facet-label) { z-index: 2; }
   /* The Groupe gear sits apart from the « ? », at the right end of the row. */
-  .admin-facet-trailing { display: inline-flex; margin-left: auto; }
-  /* Small icons inside the cell, each with an invisible 44 × 44 tap zone
-     that stays inside the cell and never overlaps its neighbour. */
+  .admin-facet-trailing { display: inline-flex; margin-left: auto; padding-left: 12px; }
+  /* Each 28 × 28 zone expands away from the label and value. Cell padding
+     contains its outer edge; the gear keeps room for the help zone beside it. */
   .admin-theme .admin-facet :is(.admin-info-trigger, .admin-facet-clear, .admin-facet-trailing > button) { position: relative; width: 16px; height: 16px; min-width: 16px; min-height: 16px; padding: 0; border: 0; background: transparent; }
-  .admin-facet :is(.admin-info-trigger, .admin-facet-clear, .admin-facet-trailing > button)::after { content: ''; position: absolute; inset: -14px -8px -14px -20px; }
-  .admin-facet :is(.admin-facet-clear, .admin-facet-trailing > button)::after { inset: -14px -5px -14px -23px; }
-  /* Narrowest phones: not enough room for two 44 px zones side by side; the
-     zones shrink toward each other's gap instead of overlapping. */
-  @container (max-width: 95px) {
-    .admin-facet-head[data-trailing] .admin-info-trigger::after { inset: -14px -3px -14px -20px; }
-    .admin-facet .admin-facet-trailing > button::after { inset: -14px -5px -14px -3px; }
-  }
+  .admin-facet :is(.admin-info-trigger, .admin-facet-trailing > button)::after { content: ''; position: absolute; inset: -12px -12px 0 0; }
+  .admin-facet .admin-facet-clear::after { content: ''; position: absolute; inset: 0 -12px -12px 0; }
   .admin-facet-clear { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; border-radius: 9999px; color: #fdba74; }
   .admin-facet-clear:hover { color: #fff7ed; }
 }
