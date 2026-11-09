@@ -102,6 +102,11 @@ export type AuditAction =
   | 'pet.preferences.updated'
   // Backoffice actions (subject = target user, actor = admin via metadata.adminUserId)
   | 'admin.bug_report.updated'
+  | 'admin.contact.forwarded'
+  | 'admin.contact.domain_blocked'
+  | 'admin.contact.domain_unblocked'
+  | 'admin.contact.rejected'
+  | 'admin.contact.marked_delivered'
   | 'admin.note.added'
   | 'admin.locale.changed'
   | 'admin.welcome.resent'
