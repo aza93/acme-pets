@@ -9,6 +9,7 @@ export type AuditAction =
   | 'account.activated'
   | 'account.logged_in'
   | 'account.login_failed'
+  | 'account.google_linked'
   // Verify-before-switch email change: requested = token sent to the new
   // address, changed = the new inbox confirmed and the switch was applied.
   | 'account.email_change_requested'

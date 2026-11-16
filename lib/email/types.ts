@@ -70,6 +70,7 @@ export type EmailTrackingContext = {
     | 'subscription_resumed'
     | 'two_factor_enabled'
     | 'two_factor_disabled'
+    | 'google_linked'
     | 'admin_invitation'
     // Veterinary pro space (lib/clinic-auth.ts): the first invitation, and
     // the login link a clinic asks for itself. Both carry a magic link, so
