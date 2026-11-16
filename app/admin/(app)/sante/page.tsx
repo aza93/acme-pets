@@ -9,6 +9,8 @@ import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
 import { COUNTED_USER } from '@/lib/admin/stats-scope';
+import { logger } from '@/lib/logger';
+import { HOME_ICON_HEALTH_WINDOW_DAYS, homeIconHealth } from './home-icon-health';
 
 // "Un canal mort se voit en un coup d'œil, sans lire un log."
 //
@@ -174,6 +176,20 @@ export default async function AdminHealthPage() {
     prisma.calculationEvent.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.calculationEvent.count({ where: { createdAt: { gte: since } } }),
   ]);
+
+  // « Product sur l'écran d'accueil »: does an icon still open the space,
+  // on each phone? Read after the block above, its reads one after the other.
+  // A failed read is logged and shows dashes: the tile never takes the page
+  // that watches every other channel down with it.
+  const homeIcon = await homeIconHealth(now).catch((error: unknown) => {
+    logger.error('HOME_ICON:health', 'Could not read the home-screen icon health', error instanceof Error ? error : new Error(String(error)));
+    return null;
+  });
+  const homeIconText = await getTranslations({ locale: 'fr', namespace: 'homeIcon.admin' });
+  const homeIconDate = (value: Date | null | undefined) => value
+    ? <span title={frDateTimeFull(value)}>{formatRelative(value)}</span>
+    : <span className="text-zinc-500">{homeIcon ? homeIconText('never') : '—'}</span>;
+  const homeIconCount = (value: number | undefined) => value ?? '—';
 
   const brokenCrons = crons.filter((c) => c.status === 'late' || c.status === 'never');
   const failingCrons = crons.filter((c) => c.status === 'failing');
@@ -378,6 +394,29 @@ export default async function AdminHealthPage() {
             </tbody>
           </table>
         </TableScroll>
+      </Panel>
+
+      {/* « Product sur l'écran d'accueil »: two dates (the last opening
+          that worked, per phone) and three counts over the window. One
+          column on a phone, never a row to swipe. */}
+      <Panel className="mt-6">
+        <div className="border-b border-white/5 px-4 py-3">
+          <h2 className="text-sm font-semibold text-zinc-100">{homeIconText('healthTitle')}</h2>
+        </div>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            { key: 'healthLastIos', value: homeIconDate(homeIcon?.lastIosAt) },
+            { key: 'healthLastAndroid', value: homeIconDate(homeIcon?.lastAndroidAt) },
+            { key: 'healthFirst7d', value: homeIconCount(homeIcon?.firstOpened) },
+            { key: 'healthFirstFailed7d', value: homeIconCount(homeIcon?.firstFailed) },
+            { key: 'healthExpired7d', value: homeIconCount(homeIcon?.expired) },
+          ].map((item) => (
+            <div key={item.key} className="min-w-0">
+              <dt className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{homeIconText(item.key, { days: HOME_ICON_HEALTH_WINDOW_DAYS })}</dt>
+              <dd className="mt-1 text-sm font-semibold tabular-nums text-zinc-100">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
       </Panel>
     </>
   );
