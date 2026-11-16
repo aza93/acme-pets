@@ -67,6 +67,7 @@ export type AuditAction =
   | 'email.provider_event'
   | 'email.suppressed'
   | 'email.skipped_suppressed'
+  | 'email.skipped_paced'
   // Pausable email skipped during a repeated-transient-bounce backoff window.
   | 'email.skipped_backoff'
   // One row per scheduled-job execution (lib/cron-run.ts). Carries only the
@@ -255,6 +256,17 @@ export async function auditLog(params: {
   action: AuditAction;
   metadata?: Record<string, unknown>;
 }): Promise<void> {
+  await auditLogConfirmed(params);
+}
+
+// Same best-effort write, for the rare caller whose own counter or dedup must
+// know whether the row exists: true once persisted, false when it failed (the
+// failure is already logged here).
+export async function auditLogConfirmed(params: {
+  userId: string | null;
+  action: AuditAction;
+  metadata?: Record<string, unknown>;
+}): Promise<boolean> {
   try {
     const metadata = params.metadata ? { ...params.metadata } : undefined;
     if (metadata && typeof metadata.ip === 'string') {
@@ -272,11 +284,13 @@ export async function auditLog(params: {
     if (params.userId && params.action === 'account.logged_in') {
       await refreshConversionScore(params.userId);
     }
+    return true;
   } catch (err) {
     logger.error(
       'AUDIT',
       `Failed to persist audit log (${params.action})`,
       err instanceof Error ? err : new Error(String(err)),
     );
+    return false;
   }
 }
