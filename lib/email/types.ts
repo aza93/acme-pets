@@ -30,6 +30,7 @@ export type EmailTrackingContext = {
     | 'win_back_paid'
     | 'activation_reminder'
     | 'trial_start_reminder'
+    | 'pet_follow_up'
     // « Semaine offerte »: « dernier jour demain » (lib/gift-week-reminder).
     | 'gift_week_last_day'
     // « Semaine offerte automatique »: the week just granted (lib/gift-week-auto).

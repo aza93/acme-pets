@@ -29,7 +29,11 @@ vi.mock('@/lib/prisma', () => ({
     userSettings: { findUnique: mocks.settings },
   },
 }));
-vi.mock('@/lib/email-campaign-retry', () => ({ CAMPAIGN_PAUSED_RETRY: 'campaign_paused', CAMPAIGN_IN_PROGRESS_RETRY: 'campaign_in_progress', campaignRetrySkipReason: mocks.eligibility, confirmCampaignRetryDelivery: mocks.confirm }));
+vi.mock('@/lib/email-campaign-retry', () => ({
+  CAMPAIGN_PAUSED_RETRY: 'campaign_paused', CAMPAIGN_IN_PROGRESS_RETRY: 'campaign_in_progress',
+  campaignRetrySkipReason: mocks.eligibility, confirmCampaignRetryDelivery: mocks.confirm,
+  prepareVetValidatedRetry: async (entry: { html: string; text: string | null }) => ({ html: entry.html, text: entry.text }),
+}));
 vi.mock('@/lib/email', () => ({ sendRawEmail: mocks.send }));
 vi.mock('@/lib/audit', () => ({ auditLog: mocks.audit }));
 vi.mock('@/lib/email/audit', () => ({

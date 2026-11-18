@@ -101,3 +101,50 @@ describe('getCronHealth verdicts', () => {
     expect(byslug.get('keepalive')?.status).toBe('never');
   });
 });
+
+describe('hourly jobs: one missed run is enough', () => {
+  beforeEach(() => {
+    findMany.mockReset();
+    findFirst.mockReset();
+  });
+
+  // meal-reminder runs at minute 0 and writes its trace when it finishes.
+  // Rows newest first, like the query.
+  const traceAt = (h: number) => new Date(hoursAgo(h).getTime() + 4 * 60 * 1000);
+  const fullDay = () => Array.from({ length: 30 }, (_, i) => row('meal-reminder', traceAt(i + 1)));
+
+  it('stays ok when every expected run of the last 24 h left a trace', async () => {
+    const meal = (await health(fullDay())).get('meal-reminder');
+    expect(meal?.status).toBe('ok');
+    expect(meal?.expectedRuns24h).toBe(24);
+    expect(meal?.missedRuns24h).toBe(0);
+  });
+
+  it('turns red on a single run cut by the platform, even when the next runs wrote theirs', async () => {
+    // The 08:00 run of 20/10 shape: killed at 300 s, no trace, the 09:00 run fine.
+    const rows = fullDay().filter((r) => r.createdAt.getTime() !== traceAt(4).getTime());
+    const meal = (await health(rows)).get('meal-reminder');
+    expect(meal?.missedRuns24h).toBe(1);
+    expect(meal?.status).toBe('late');
+  });
+
+  it('calls an hourly job late after two hours of silence (one interval and a margin)', async () => {
+    expect((await health([row('meal-reminder', hoursAgo(2))])).get('meal-reminder')?.status).toBe('late');
+  });
+
+  it('does not expect the run still in progress, nor runs before the job first ran', async () => {
+    // gift-week-reminder runs at minute 50. First run at 09:50 (trace 09:52),
+    // then 10:50; at 12:00 the 11:50 run may still be running.
+    const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60 * 1000);
+    const reminder = (await health([row('gift-week-reminder', minutesAgo(68)), row('gift-week-reminder', minutesAgo(128))])).get('gift-week-reminder');
+    expect(reminder?.expectedRuns24h).toBe(2);
+    expect(reminder?.missedRuns24h).toBe(0);
+    expect(reminder?.status).toBe('ok');
+  });
+
+  it('counts nothing for jobs that are not hourly', async () => {
+    const byslug = await health([row('data-purge', hoursAgo(5)), row('reminders', hoursAgo(30))]);
+    expect(byslug.get('data-purge')?.missedRuns24h).toBeNull();
+    expect(byslug.get('reminders')?.expectedRuns24h).toBeNull();
+  });
+});

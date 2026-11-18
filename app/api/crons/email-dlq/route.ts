@@ -14,7 +14,7 @@ import { logger, maskEmail } from '@/lib/logger';
 import { sendRawEmail } from '@/lib/email';
 import { trackEmailEvent, isInTransientBounceBackoff, isTransientPausableEmailType } from '@/lib/email/audit';
 import { auditLog } from '@/lib/audit';
-import { CAMPAIGN_PAUSED_RETRY, CAMPAIGN_IN_PROGRESS_RETRY, campaignRetrySkipReason, confirmCampaignRetryDelivery } from '@/lib/email-campaign-retry';
+import { CAMPAIGN_PAUSED_RETRY, CAMPAIGN_IN_PROGRESS_RETRY, campaignRetrySkipReason, confirmCampaignRetryDelivery, prepareVetValidatedRetry } from '@/lib/email-campaign-retry';
 import { FIRST_BATCH_REMINDER_EMAIL_TYPES } from '@/lib/first-batch-reminder';
 import type { EmailTrackingContext } from '@/lib/email/types';
 import { EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS } from '@/lib/email/types';
@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
     const REPLAY_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
     for (const entry of candidates) {
+      let retryRedactValues: string[] = [];
       try {
         if (now.getTime() - entry.createdAt.getTime() > REPLAY_MAX_AGE_MS) {
           await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
@@ -238,7 +239,14 @@ export async function GET(request: NextRequest) {
         });
         if (lease.count !== 1) continue;
 
-        const skipReason = await campaignRetrySkipReason(entry);
+        let skipReason = await campaignRetrySkipReason(entry);
+        let campaignReplay = { subject: entry.subject, html: entry.html, text: entry.text };
+        if (!skipReason) {
+          const prepared = await prepareVetValidatedRetry(entry);
+          skipReason = prepared.skipReason ?? null;
+          campaignReplay = { subject: prepared.subject ?? entry.subject, html: prepared.html, text: prepared.text };
+          retryRedactValues = prepared.redactValues ?? [];
+        }
         if (skipReason === CAMPAIGN_PAUSED_RETRY || skipReason === CAMPAIGN_IN_PROGRESS_RETRY) {
           // Waiting for the original queue is not a failed send. Paused queues
           // wait a day; an active queue is checked again in six hours.
@@ -279,10 +287,10 @@ export async function GET(request: NextRequest) {
         const replay = transactionalFeeding && entry.userId
           && (await communicationPets(entry.userId)).some((pet) => pet.homemadeSharePct === 0)
           ? neutralizeFeedingReplay(entry.emailType!, entry.html)
-          : { html: entry.html, text: entry.text };
+          : campaignReplay;
         const outcome = await sendRawEmail({
           to: entry.to,
-          subject: entry.subject,
+          subject: campaignReplay.subject,
           html: replay.html,
           text: replay.text,
           replyTo: entry.replyTo,
@@ -292,7 +300,7 @@ export async function GET(request: NextRequest) {
         // SMTP already accepted (or permanently suppressed) this message.
         // A receipt write must never send an accepted message a second time.
         try {
-          await confirmCampaignRetryDelivery(entry, outcome);
+          await confirmCampaignRetryDelivery({ ...entry, subject: campaignReplay.subject }, outcome);
         } catch (confirmationError) {
           confirmationFailures++;
           run.fail();
@@ -325,9 +333,10 @@ export async function GET(request: NextRequest) {
               // sensitive payload in plaintext on recovery (defense in depth;
               // sensitive types also set skipDlq and never reach the DLQ).
               contentMode: 'hidden',
+              ...(retryRedactValues.length > 0 ? { redactValues: retryRedactValues } : {}),
             },
             to: entry.to,
-            subject: entry.subject,
+            subject: campaignReplay.subject,
             html: replay.html,
             text: replay.text ?? '',
             status: 'sent',
@@ -363,7 +372,9 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         run.fail();
         const nextAttempts = entry.attempts + 1;
-        const errMessage = error instanceof Error ? error.message : String(error);
+        const errMessage = retryRedactValues.reduce((message, token) => message.replaceAll(token, '[REDACTED]'),
+          error instanceof Error ? error.message : String(error));
+        const safeError = retryRedactValues.length > 0 ? new Error(errMessage) : error;
 
         if (nextAttempts >= entry.maxAttempts) {
           await prisma.emailDeadLetter.update({
@@ -376,8 +387,8 @@ export async function GET(request: NextRequest) {
             },
           });
           abandoned++;
-          logger.error('CRON:email-dlq', `Abandoned DLQ entry ${entry.id} after ${nextAttempts} attempts`, error);
-          Sentry.captureException(error instanceof Error ? error : new Error(errMessage), {
+          logger.error('CRON:email-dlq', `Abandoned DLQ entry ${entry.id} after ${nextAttempts} attempts`, safeError);
+          Sentry.captureException(safeError instanceof Error ? safeError : new Error(errMessage), {
             tags: { component: 'cron', cron: 'email-dlq', phase: 'abandoned' },
             extra: { dlqId: entry.id, to: maskEmail(entry.to), attempts: nextAttempts },
           });
