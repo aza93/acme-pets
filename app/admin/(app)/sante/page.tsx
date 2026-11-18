@@ -10,7 +10,12 @@ import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
 import { COUNTED_USER } from '@/lib/admin/stats-scope';
 import { logger } from '@/lib/logger';
-import { HOME_ICON_HEALTH_WINDOW_DAYS, homeIconHealth } from './home-icon-health';
+import {
+  HOME_ICON_ADOPTION_WINDOW_DAYS,
+  HOME_ICON_HEALTH_WINDOW_DAYS,
+  homeIconAdoption,
+  homeIconHealth,
+} from './home-icon-health';
 
 // "Un canal mort se voit en un coup d'œil, sans lire un log."
 //
@@ -185,7 +190,15 @@ export default async function AdminHealthPage() {
     logger.error('HOME_ICON:health', 'Could not read the home-screen icon health', error instanceof Error ? error : new Error(String(error)));
     return null;
   });
+  // The adoption on the accounts created lately (17/11), read after the
+  // tile, same rule on failure.
+  const adoption = await homeIconAdoption(now).catch((error: unknown) => {
+    logger.error('HOME_ICON:adoption', 'Could not read the home-screen icon adoption', error instanceof Error ? error : new Error(String(error)));
+    return null;
+  });
   const homeIconText = await getTranslations({ locale: 'fr', namespace: 'homeIcon.admin' });
+  // The guide's own button words, never typed twice.
+  const homeIconGuideText = await getTranslations({ locale: 'fr', namespace: 'homeIcon.guide' });
   const homeIconDate = (value: Date | null | undefined) => value
     ? <span title={frDateTimeFull(value)}>{formatRelative(value)}</span>
     : <span className="text-zinc-500">{homeIcon ? homeIconText('never') : '—'}</span>;
@@ -413,6 +426,34 @@ export default async function AdminHealthPage() {
           ].map((item) => (
             <div key={item.key} className="min-w-0">
               <dt className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{homeIconText(item.key, { days: HOME_ICON_HEALTH_WINDOW_DAYS })}</dt>
+              <dd className="mt-1 text-sm font-semibold tabular-nums text-zinc-100">{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {/* Adoption on the accounts created over 30 days: same grid, one
+            column on a phone. */}
+        <div className="border-t border-white/5 px-4 pt-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+            {homeIconText('adoptionTitle', { days: HOME_ICON_ADOPTION_WINDOW_DAYS })}
+          </h3>
+        </div>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3" data-home-icon-adoption="">
+          {[
+            { label: homeIconText('adoptionCreated'), value: homeIconCount(adoption?.created) },
+            { label: homeIconText('adoptionSawScreen'), value: homeIconCount(adoption?.sawScreen) },
+            { label: homeIconText('adoptionLater', { later: homeIconGuideText('later') }), value: homeIconCount(adoption?.later) },
+            { label: homeIconText('adoptionDone', { done: homeIconGuideText('done') }), value: homeIconCount(adoption?.done) },
+            { label: homeIconText('adoptionInstalled'), value: homeIconCount(adoption?.installed) },
+            {
+              label: homeIconText('adoptionOpened'),
+              value: adoption
+                ? `${adoption.opened}${adoption.openedPercent === null ? '' : ` (${adoption.openedPercent} %)`}`
+                : '—',
+            },
+            { label: homeIconText('adoptionPush'), value: homeIconCount(adoption?.iconPush) },
+          ].map((item) => (
+            <div key={item.label} className="min-w-0">
+              <dt className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{item.label}</dt>
               <dd className="mt-1 text-sm font-semibold tabular-nums text-zinc-100">{item.value}</dd>
             </div>
           ))}
