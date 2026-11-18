@@ -94,6 +94,7 @@ const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
   'mealReminder',
   'meal_reminder_evening',
   'day_two_nudge',
+  'pet_follow_up',
   'first_batch_cook_reminder',
   'first_batch_first_day_reminder',
   'first_batch_thaw_reminder',

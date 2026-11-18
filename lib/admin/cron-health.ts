@@ -12,14 +12,26 @@ import { Prisma } from '@/lib/generated/prisma/client';
 // and forgotten in the other fails the test suite instead of quietly never
 // appearing on the health page.
 
-// Tolerance before a silent job is called late. Deliberately generous — this
-// screen answers "has it stopped?", not "was it punctual". Vercel schedules
-// drift by minutes on the Hobby plan, and a single missed daily run is not
-// worth a false alarm; two consecutive ones are.
-const HOURLY_TOLERANCE_H = 3;
+// Tolerance before a silent job is called late. Daily and slower jobs are
+// judged generously — Vercel schedules drift by minutes, and a single missed
+// daily run is not worth a false alarm; two consecutive ones are. An hourly
+// job gets one interval plus a margin: a run killed by the platform at 300 s
+// leaves no trace, and three hours of tolerance hid 14 such runs in six days
+// (20-25/10) because the next run always wrote one. Its missed runs are also
+// counted one by one below (missedRuns24h).
+const HOURLY_TOLERANCE_H = 1.5;
 const DAILY_TOLERANCE_H = 26;
 const WEEKLY_TOLERANCE_H = 24 * 8;
 const MONTHLY_TOLERANCE_H = 24 * 33;
+
+const HOUR_MS = 60 * 60 * 1000;
+/** Hours an hourly job's expected runs are counted over. */
+const MISSED_RUN_WINDOW_H = 24;
+/** A run is only expected once it had time to finish and write its trace
+ *  (maxDuration 300 s plus the platform's start drift). */
+const RUN_TRACE_GRACE_MS = 15 * 60 * 1000;
+/** `M * * * *`: once an hour at a fixed minute. */
+const HOURLY_SCHEDULE = /^(\d{1,2}) \* \* \* \*$/;
 
 export interface CronDefinition {
   /** Folder name under app/api/crons — the slug written into the audit trace. */
@@ -42,6 +54,7 @@ export interface CronDefinition {
 }
 
 export const CRON_REGISTRY: readonly CronDefinition[] = [
+  { slug: 'pet-follow-up', label: 'pet-follow-up', translationKey: 'petFollowUp', cadenceTranslationKey: 'hourly', schedule: '45 * * * *', cadence: 'hourly', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'streak-offer', label: 'streak-offer', translationKey: 'streakOffer', cadenceTranslationKey: 'hourly', schedule: '0 * * * *', cadence: 'hourly', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'referral-credits', label: 'referral-credits', translationKey: 'referralCredits', schedule: '30 3 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'conversion-scores', label: 'conversion-scores', translationKey: 'conversionScores', schedule: '15 4 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
@@ -92,7 +105,8 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   // « pas de photo sous la main » reminder rides the same run.
   { slug: 'test-photo-reminder', label: 'Test photo — relances J+1 et J+3, rappel photo', schedule: '40 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
-  { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
+  // Two passes: the second serves the households the first left to its time budget.
+  { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7,9 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
   { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
   { slug: 'inactivity-purge', label: 'Compte dormant — suppression', schedule: '0 4 2 * *', cadence: 'Le 2 du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
   // Built, tested, and deliberately not scheduled (see the header of its
@@ -118,6 +132,10 @@ export interface CronHealthRow extends CronDefinition {
   lastRunFailed: number;
   runs7d: number;
   failedRuns7d: number;
+  /** Hourly jobs: runs the schedule expected over the last 24 h, and how many
+   *  of them left no trace. Null for every other cadence. */
+  expectedRuns24h: number | null;
+  missedRuns24h: number | null;
   status: CronHealthStatus;
   hoursSinceLastRun: number | null;
 }
@@ -127,11 +145,47 @@ function statusFor(
   lastRunAt: Date | null,
   lastRunOk: boolean | null,
   hoursSince: number | null,
+  missedRuns: number | null,
 ): CronHealthStatus {
   if (definition.unscheduled) return 'off';
   if (!lastRunAt || hoursSince === null) return 'never';
   if (hoursSince > definition.maxSilenceHours) return 'late';
+  // One expected run without a trace is a run that did not finish: the same
+  // red line as a stopped job, until it leaves the 24 h window.
+  if (missedRuns !== null && missedRuns > 0) return 'late';
   return lastRunOk === false ? 'failing' : 'ok';
+}
+
+/**
+ * Expected against traced runs of an hourly job over the last 24 hours.
+ * Each scheduled start owns the hour that follows it: a trace written in that
+ * hour (the trace is written when the run finishes) proves the run. Starts
+ * before the job's first trace in the 7-day window are not expected, so a job
+ * deployed today is not called broken for the hours before it existed.
+ */
+export function hourlyRunCount(
+  schedule: string,
+  traces: readonly Date[],
+  now: Date,
+): { expected: number; missed: number } | null {
+  const match = HOURLY_SCHEDULE.exec(schedule);
+  if (!match) return null;
+  const minute = Number(match[1]);
+  if (traces.length === 0) return { expected: 0, missed: 0 };
+  const firstTrace = Math.min(...traces.map((trace) => trace.getTime()));
+  const from = Math.max(now.getTime() - MISSED_RUN_WINDOW_H * HOUR_MS, firstTrace - HOUR_MS);
+  let start = new Date(now.getTime());
+  start.setUTCMinutes(minute, 0, 0);
+  if (start.getTime() > now.getTime()) start = new Date(start.getTime() - HOUR_MS);
+  let expected = 0;
+  let missed = 0;
+  for (let at = start.getTime(); at >= from; at -= HOUR_MS) {
+    if (at + RUN_TRACE_GRACE_MS > now.getTime()) continue;
+    if (at + HOUR_MS <= firstTrace) continue;
+    expected += 1;
+    if (!traces.some((trace) => trace.getTime() >= at && trace.getTime() < at + HOUR_MS)) missed += 1;
+  }
+  return { expected, missed };
 }
 
 function readNumber(metadata: Prisma.JsonValue | null, key: string): number {
@@ -174,9 +228,13 @@ export async function getCronHealth(now: Date = new Date()): Promise<CronHealthR
   // monthly job is never reported as "never ran" just because the window is
   // shorter than its period.
   const grouped = new Map<string, { latest: Date; latestOk: boolean | null; latestFailed: number; runs: number; failedRuns: number }>();
+  const tracesBySlug = new Map<string, Date[]>();
   for (const row of rows) {
     const slug = readSlug(row.metadata);
     if (!slug) continue;
+    const traces = tracesBySlug.get(slug);
+    if (traces) traces.push(row.createdAt);
+    else tracesBySlug.set(slug, [row.createdAt]);
     const ok = readBoolean(row.metadata, 'ok');
     const failed = readNumber(row.metadata, 'failed');
     const existing = grouped.get(slug);
@@ -217,6 +275,7 @@ export async function getCronHealth(now: Date = new Date()): Promise<CronHealthR
       const hoursSinceLastRun = lastRunAt
         ? (now.getTime() - lastRunAt.getTime()) / (60 * 60 * 1000)
         : null;
+      const hourly = definition.unscheduled ? null : hourlyRunCount(definition.schedule, tracesBySlug.get(definition.slug) ?? [], now);
 
       return {
         ...definition,
@@ -225,8 +284,10 @@ export async function getCronHealth(now: Date = new Date()): Promise<CronHealthR
         lastRunFailed: entry?.latestFailed ?? 0,
         runs7d: entry?.runs ?? 0,
         failedRuns7d: entry?.failedRuns ?? 0,
+        expectedRuns24h: hourly?.expected ?? null,
+        missedRuns24h: hourly?.missed ?? null,
         hoursSinceLastRun,
-        status: statusFor(definition, lastRunAt, entry?.latestOk ?? null, hoursSinceLastRun),
+        status: statusFor(definition, lastRunAt, entry?.latestOk ?? null, hoursSinceLastRun, hourly?.missed ?? null),
       };
     }),
   );
