@@ -159,6 +159,11 @@ export type AuditAction =
   | 'admin.announcement_deactivated'
   | 'admin.discount.removed'
   | 'admin.settings.updated'
+  // The reviewer's mention (/admin/relecture-veterinaire, lib/vet-seal):
+  // agreements and switches saved (metadata.changes: before and after), the
+  // master switch withdrawn with its reason. Keyed on the admin actor.
+  | 'admin.vet_seal.updated'
+  | 'admin.vet_seal.withdrawn'
   | 'admin.promo.created'
   | 'admin.promo.updated'
   // Ad spend typed by hand in /admin/rentabilite (TikTok, or an invoice that
