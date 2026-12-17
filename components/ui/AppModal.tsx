@@ -130,7 +130,7 @@ export function AppModal({
               type="button"
               onClick={onClose}
               aria-label={closeLabel}
-              className="app-icon-button flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px]"
+              className="app-icon-button relative flex h-10 w-10 before:absolute before:-inset-[3px] shrink-0 items-center justify-center rounded-[16px]"
             >
               <X aria-hidden="true" className="h-5 w-5" />
             </button>

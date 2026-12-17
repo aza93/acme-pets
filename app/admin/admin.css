@@ -188,7 +188,8 @@
 .admin-period-strip .admin-chip { flex-shrink: 0; white-space: nowrap; }
 .admin-tabs .admin-chip { border-radius: var(--admin-radius-pill); }
 
-.admin-button[data-variant=primary] { background: #c2410c; color: #fff; box-shadow: 0 4px 16px -8px rgb(249 115 22 / .45); }
+.admin-button[data-variant=primary]:disabled { background: #c2410c; }
+.admin-button[data-variant=primary] { background: var(--button-orange); color: #fff; box-shadow: 0 4px 16px -8px rgb(249 115 22 / .45); }
 .admin-button[data-variant=primary]:hover:not(:disabled) { background: #9a3412; }
 
 .dark body.admin-theme { background: var(--admin-bg); }
