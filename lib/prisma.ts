@@ -1,6 +1,5 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@/lib/generated/prisma/client';
-import { logger } from '@/lib/logger';
 
 type DecimalToNumber<T> =
   T extends Prisma.Decimal ? number :
@@ -84,11 +83,8 @@ const canReuseClient = globalForPrisma.prismaClientClass === PrismaClient;
 export const prisma = canReuseClient && previousPrisma ? previousPrisma : createPrismaClient();
 
 if (process.env.NODE_ENV !== 'production') {
+  // Modules retained across hot reloads may still query the previous client.
+  // Replace the cached reference without closing their pool.
   globalForPrisma.prisma = prisma;
   globalForPrisma.prismaClientClass = PrismaClient;
-  if (previousPrisma && previousPrisma !== prisma) {
-    void previousPrisma.$disconnect().catch((error: unknown) => {
-      logger.warn('PRISMA', 'Failed to disconnect the previous development client', error instanceof Error ? error : new Error(String(error)));
-    });
-  }
 }
