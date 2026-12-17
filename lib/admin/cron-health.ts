@@ -65,7 +65,7 @@ export const CRON_REGISTRY: readonly CronDefinition[] = [
   { slug: 'google-ads-events', label: 'Renvoi des conversions Google Ads', schedule: '15 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'tiktok-events', label: 'Renvoi des conversions TikTok', schedule: '30 2 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'data-purge', label: 'Purge RGPD', schedule: '0 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'stripe-cancellation-dlq', label: 'Reprise des résiliations Stripe', schedule: '15 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'stripe-cancellation-dlq', label: 'stripe-cancellation-dlq', translationKey: 'stripeCancellationDlq', cadenceTranslationKey: 'quarterHourly', schedule: '*/15 * * * *', cadence: 'quarterHourly', maxSilenceHours: HOURLY_TOLERANCE_H },
   { slug: 'email-dlq', label: 'Reprise des e-mails en échec', schedule: '30 7 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
   // This sub-hourly job recovers a recipe or a guest
   // dossier that was PAID FOR and never delivered, so the wait is a customer's
