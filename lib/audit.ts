@@ -151,6 +151,12 @@ export type AuditAction =
   | 'admin.survey_followup_scheduled'
   | 'admin.survey_followup_rescheduled'
   | 'admin.survey_followup_schedule_cancelled'
+  // An « Email libre » programmed, cancelled, started at its hour or refused
+  // at its hour (lib/scheduled-admin-email).
+  | 'admin.free_email_scheduled'
+  | 'admin.free_email_schedule_cancelled'
+  | 'admin.free_email_schedule_started'
+  | 'admin.free_email_schedule_refused'
   | 'trial.survey_submitted'
   | 'subscriber.survey_submitted'
   | 'trial.extended'
