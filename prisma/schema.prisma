@@ -28,7 +28,6 @@ model User {
   subscription           Subscription?
   settings               UserSettings?
   adminMembership        AdminMembership?
-  invitedAdmins          AdminMembership[] @relation("AdminInviter")
   twoFactorSecret        TwoFactorSecret?
   statsExclusion         StatsExclusion?
   authoredStatExclusions StatsExclusion[]  @relation("StatsExclusionAuthor")
@@ -98,20 +97,11 @@ model UserSettings {
 // admin. Deletion = revocation. The userId unique constraint enforces at most
 // one membership per user.
 model AdminMembership {
-  id         String   @id @default(uuid())
-  userId     String   @unique
-  // userId of the admin who issued the invitation. Null for the bootstrap
-  // memberships (no inviter to attribute). SetNull on delete so we keep the
-  // membership row when the inviter erases their account.
-  invitedBy  String?
-  invitedAt  DateTime @default(now())
-  acceptedAt DateTime @default(now())
-  createdAt  DateTime @default(now())
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
 
-  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  inviter User? @relation("AdminInviter", fields: [invitedBy], references: [id], onDelete: SetNull)
-
-  @@index([userId])
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // TOTP secret per user, encrypted at rest (AES-256-GCM in the product).
@@ -148,8 +138,6 @@ model StatsExclusion {
 
   user      User? @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdBy User? @relation("StatsExclusionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
-
-  @@index([userId])
 }
 
 enum BugReportStatus {
@@ -195,8 +183,6 @@ model BugReport {
   planSnapshot               String?
   subscriptionStatusSnapshot String?
   appVersion                 String?
-  sentryEventId              String?
-  metadata                   Json?
 
   adminNote   String?
   adminSeenAt DateTime?
@@ -211,19 +197,17 @@ model BugReport {
   @@index([status, createdAt])
   @@index([severity, createdAt])
   @@index([adminSeenAt, createdAt])
-  @@index([pathname])
 }
 
 model AuditLog {
   id        String   @id @default(uuid())
   userId    String? // null if the user account has since been erased
   action    String // e.g. "bug_report.created", "email.sent", "cron.run"
-  metadata  Json? // optional context (ip, formerUserId, email preview, etc.)
+  metadata  Json? // optional context (ip, email preview, etc.)
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([action, createdAt])
-  @@index([metadata(ops: JsonbPathOps)], type: Gin)
 }
 
 // Dead-letter queue for emails that failed the 3-attempt in-process retry.
@@ -239,7 +223,6 @@ model EmailDeadLetter {
   unsubscribeUrl String?
   replyTo        String?
   attempts       Int      @default(0)
-  maxAttempts    Int      @default(5)
   lastError      String?
   nextRetryAt    DateTime
   // Attribution so a recovered send can emit analytics (trackEmailEvent) and
