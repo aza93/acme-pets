@@ -43,7 +43,7 @@ function safeCounts(counts: Record<string, number>): Record<string, number> {
 }
 
 export interface CronRun {
-  /** Increment a named counter (e.g. `sent`, `purged`, `skipped`). */
+  /** Increment a named counter (e.g. `sent`, `purged`). */
   count(key: string, delta?: number): void;
   /** Record one item-level failure. Drives the aggregated alert. */
   fail(delta?: number): void;

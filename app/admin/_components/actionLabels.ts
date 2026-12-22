@@ -27,7 +27,7 @@ export const ACTION_LABELS: Record<AuditAction, { label: string; hint: string }>
   'email.queued_dlq': { label: 'E-mail queued for retry', hint: 'The e-mail failed and was put in the retry queue.' },
   'email.retry_skipped': {
     label: 'Retry dropped',
-    hint: 'A failed e-mail was not sent again. The reason is in the details (opted out meanwhile, account deleted).',
+    hint: 'A failed e-mail was not sent again. The reason is in the details: opted out meanwhile, account deleted, or more than 7 days old.',
   },
   'email.suppressed': {
     label: 'Bounce reported',

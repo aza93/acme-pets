@@ -5,25 +5,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { verifyCronSecret } from '@/lib/api/withCron';
+import { auditLog } from '@/lib/audit';
 import { startCronRun } from '@/lib/cron-run';
 import { prisma } from '@/lib/prisma';
 import { logger, maskEmail } from '@/lib/logger';
 import { sendRawEmail } from '@/lib/email';
 import { trackEmailEvent, isInTransientBounceBackoff, isTransientPausableEmailType } from '@/lib/email/audit';
 import type { EmailTrackingContext } from '@/lib/email/types';
-import { EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS } from '@/lib/email/types';
+import { EMAIL_DLQ_MAX_ATTEMPTS, EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS } from '@/lib/email/types';
 
 export const dynamic = 'force-dynamic';
 
 // How many DLQ rows we try per run. The cron is daily on Hobby, so keep the
 // batch bounded while still draining a moderate backlog.
 const BATCH_SIZE = 50;
-const DLQ_MAX_ATTEMPTS = 5;
 
 // Exponential backoff schedule between retries (minutes): 15m, 1h, 4h, 12h, 24h.
 // The timestamps remain precise even if the Hobby cron only polls daily.
 const BACKOFF_MINUTES = [15, 60, 240, 720, 1440];
-const PROCESSING_LEASE_DAYS = 60;
+// Longer than a run can last (300 s), so no other run takes a row while it is
+// being sent. Short enough that a run killed before the send only delays the
+// mail to the next one: at 60 days, that mail was lost and nothing said so.
+const PROCESSING_LEASE_MS = 60 * 60 * 1000;
+// Where a mail goes when it left but could not be removed from the queue: out
+// of reach of the next runs, until the purge deletes it.
+const ALREADY_SENT_MS = 60 * 24 * 60 * 60 * 1000;
 
 // A dated e-mail (a trial deadline, a code, this week's reminders) is noise or
 // worse when it lands weeks later. 7 days is past every retry schedule; older
@@ -49,7 +55,7 @@ export async function GET(request: NextRequest) {
     const candidates = await prisma.emailDeadLetter.findMany({
       where: {
         nextRetryAt: { lte: now },
-        attempts: { lt: DLQ_MAX_ATTEMPTS },
+        attempts: { lt: EMAIL_DLQ_MAX_ATTEMPTS },
       },
       take: BATCH_SIZE,
       orderBy: { nextRetryAt: 'asc' },
@@ -64,24 +70,42 @@ export async function GET(request: NextRequest) {
     // and never in sent.
     let suppressed = 0;
     let deferredBackoff = 0;
+    let dropped = 0;
 
     for (const entry of candidates) {
+      // Every write below uses the `Many` form: when another run has already
+      // dealt with the row it matches nothing, instead of throwing and leaving
+      // the rest of the queue unsent.
+      const where = { id: entry.id };
+      const drop = async (reason: 'too_old' | 'account_deleted' | 'unsubscribed') => {
+        const { count } = await prisma.emailDeadLetter.deleteMany({ where });
+        if (count === 0) return;
+        dropped++;
+        await auditLog({
+          userId: reason === 'account_deleted' ? null : entry.userId,
+          action: 'email.retry_skipped',
+          metadata: { dlqId: entry.id, emailType: entry.emailType, reason },
+        });
+      };
+
       try {
         if (now.getTime() - entry.createdAt.getTime() > REPLAY_MAX_AGE_MS) {
-          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
-          abandoned++;
+          await drop('too_old');
           continue;
         }
-        // Unsubscribed AFTER the original send failed: honour it, drop the row
-        // instead of re-sending a now-unwanted email days later.
-        const optOutFlag = entry.userId && entry.emailType ? OPT_OUT_FLAG[entry.emailType] : undefined;
-        if (entry.userId && optOutFlag) {
-          const settings = await prisma.userSettings.findUnique({
-            where: { userId: entry.userId },
-            select: { remindersEnabled: true, productNewsEnabled: true },
+        // What was true when the mail was queued may not be any more.
+        if (entry.userId) {
+          const account = await prisma.user.findUnique({
+            where: { id: entry.userId },
+            select: { settings: { select: { remindersEnabled: true, productNewsEnabled: true } } },
           });
-          if (settings && settings[optOutFlag] === false) {
-            await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          if (!account) {
+            await drop('account_deleted');
+            continue;
+          }
+          const optOutFlag = entry.emailType ? OPT_OUT_FLAG[entry.emailType] : undefined;
+          if (optOutFlag && account.settings?.[optOutFlag] === false) {
+            await drop('unsubscribed');
             continue;
           }
         }
@@ -91,14 +115,13 @@ export async function GET(request: NextRequest) {
         if (isTransientPausableEmailType(entry.emailType)
           && await isInTransientBounceBackoff(entry.to)) {
           const deferred = await prisma.emailDeadLetter.updateMany({
-            where: { id: entry.id, attempts: entry.attempts, nextRetryAt: entry.nextRetryAt },
+            where: { ...where, attempts: entry.attempts, nextRetryAt: entry.nextRetryAt },
             data: { nextRetryAt: new Date(now.getTime() + EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS) },
           });
           if (deferred.count === 1) deferredBackoff++;
           continue;
         }
 
-        const processingLeaseUntil = new Date(now.getTime() + PROCESSING_LEASE_DAYS * 24 * 60 * 60 * 1000);
         // Increment attempts at lease time so a process death between this
         // update and sendRawEmail still consumes one retry slot — otherwise
         // a poisoned payload could loop forever.
@@ -107,8 +130,8 @@ export async function GET(request: NextRequest) {
         // takes the lease and only that one replays the payload. A blind update
         // let both proceed and the recipient received the queued email twice.
         const lease = await prisma.emailDeadLetter.updateMany({
-          where: { id: entry.id, nextRetryAt: entry.nextRetryAt },
-          data: { nextRetryAt: processingLeaseUntil, attempts: { increment: 1 } },
+          where: { ...where, nextRetryAt: entry.nextRetryAt },
+          data: { nextRetryAt: new Date(now.getTime() + PROCESSING_LEASE_MS), attempts: { increment: 1 } },
         });
         if (lease.count !== 1) continue;
 
@@ -134,10 +157,8 @@ export async function GET(request: NextRequest) {
             tracking: {
               emailType: entry.emailType as EmailTrackingContext['emailType'],
               userId: entry.userId,
-              // The DLQ row does not carry the original contentMode/redaction,
-              // so hide the body in the audit preview rather than risk leaking a
-              // sensitive payload in plaintext on recovery (defense in depth;
-              // sensitive types also set skipDlq and never reach the DLQ).
+              // The queued row does not say what its first send redacted, so
+              // the audit preview shows no body at all.
               contentMode: 'hidden',
             },
             to: entry.to,
@@ -150,7 +171,7 @@ export async function GET(request: NextRequest) {
 
         let purged = false;
         try {
-          await prisma.emailDeadLetter.delete({ where: { id: entry.id } });
+          await prisma.emailDeadLetter.deleteMany({ where });
           purged = true;
         } catch (deleteError) {
           deleteFailures++;
@@ -160,6 +181,11 @@ export async function GET(request: NextRequest) {
             tags: { component: 'cron', cron: 'email-dlq', phase: 'delete-after-send' },
             extra: { dlqId: entry.id, to: maskEmail(entry.to) },
           });
+          // If this fails too, the mail leaves a second time tomorrow. Twice is
+          // a nuisance; never is a reader who missed something.
+          await prisma.emailDeadLetter
+            .updateMany({ where, data: { nextRetryAt: new Date(now.getTime() + ALREADY_SENT_MS) } })
+            .catch(() => undefined);
         }
         // The row is dropped either way — a permanently bounced address will
         // never take this message, and keeping it would burn a retry slot every
@@ -173,15 +199,15 @@ export async function GET(request: NextRequest) {
         sent++;
         logger.info('CRON:email-dlq', purged
           ? `Resent and purged DLQ entry ${entry.id}`
-          : `Resent DLQ entry ${entry.id}; purge deferred by processing lease`);
+          : `Resent DLQ entry ${entry.id}, still in the queue`);
       } catch (error) {
         run.fail();
         const nextAttempts = entry.attempts + 1;
         const errMessage = error instanceof Error ? error.message : String(error);
 
         if (nextAttempts >= entry.maxAttempts) {
-          await prisma.emailDeadLetter.update({
-            where: { id: entry.id },
+          await prisma.emailDeadLetter.updateMany({
+            where,
             data: {
               attempts: nextAttempts,
               lastError: errMessage.slice(0, 2000),
@@ -198,8 +224,8 @@ export async function GET(request: NextRequest) {
         } else {
           const backoffIndex = Math.min(nextAttempts - 1, BACKOFF_MINUTES.length - 1);
           const nextRetryAt = new Date(now.getTime() + BACKOFF_MINUTES[backoffIndex] * 60 * 1000);
-          await prisma.emailDeadLetter.update({
-            where: { id: entry.id },
+          await prisma.emailDeadLetter.updateMany({
+            where,
             data: {
               attempts: nextAttempts,
               lastError: errMessage.slice(0, 2000),
@@ -220,6 +246,7 @@ export async function GET(request: NextRequest) {
       suppressed,
       deleteFailures,
       deferredBackoff,
+      dropped,
     });
 
     run.count('sent', sent);
@@ -227,6 +254,7 @@ export async function GET(request: NextRequest) {
     run.count('suppressed', suppressed);
     run.count('deleteFailures', deleteFailures);
     run.count('deferredBackoff', deferredBackoff);
+    run.count('dropped', dropped);
     return NextResponse.json({
       ok: true,
       candidates: candidates.length,
@@ -236,6 +264,7 @@ export async function GET(request: NextRequest) {
       suppressed,
       deleteFailures,
       deferredBackoff,
+      dropped,
       timestamp: now.toISOString(),
     });
   } catch (error) {

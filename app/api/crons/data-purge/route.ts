@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/api/withCron';
 import { startCronRun } from '@/lib/cron-run';
+import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 
@@ -31,17 +32,13 @@ export async function GET(request: NextRequest) {
     const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
 
     // Delete abandoned DLQ emails. Two conditions joined by OR:
-    //   1. attempts exhausted (>= DLQ_MAX_ATTEMPTS) AND older than 30 days → standard case.
+    //   1. attempts exhausted (EMAIL_DLQ_MAX_ATTEMPTS) AND older than 30 days → standard case.
     //   2. any row older than 60 days → safety net for entries stuck below
     //      the attempt cap so privacy retention never becomes unbounded.
-    // The attempt threshold must match EmailDeadLetter.maxAttempts default in
-    // prisma/schema.prisma (currently 5) and the BACKOFF_MINUTES length in
-    // app/api/crons/email-dlq/route.ts. If either changes, update all three.
-    const DLQ_MAX_ATTEMPTS = 5;
     const emailDeadLetters = await prisma.emailDeadLetter.deleteMany({
       where: {
         OR: [
-          { updatedAt: { lt: daysAgo(DLQ_ABANDONED_RETENTION_DAYS) }, attempts: { gte: DLQ_MAX_ATTEMPTS } },
+          { updatedAt: { lt: daysAgo(DLQ_ABANDONED_RETENTION_DAYS) }, attempts: { gte: EMAIL_DLQ_MAX_ATTEMPTS } },
           { updatedAt: { lt: daysAgo(DLQ_ORPHAN_MAX_DAYS) } },
         ],
       },
