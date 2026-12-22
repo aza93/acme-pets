@@ -101,6 +101,15 @@ describe('what it refuses', () => {
 });
 
 describe('a visitor without an account', () => {
+  it('is counted by network: one IPv6 customer owns billions of addresses', async () => {
+    for (const address of ['2001:db8:85a3:8d3::1', '2001:db8:85a3:8d3:ffff::2', '203.0.113.77']) {
+      await post({ ...VALID, reporterEmail: 'someone@example.com' }, { 'x-forwarded-for': address });
+    }
+    const [first, second, ipv4] = mocks.rateLimit.mock.calls.map(([key]) => key);
+    expect(second).toBe(first);
+    expect(ipv4).toBe('bug-report:public:203.0.113.77');
+  });
+
   it('is stored with the typed address, and answered in the language of the page', async () => {
     const response = await post({ ...VALID, reporterEmail: '  Paul@Example.org ' }, { cookie: 'NEXT_LOCALE=it' });
     expect(await response.json()).toEqual({ success: true, id: expect.any(String), reference: 'BUG-ABCDEF12' });

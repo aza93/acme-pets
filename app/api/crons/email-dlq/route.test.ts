@@ -239,6 +239,13 @@ describe('a mail that fails again', () => {
     expect(await runCron()).toMatchObject({ candidates: 0 });
   });
 
+  it('is never tried again once it has been given up', async () => {
+    enqueue(entry({ attempts: 5 }));
+    expect(await runCron()).toMatchObject({ candidates: 0 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(queue.size).toBe(1);
+  });
+
   it('does not stop the rest of the queue', async () => {
     mocks.send.mockRejectedValueOnce(new Error('SMTP unavailable')).mockResolvedValue({ sent: true });
     enqueue(entry(), entry({ id: 'dlq-2' }));
