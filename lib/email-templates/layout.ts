@@ -12,6 +12,15 @@ export const EMAIL_FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 
 
 const ACCENT = '#ea580c';
 
+/** The two lines at the foot of every customer mail. */
+export const EMAIL_FOOTER = {
+  fr: { sentBy: 'Cet email a été envoyé par', rights: 'Tous droits réservés.' },
+  en: { sentBy: 'This email was sent by', rights: 'All rights reserved.' },
+  es: { sentBy: 'Este correo ha sido enviado por', rights: 'Todos los derechos reservados.' },
+  it: { sentBy: 'Questa email è stata inviata da', rights: 'Tutti i diritti riservati.' },
+  pt: { sentBy: 'Este email foi enviado por', rights: 'Todos os direitos reservados.' },
+} as const;
+
 // Email clients disagree far more on CSS margins and text alignment than on
 // padding and the equivalent presentational HTML attributes. Templates keep
 // semantic headings/paragraphs while they are authored; the shared rendering

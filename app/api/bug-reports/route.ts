@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse, after } from 'next/server';
 import { Prisma } from '@/lib/generated/prisma/client';
 import * as Sentry from '@sentry/nextjs';
+import { guardPublicJson } from '@/lib/api/public-json';
 import { getAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { auditLog } from '@/lib/audit';
 import { sendBugReportEmail, sendBugReportReceivedEmail } from '@/lib/email';
 import { normalizeAppLocale } from '@/lib/locales';
-import { rateLimitAddress } from '@/lib/ip';
 import { logger } from '@/lib/logger';
-import { getClientIpFromRequest, checkRateLimitRedis, rateLimitResponse, RATE_LIMIT_PROFILES } from '@/lib/rate-limit';
-import { BugReportCreateSchema, parseBody } from '@/lib/schemas';
+import { RATE_LIMIT_PROFILES } from '@/lib/rate-limit';
+import { BugReportCreateSchema } from '@/lib/schemas';
 import { sanitizeInput } from '@/lib/validation';
 import { BUG_REPORT_LIMITS, type BugReportMetadata } from '@/lib/bug-report-constants';
 
@@ -31,32 +31,16 @@ function nullableContextText(value: string | null | undefined, maxLength: number
 
 export async function POST(request: NextRequest) {
   const session = await getAuthSession();
-  const ip = getClientIpFromRequest(request);
-  const rateLimitIdentity = session?.user?.id ? `user:${session.user.id}` : `public:${rateLimitAddress(ip)}`;
-  const rateLimitResult = await checkRateLimitRedis(
-    `bug-report:${rateLimitIdentity}`,
-    RATE_LIMIT_PROFILES.bugReport,
-  );
-  const blocked = rateLimitResponse(rateLimitResult);
-  if (blocked) {
-    logger.info('BUG_REPORT:rate_limit', `Blocked - identity: ${rateLimitIdentity}, reason: ${rateLimitResult.serviceUnavailable ? 'service_unavailable' : 'rate_limited'}`);
-    return blocked;
-  }
-
-  const contentType = request.headers.get('content-type')?.toLowerCase() ?? '';
-  if (!contentType.includes('application/json')) {
-    return NextResponse.json({ error: 'unsupported_media_type' }, { status: 415 });
-  }
-
-  const body = await request.json().catch(() => null);
-  if (body === null) {
-    return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
-  }
-
-  const parsed = parseBody(BugReportCreateSchema, body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error }, { status: 400 });
-  }
+  const guarded = await guardPublicJson(request, {
+    rateLimitKeyPrefix: 'bug-report',
+    // A customer counts for one, wherever they write from: an office shares one address.
+    countBy: session ? `user:${session.user.id}` : undefined,
+    rateLimitProfile: RATE_LIMIT_PROFILES.bugReport,
+    maxBytes: 64 * 1024,
+    schema: BugReportCreateSchema,
+  });
+  if (!guarded.ok) return guarded.response;
+  const { data: form, ip } = guarded;
 
   try {
     const user = session?.user?.id
@@ -82,8 +66,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'user_not_found' }, { status: 404 });
     }
 
-    const publicEmail = parsed.data.reporterEmail?.trim().toLowerCase() || null;
-    const publicName = nullableSanitizedText(parsed.data.reporterName);
+    const publicEmail = form.reporterEmail?.trim().toLowerCase() || null;
+    const publicName = nullableSanitizedText(form.reporterName);
     if (!user && !publicEmail) {
       return NextResponse.json({ error: 'email_required' }, { status: 400 });
     }
@@ -93,8 +77,8 @@ export async function POST(request: NextRequest) {
 
     // The form says it: once the box is unticked, only the message is sent. So
     // nothing we could add by ourselves (browser, plan, version) is kept either.
-    const { contextIncluded } = parsed.data;
-    const context = contextIncluded ? parsed.data.context : undefined;
+    const { contextIncluded } = form;
+    const context = contextIncluded ? form.context : undefined;
     const headerUserAgent = nullableContextText(request.headers.get('user-agent'), BUG_REPORT_LIMITS.userAgentMax);
     const appVersion = nullableContextText(process.env.VERCEL_GIT_COMMIT_SHA || process.env.APP_VERSION, 80);
 
@@ -108,12 +92,12 @@ export async function POST(request: NextRequest) {
         userId: user?.id ?? null,
         emailSnapshot,
         nameSnapshot: user?.name ?? publicName,
-        title: sanitizedText(parsed.data.title),
-        description: sanitizedText(parsed.data.description),
-        stepsToReproduce: nullableSanitizedText(parsed.data.stepsToReproduce),
-        expectedBehavior: nullableSanitizedText(parsed.data.expectedBehavior),
-        actualBehavior: nullableSanitizedText(parsed.data.actualBehavior),
-        severity: parsed.data.severity,
+        title: sanitizedText(form.title),
+        description: sanitizedText(form.description),
+        stepsToReproduce: nullableSanitizedText(form.stepsToReproduce),
+        expectedBehavior: nullableSanitizedText(form.expectedBehavior),
+        actualBehavior: nullableSanitizedText(form.actualBehavior),
+        severity: form.severity,
         contextIncluded,
         pageUrl: nullableContextText(context?.pageUrl, BUG_REPORT_LIMITS.pageUrlMax),
         pathname: nullableContextText(context?.pathname, BUG_REPORT_LIMITS.pathnameMax),

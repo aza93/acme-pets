@@ -1,17 +1,16 @@
 // Cron (vercel.json): "0 3 * * *" — every day at 03:00 UTC.
 // Deletes what the privacy policy says is deleted. The product's version runs 23
-// deletions; this one keeps the audit log, the e-mail retry queue and the bug
-// reports.
+// deletions; this one keeps the audit log, the e-mail retry queue, the bug
+// reports and the sign-ups nobody confirmed.
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/api/withCron';
+import { ONE_DAY_MS } from '@/lib/constants';
 import { startCronRun } from '@/lib/cron-run';
 import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
 
 export const dynamic = 'force-dynamic';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DLQ_ABANDONED_RETENTION_DAYS = 30;
 const DLQ_ORPHAN_MAX_DAYS = 60;
@@ -29,7 +28,7 @@ export async function GET(request: NextRequest) {
   const run = startCronRun('data-purge');
   try {
     const now = new Date();
-    const daysAgo = (days: number) => new Date(now.getTime() - days * DAY_MS);
+    const daysAgo = (days: number) => new Date(now.getTime() - days * ONE_DAY_MS);
 
     // Delete abandoned DLQ emails. Two conditions joined by OR:
     //   1. attempts exhausted (EMAIL_DLQ_MAX_ATTEMPTS) AND older than 30 days → standard case.
@@ -115,6 +114,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
+    // Sign-ups whose link has expired: an address whose owner never answered.
+    const pendingUsers = await prisma.pendingUser.deleteMany({ where: { expiresAt: { lt: now } } });
+
     const purged = {
       emailDeadLetters: emailDeadLetters.count,
       emailAuditLogs: emailAuditLogs.count,
@@ -123,6 +125,7 @@ export async function GET(request: NextRequest) {
       gdprAuditLogs: gdprAuditLogs.count,
       bugReports: bugReports.count,
       staleBugReports: staleBugReports.count,
+      pendingUsers: pendingUsers.count,
     };
     for (const [key, count] of Object.entries(purged)) run.count(key, count);
     logger.info('CRON:data-purge', 'Data purge completed', purged);

@@ -129,6 +129,13 @@ export async function checkRateLimitRedis(
   }
 }
 
+/** Forget the attempts of a key. Best effort: at worst the counter expires by itself. */
+export async function resetRateLimit(key: string): Promise<void> {
+  memoryStore.delete(key);
+  if (!isRedisAvailable() || !redis) return;
+  await redis.del(`ratelimit:${key}`).catch(() => undefined);
+}
+
 /**
  * Convert a RateLimitResult into the appropriate NextResponse, or null when
  * the request is allowed and the caller should proceed.
@@ -165,10 +172,18 @@ export function rateLimitResponse(result: RateLimitResult): NextResponse | null 
 
 /**
  * Pre-configured rate limit profiles, one per route family. The product has
- * 76 of them; these are the two the extract needs.
+ * 76 of them; these are the ones the extract needs.
  */
 export const RATE_LIMIT_PROFILES = {
   bugReport: { maxAttempts: 5, windowMs: ONE_HOUR_MS },
+  kibbleCheck: { maxAttempts: 60, windowMs: ONE_HOUR_MS },
+  // Per IP, which can be a whole mobile carrier; the inbox has its own budget.
+  register: { maxAttempts: 30, windowMs: ONE_HOUR_MS },
+  registerInbox: { maxAttempts: 5, windowMs: ONE_HOUR_MS },
+  choosePassword: { maxAttempts: 30, windowMs: ONE_HOUR_MS },
+  loginIp: { maxAttempts: 100, windowMs: ONE_HOUR_MS / 4 },
+  loginFailure: { maxAttempts: 10, windowMs: ONE_HOUR_MS / 4 },
+  loginInbox: { maxAttempts: 100, windowMs: ONE_HOUR_MS / 4 },
   // Typing in the audit log's account filter: one call per debounced keystroke.
   adminUserSearch: { maxAttempts: 600, windowMs: ONE_HOUR_MS },
 } as const;

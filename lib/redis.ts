@@ -12,6 +12,7 @@ export interface RedisClient {
     options?: { px?: number; ex?: number; nx?: boolean; xx?: boolean },
   ): Promise<'OK' | null>;
   exists(key: string): Promise<number>;
+  del(key: string): Promise<number>;
   incr(key: string): Promise<number>;
   expire(key: string, seconds: number): Promise<number>;
   ttl(key: string): Promise<number>;
@@ -55,6 +56,10 @@ class UpstashAdapter implements RedisClient {
       set: (k: string, v: string, o?: unknown) => Promise<string | null>;
     }).set(key, value, options);
     return result === 'OK' ? 'OK' : null;
+  }
+
+  async del(key: string): Promise<number> {
+    return this.redis.del(key);
   }
 
   async exists(key: string): Promise<number> {
@@ -107,6 +112,10 @@ class IoredisAdapter implements RedisClient {
       ...a: (string | number)[]
     ) => Promise<string | null>)(key, value, ...args);
     return result === 'OK' ? 'OK' : null;
+  }
+
+  async del(key: string): Promise<number> {
+    return this.redis.del(key);
   }
 
   async exists(key: string): Promise<number> {

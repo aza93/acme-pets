@@ -5,6 +5,7 @@
 export type EmailTrackingContext = {
   emailType:
     | 'verification'
+    | 'account_exists'
     | 'password_reset'
     | 'welcome'
     | 'trial_ending'

@@ -5,8 +5,9 @@ import { buildAdminUrl } from './admin-url';
 import { auditLog } from './audit';
 import { CONTACT_EMAIL_FALLBACK } from './constants';
 import { recordEmailSent } from './email-daily-counter';
+import { renderAccountExistsMail, renderVerificationMail } from './email-templates/account';
 import { escapeHtml } from './email-templates/escape-html';
-import { EMAIL_FONT_STACK, renderEmailShell } from './email-templates/layout';
+import { EMAIL_FONT_STACK, EMAIL_FOOTER, renderEmailShell } from './email-templates/layout';
 import { htmlToPlainText } from './email-templates/plain-text';
 import { getSuppressionState, isInTransientBounceBackoff, isTransientPausableEmailType, trackEmailEvent } from './email/audit';
 import { transporter } from './email/transport';
@@ -14,15 +15,20 @@ import type { EmailTrackingContext } from './email/types';
 import { normalizeAppLocale } from './locales';
 import { logger, maskEmail } from './logger';
 import { prisma } from './prisma';
+import { localizedUrl } from './seo';
+import { VERIFICATION_LINK_DAYS } from './signup-link';
 
 // The product sends 74 kinds of email. This file keeps the one function they
-// all go through, the raw resend used by the retry job, and the two emails of
-// the bug report feature.
+// all go through, the raw resend used by the retry job, the two emails of
+// sign-up and the two of the bug report feature.
 
-// Account-recovery mail exempt from the bounce/complaint suppression list
-// (see the check in sendEmail). Keep this to what a locked-out owner needs.
+// Mail exempt from the bounce/complaint suppression list (see the check in
+// sendEmail). Keep this to what someone needs to get into their account.
 const SECURITY_EMAIL_TYPES = new Set<EmailTrackingContext['emailType']>([
   'verification',
+  // Sent in its place when the address already has an account: if one of the two
+  // were held back, "Check your email" would be true for the other only.
+  'account_exists',
   'password_reset',
 ]);
 
@@ -81,7 +87,7 @@ async function sendEmail(to: string, subject: string, html: string, options?: { 
     text,
     // Force base64 encoding instead of quoted-printable.
     // Quoted-printable wraps lines at 76 chars by inserting `=\r\n`, which can
-    // break long verification URLs (e.g. /verify-email/64-char-hex-token) when
+    // break a long URL (/verify-email/ and its 43-character token) when
     // some email clients fail to properly unfold the soft line breaks.
     // Base64 encodes the entire body as a single blob and is safer for URLs.
     encoding: 'base64',
@@ -236,6 +242,33 @@ export async function sendRawEmail(options: {
   return { sent: true as const, providerMessageId: sentInfo.messageId as string };
 }
 
+export async function sendVerificationEmail({ to, token, locale }: { to: string; token: string; locale: string }) {
+  const lang = normalizeAppLocale(locale);
+  const { subject, html } = renderVerificationMail(lang, localizedUrl(lang, `/verify-email/${token}`), VERIFICATION_LINK_DAYS);
+  return sendEmail(to, subject, html, {
+    // The caller undoes the sign-up when this mail cannot leave, so a late copy
+    // would carry a link to nothing.
+    skipDlq: true,
+    tracking: {
+      emailType: 'verification',
+      locale: lang,
+      contentMode: 'redacted',
+      redactValues: [token],
+      contentRedactionReason: 'one_time_token',
+    },
+  });
+}
+
+/** What the owner of an account receives when someone signs up with their address. */
+export async function sendAccountExistsEmail({ to, locale, userId }: { to: string; locale: string; userId: string }) {
+  const lang = normalizeAppLocale(locale);
+  const { subject, html } = renderAccountExistsMail(lang, localizedUrl(lang, '/login'));
+  return sendEmail(to, subject, html, {
+    skipDlq: true,
+    tracking: { emailType: 'account_exists', locale: lang, userId, contentMode: 'exact' },
+  });
+}
+
 export async function sendBugReportEmail(data: {
   id: string;
   title: string;
@@ -289,14 +322,6 @@ export async function sendBugReportEmail(data: {
     },
   );
 }
-
-const FOOTER = {
-  fr: { sentBy: 'Cet email a été envoyé par', rights: 'Tous droits réservés.' },
-  en: { sentBy: 'This email was sent by', rights: 'All rights reserved.' },
-  es: { sentBy: 'Este correo ha sido enviado por', rights: 'Todos los derechos reservados.' },
-  it: { sentBy: 'Questa email è stata inviata da', rights: 'Tutti i diritti riservati.' },
-  pt: { sentBy: 'Este email foi enviado por', rights: 'Todos os direitos reservados.' },
-} as const;
 
 // Reporter-facing acknowledgement. Lightweight and locale-aware. Kept inline
 // rather than promoted to lib/email-templates/ because the body is two
@@ -386,8 +411,8 @@ export async function sendBugReportReceivedEmail(data: {
               <p style="margin: 20px 0 0 0; color: #5b6069; font-family: ${EMAIL_FONT_STACK}; font-size: 14.5px; line-height: 1.7;">${followUp}</p>
               <p style="margin: 14px 0 0 0; color: #6b7280; font-family: ${EMAIL_FONT_STACK}; font-size: 13px; line-height: 1.6;">${noTrack}</p>`,
     footerLines: [
-      `${FOOTER[lang].sentBy} <strong style="color: #6b7280;">${PRODUCT_NAME}</strong>`,
-      FOOTER[lang].rights,
+      `${EMAIL_FOOTER[lang].sentBy} <strong style="color: #6b7280;">${PRODUCT_NAME}</strong>`,
+      EMAIL_FOOTER[lang].rights,
     ],
   });
 

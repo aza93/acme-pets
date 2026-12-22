@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ send: vi.fn(), enqueue: vi.fn(), audit: vi.fn() }));
+const mocks = vi.hoisted(() => ({ send: vi.fn(), enqueue: vi.fn(), audit: vi.fn(), suppression: vi.fn() }));
 
 vi.mock('@/lib/email/transport', () => ({ transporter: { sendMail: mocks.send } }));
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: { findUnique: async () => null },
-    auditLog: { findFirst: async () => null },
+    auditLog: { findFirst: mocks.suppression },
     emailDeadLetter: { create: mocks.enqueue },
   },
 }));
@@ -18,7 +18,7 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
-const { sendBugReportEmail, sendBugReportReceivedEmail } = await import('./email');
+const { sendAccountExistsEmail, sendBugReportEmail, sendBugReportReceivedEmail, sendVerificationEmail } = await import('./email');
 
 const REPORT = { id: 'abcdef12-0000-4000-8000-000000000000', title: 'The PDF export stays blank' };
 const notifyTeam = () =>
@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.stubEnv('ADMIN_APP_URL', 'http://localhost:4610');
   mocks.send.mockResolvedValue({ messageId: 'message-1' });
   mocks.enqueue.mockResolvedValue({ id: 'dlq-1' });
+  mocks.suppression.mockResolvedValue(null);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -59,6 +60,42 @@ describe('when the mail server is down', () => {
     await failing(() => sendBugReportReceivedEmail({ ...REPORT, recipientEmail: 'emma@example.com' }));
     expect(mocks.enqueue).not.toHaveBeenCalled();
     expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ action: 'email.failed' }));
+  });
+});
+
+describe('the mails of an account', () => {
+  const sent = () => mocks.send.mock.calls[0][0] as { to: string; subject: string; html: string };
+  const audited = () => JSON.stringify(mocks.audit.mock.calls);
+
+  it('carry a one-time link that never reaches the audit log', async () => {
+    await sendVerificationEmail({ to: 'emma@example.com', token: 'one-time-secret', locale: 'fr' });
+    expect(sent().html).toContain('http://localhost:4610/fr/verify-email/one-time-secret');
+    expect(audited()).toContain('email.sent');
+    expect(audited()).not.toContain('one-time-secret');
+  });
+
+  it('are not queued: tomorrow, nobody waits for that link any more', async () => {
+    mocks.send.mockRejectedValue(new Error('Connection timeout'));
+    const result = expect(sendVerificationEmail({ to: 'emma@example.com', token: 'one-time-secret', locale: 'fr' })).rejects.toThrow('Connection timeout');
+    await vi.advanceTimersByTimeAsync(4_000);
+    await result;
+    expect(mocks.enqueue).not.toHaveBeenCalled();
+    expect(audited()).not.toContain('one-time-secret');
+  });
+
+  it('tell the owner of an account that someone typed their address', async () => {
+    await sendAccountExistsEmail({ to: 'emma@example.com', locale: 'it', userId: 'user-1' });
+    expect(sent()).toMatchObject({ to: 'emma@example.com', subject: 'Tentativo di creazione account - Acme Pets' });
+    expect(sent().html).toContain('http://localhost:4610/it/login');
+  });
+
+  it('leave for an address that once complained about a newsletter: both, or the sign-up would tell them apart', async () => {
+    mocks.suppression.mockResolvedValue({ id: 'complaint-1' });
+    await sendVerificationEmail({ to: 'emma@example.com', token: 'one-time-secret', locale: 'fr' });
+    await sendAccountExistsEmail({ to: 'emma@example.com', locale: 'fr', userId: 'user-1' });
+    expect(mocks.send).toHaveBeenCalledTimes(2);
+    await sendBugReportReceivedEmail({ ...REPORT, recipientEmail: 'emma@example.com' });
+    expect(mocks.send).toHaveBeenCalledTimes(2);
   });
 });
 

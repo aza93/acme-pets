@@ -79,6 +79,11 @@ describe('what it refuses', () => {
     expect((await post('{ broken')).status).toBe(400);
   });
 
+  it('a form posted by another site, or a body that would fill the memory', async () => {
+    expect((await post({ ...VALID, reporterEmail: 'a@example.com' }, { origin: 'https://evil.example' })).status).toBe(403);
+    expect((await post({ ...VALID, reporterEmail: 'a@example.com', description: 'x'.repeat(65 * 1024) })).status).toBe(413);
+  });
+
   it('a visitor who leaves no address', async () => {
     const response = await post(VALID);
     expect(response.status).toBe(400);
@@ -107,7 +112,7 @@ describe('a visitor without an account', () => {
     }
     const [first, second, ipv4] = mocks.rateLimit.mock.calls.map(([key]) => key);
     expect(second).toBe(first);
-    expect(ipv4).toBe('bug-report:public:203.0.113.77');
+    expect(ipv4).toBe('bug-report:203.0.113.77');
   });
 
   it('is stored with the typed address, and answered in the language of the page', async () => {

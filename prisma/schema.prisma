@@ -11,14 +11,19 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(uuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  locale        String    @default("en")
-  lastSeenAt    DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String    @id @default(uuid())
+  name           String?
+  email          String    @unique
+  // The mailbox behind the address, whatever the spelling (lib/inbox-key.ts):
+  // unique, so one inbox can never hold two accounts, nor two free trials.
+  canonicalEmail String    @unique
+  emailVerified  DateTime?
+  // Null for an account whose owner never chose one.
+  password       String?
+  locale         String    @default("en")
+  lastSeenAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   subscription           Subscription?
   settings               UserSettings?
@@ -31,6 +36,23 @@ model User {
 
   @@index([createdAt])
   @@index([lastSeenAt])
+}
+
+// A sign-up waiting for its mail to be opened, one row per mail sent. It holds
+// no password: anyone can type anyone's address here.
+model PendingUser {
+  id             String   @id @default(uuid())
+  email          String
+  canonicalEmail String
+  // The token itself only exists in the mail.
+  tokenHash      String   @unique
+  locale         String
+  plan           PlanType
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@index([canonicalEmail])
+  @@index([expiresAt])
 }
 
 enum PlanType {
@@ -50,12 +72,13 @@ enum SubscriptionStatus {
 }
 
 model Subscription {
-  id        String             @id @default(uuid())
-  userId    String             @unique
-  status    SubscriptionStatus @default(trialing)
-  plan      PlanType           @default(premium)
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
+  id          String             @id @default(uuid())
+  userId      String             @unique
+  status      SubscriptionStatus @default(trialing)
+  plan        PlanType           @default(premium)
+  trialEndsAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

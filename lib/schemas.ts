@@ -1,5 +1,23 @@
 import { z } from 'zod/v4';
 import { BUG_REPORT_LIMITS } from '@/lib/bug-report-constants';
+import { APP_LOCALES, DEFAULT_APP_LOCALE } from '@/lib/locales';
+import { emailError, isPasswordValid, normalizeEmail } from '@/lib/validation';
+
+// ============================================
+// ACCOUNT SCHEMAS
+// ============================================
+
+export const RegisterSchema = z.object({
+  // The same function as the form: what it accepts, the server accepts.
+  email: z.string().max(200).refine((value) => emailError(value) === null, 'Invalid e-mail').transform(normalizeEmail),
+  locale: z.enum(APP_LOCALES).default(DEFAULT_APP_LOCALE),
+  plan: z.enum(['essential', 'premium']).default('premium'),
+});
+
+export const ChoosePasswordSchema = z.object({
+  token: z.string().min(1).max(200),
+  password: z.string().max(200).refine(isPasswordValid, 'Password refused'),
+});
 
 // ============================================
 // BUG REPORT SCHEMAS

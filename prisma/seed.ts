@@ -6,6 +6,7 @@ import { htmlToPlainText } from '@/lib/email-templates/plain-text';
 import { buildTrackedContent } from '@/lib/email/audit';
 import { EMAIL_DLQ_MAX_ATTEMPTS, type EmailTrackingContext } from '@/lib/email/types';
 import type { Prisma } from '@/lib/generated/prisma/client';
+import { canonicalInboxKey } from '@/lib/inbox-key';
 import { prisma } from '@/lib/prisma';
 
 // Demo data, invented from end to end. Dates are relative to now, so the
@@ -34,6 +35,7 @@ async function empty(): Promise<void> {
     prisma.emailDeadLetter.deleteMany(),
     prisma.bugReport.deleteMany(),
     prisma.statsExclusion.deleteMany(),
+    prisma.pendingUser.deleteMany(),
     prisma.user.deleteMany(),
   ]);
 }
@@ -42,6 +44,7 @@ async function createUsers() {
   const admin = await prisma.user.create({
     data: {
       email: DEMO_ADMIN_EMAIL,
+      canonicalEmail: canonicalInboxKey(DEMO_ADMIN_EMAIL),
       name: 'Demo Admin',
       emailVerified: ago(300 * DAY),
       lastSeenAt: ago(1),
@@ -65,6 +68,7 @@ async function createUsers() {
     prisma.user.create({
       data: {
         email,
+        canonicalEmail: canonicalInboxKey(email),
         name,
         locale,
         emailVerified: ago(signedUpHoursAgo),

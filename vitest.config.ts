@@ -9,5 +9,6 @@ export default defineConfig({
     environment: 'node',
     include: ['lib/**/*.test.ts', 'app/**/*.test.ts'],
     globals: false,
+    env: { NEXT_PUBLIC_APP_URL: 'http://localhost:4610' },
   },
 });
