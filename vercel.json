@@ -1,0 +1,7 @@
+{
+  "crons": [
+    { "path": "/api/crons/data-purge", "schedule": "0 3 * * *" },
+    { "path": "/api/crons/keepalive", "schedule": "0 6 * * *" },
+    { "path": "/api/crons/email-dlq", "schedule": "30 7 * * *" }
+  ]
+}

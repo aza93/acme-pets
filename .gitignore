@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.env
+next-env.d.ts
+*.tsbuildinfo
+lib/generated/
+e2e/output/
+.DS_Store
+# Written by `next dev`
+AGENTS.md

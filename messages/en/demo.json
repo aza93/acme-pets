@@ -1,0 +1,13 @@
+{
+  "title": "Customer page",
+  "signedIn": "Signed in as {email}.",
+  "visitor": "You are not signed in.",
+  "reportBug": "Report a bug",
+  "signIn": "Sign in as a customer",
+  "signOut": "Sign out",
+  "backOffice": "Open the back office",
+  "languages": "Languages",
+  "privacyTitle": "Privacy policy",
+  "privacyText": "The product's policy goes here.",
+  "back": "Back"
+}

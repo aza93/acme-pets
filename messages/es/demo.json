@@ -1,0 +1,13 @@
+{
+  "title": "Página del cliente",
+  "signedIn": "Sesión iniciada como {email}.",
+  "visitor": "No has iniciado sesión.",
+  "reportBug": "Informar de un error",
+  "signIn": "Entrar como cliente",
+  "signOut": "Cerrar sesión",
+  "backOffice": "Abrir la administración",
+  "languages": "Idiomas",
+  "privacyTitle": "Política de privacidad",
+  "privacyText": "Aquí va la política del producto.",
+  "back": "Volver"
+}

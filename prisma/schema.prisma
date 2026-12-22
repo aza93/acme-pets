@@ -1,0 +1,232 @@
+// The part of the product's schema (84 models) that this extract needs.
+// `User`, `UserSettings` and `Subscription` are cut down to the columns used here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(uuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  locale        String    @default("en")
+  lastSeenAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  subscription           Subscription?
+  settings               UserSettings?
+  adminMembership        AdminMembership?
+  invitedAdmins          AdminMembership[] @relation("AdminInviter")
+  twoFactorSecret        TwoFactorSecret?
+  statsExclusion         StatsExclusion?
+  authoredStatExclusions StatsExclusion[]  @relation("StatsExclusionAuthor")
+  bugReports             BugReport[]
+
+  @@index([createdAt])
+  @@index([lastSeenAt])
+}
+
+enum PlanType {
+  essential
+  premium
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  paused
+  canceled
+  past_due
+  incomplete
+  incomplete_expired
+  unpaid
+}
+
+model Subscription {
+  id        String             @id @default(uuid())
+  userId    String             @unique
+  status    SubscriptionStatus @default(trialing)
+  plan      PlanType           @default(premium)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Email preferences. The retry job re-reads them before every replay.
+model UserSettings {
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  remindersEnabled   Boolean  @default(true)
+  productNewsEnabled Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Admin role granted to a regular User. Existence of the row = the user is
+// admin. Deletion = revocation. The userId unique constraint enforces at most
+// one membership per user.
+model AdminMembership {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  // userId of the admin who issued the invitation. Null for the bootstrap
+  // memberships (no inviter to attribute). SetNull on delete so we keep the
+  // membership row when the inviter erases their account.
+  invitedBy  String?
+  invitedAt  DateTime @default(now())
+  acceptedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inviter User? @relation("AdminInviter", fields: [invitedBy], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+// TOTP secret per user, encrypted at rest (AES-256-GCM in the product).
+// `verifiedAt = null` = setup in progress. `verifiedAt != null` = 2FA active.
+model TwoFactorSecret {
+  id              String    @id @default(uuid())
+  userId          String    @unique
+  encryptedSecret String
+  verifiedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Accounts deliberately kept OUT of every admin statistic: the team, family,
+// friendly testers. Read through lib/admin/stats-scope.ts — never inline a
+// filter on this table.
+//
+// Deliberately NOT the same thing as AdminMembership: revoking someone's admin
+// rights must not silently put their test data back into the KPIs. Both are
+// honoured (a counted account has neither row).
+model StatsExclusion {
+  id          String   @id @default(uuid())
+  // Lower-cased email — the stable identity, present even before signup.
+  email       String   @unique
+  // Filled once the account exists. SetNull (not Cascade) so erasing the
+  // account keeps the email excluded: the same person signing up again must
+  // not silently re-enter the statistics.
+  userId      String?  @unique
+  reason      String?
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  user      User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdBy User? @relation("StatsExclusionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+}
+
+enum BugReportStatus {
+  new
+  triaged
+  in_progress
+  waiting_user
+  fixed
+  duplicate
+  closed
+}
+
+enum BugReportSeverity {
+  low
+  medium
+  high
+  critical
+}
+
+model BugReport {
+  id            String  @id @default(uuid())
+  userId        String?
+  emailSnapshot String
+  nameSnapshot  String?
+
+  title            String
+  description      String
+  stepsToReproduce String?
+  expectedBehavior String?
+  actualBehavior   String?
+  severity         BugReportSeverity @default(medium)
+  status           BugReportStatus   @default(new)
+
+  contextIncluded            Boolean @default(true)
+  pageUrl                    String?
+  pathname                   String?
+  locale                     String?
+  userAgent                  String?
+  viewportWidth              Int?
+  viewportHeight             Int?
+  colorScheme                String?
+  timezone                   String?
+  planSnapshot               String?
+  subscriptionStatusSnapshot String?
+  appVersion                 String?
+  sentryEventId              String?
+  metadata                   Json?
+
+  adminNote   String?
+  adminSeenAt DateTime?
+  triagedAt   DateTime?
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([severity, createdAt])
+  @@index([adminSeenAt, createdAt])
+  @@index([pathname])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String? // null if the user account has since been erased
+  action    String // e.g. "bug_report.created", "email.sent", "cron.run"
+  metadata  Json? // optional context (ip, formerUserId, email preview, etc.)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@index([metadata(ops: JsonbPathOps)], type: Gin)
+}
+
+// Dead-letter queue for emails that failed the 3-attempt in-process retry.
+// Picked up by the email-dlq cron (daily; see vercel.json) for a bounded
+// number of retries with exponential backoff. Purged by data-purge once
+// exhausted.
+model EmailDeadLetter {
+  id             String   @id @default(uuid())
+  to             String
+  subject        String
+  html           String
+  text           String?
+  unsubscribeUrl String?
+  replyTo        String?
+  attempts       Int      @default(0)
+  maxAttempts    Int      @default(5)
+  lastError      String?
+  nextRetryAt    DateTime
+  // Attribution so a recovered send can emit analytics (trackEmailEvent) and
+  // be tied back to the originating user/email type. Nullable: pre-existing
+  // rows and system emails without a user have none.
+  userId         String?
+  emailType      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([nextRetryAt])
+  @@index([attempts])
+}
