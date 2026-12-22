@@ -148,6 +148,8 @@ describe('the back office', () => {
     await page.goto(`${APP_URL}/admin/health`);
     const purge = page.getByRole('row', { name: /GDPR purge/ });
     await purge.getByText('Stopped', { exact: true }).waitFor();
+    // One mail is still to retry, one never will be: they are not added up.
+    await page.getByText('1 given up after 5 tries').waitFor();
 
     const refused = await fetch(`${APP_URL}/api/crons/data-purge`, { headers: { authorization: 'Bearer wrong' } });
     expect(refused.status).toBe(401);

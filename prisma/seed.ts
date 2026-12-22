@@ -3,6 +3,7 @@ import { DEMO_ADMIN_EMAIL, DEMO_CUSTOMER_EMAIL } from '@/constants/demo';
 import type { BugReportChanges } from '@/lib/bug-report-constants';
 import { EMAIL_FONT_STACK, renderEmailCta, renderEmailShell } from '@/lib/email-templates/layout';
 import { htmlToPlainText } from '@/lib/email-templates/plain-text';
+import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
@@ -252,6 +253,14 @@ async function createAuditTrail(users: Users): Promise<void> {
     data: rows.map(([hoursAgo, userId, action, metadata]) => ({ userId, action, metadata, createdAt: ago(hoursAgo) })),
   });
 
+  // A mail that kept failing: given up, and kept until the purge.
+  const lost = mail('es', 'Tu recordatorio', 'Hoy tienes una actividad pendiente.', { href: 'https://www.example.com/es/reminders', label: 'Abrir' });
+  await prisma.emailDeadLetter.create({
+    data: {
+      to: lucia.email, subject: 'Tu recordatorio', html: lost, text: htmlToPlainText(lost), userId: lucia.id, emailType: 'reminders',
+      attempts: EMAIL_DLQ_MAX_ATTEMPTS, lastError: 'Mailbox unavailable', nextRetryAt: ago(-345 * DAY), createdAt: ago(20 * DAY),
+    },
+  });
   // One e-mail the mail server refused: `yarn job:retry` sends it.
   const html = mail('it', 'Il tuo promemoria', 'Oggi hai due attività da completare.', { href: 'https://www.example.com/it/reminders', label: 'Aprire' });
   const queued = await prisma.emailDeadLetter.create({

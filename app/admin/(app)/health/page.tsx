@@ -8,6 +8,7 @@ import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { parisDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
 import { COUNTED_USER } from '@/lib/admin/stats-scope';
+import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
 
 // "A dead channel shows at a glance, without reading a log."
 //
@@ -28,6 +29,10 @@ import { COUNTED_USER } from '@/lib/admin/stats-scope';
 export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Health - Admin' };
+
+// The queue also keeps the mails nobody will try again, until the purge. They
+// used to be counted as waiting: a queue that looked alive and was not.
+const STILL_RETRIED = { attempts: { lt: EMAIL_DLQ_MAX_ATTEMPTS } };
 
 const STATUS_TONE: Record<CronHealthStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
   ok: 'success',
@@ -133,6 +138,7 @@ export default async function AdminHealthPage() {
     crons,
     emailDlqCount,
     emailDlqOldest,
+    emailDlqGivenUp,
     lastEmailSent,
     emailsSent7d,
     lastEmailFailed,
@@ -141,8 +147,9 @@ export default async function AdminHealthPage() {
     signups7d,
   ] = await Promise.all([
     getCronHealth(now),
-    prisma.emailDeadLetter.count(),
-    prisma.emailDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    prisma.emailDeadLetter.count({ where: STILL_RETRIED }),
+    prisma.emailDeadLetter.findFirst({ where: STILL_RETRIED, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    prisma.emailDeadLetter.count({ where: { NOT: STILL_RETRIED } }),
     prisma.auditLog.findFirst({ where: { action: 'email.sent' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.auditLog.count({ where: { action: 'email.sent', createdAt: { gte: since } } }),
     prisma.auditLog.findFirst({ where: { action: { in: ['email.failed', 'email.queued_dlq'] } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
@@ -165,7 +172,7 @@ export default async function AdminHealthPage() {
           <>
             <span className="block">{help('health.summary')}</span>
             <span className="mt-2 block">
-              The Google Ads « sign-up » conversion was refused on every call for 17 days while people kept signing up. The failure was caught and logged, at a level nobody reads. No log would have been enough: what was missing was one place that counts the runs and shows the one that stopped. This is that page.
+              The Google Ads “sign-up” conversion was refused on every call for 17 days while people kept signing up. The failure was caught and logged, at a level nobody reads. No log would have been enough: what was missing was one place that counts the runs and shows the one that stopped. This is that page.
             </span>
           </>
         }
@@ -187,6 +194,7 @@ export default async function AdminHealthPage() {
               ? `The oldest one was queued ${formatRelative(emailDlqOldest.createdAt)}`
               : 'Nothing to send again'
           }
+          footer={emailDlqGivenUp > 0 ? `${emailDlqGivenUp} given up after ${EMAIL_DLQ_MAX_ATTEMPTS} tries` : undefined}
           info={operationsHelp('emailDlqRetryHelp')}
         />
       </div>
@@ -197,7 +205,7 @@ export default async function AdminHealthPage() {
             Scheduled jobs
             <InfoTip
               label="Explanation: scheduled jobs"
-              text="Every run writes one line in the audit log (counters and duration, no personal data). The « last run » column is therefore what really happened, not what the schedule promises. A job dropped from the deployment schedule raises no error: it simply stops leaving traces, and this is where it shows."
+              text="Every run writes one line in the audit log (counters and duration, no personal data). The “last run” column is therefore what really happened, not what the schedule promises. A job dropped from the deployment schedule raises no error: it simply stops leaving traces, and this is where it shows."
             />
           </h2>
           <p className="text-xs text-zinc-500">{crons.length} jobs over 7 days</p>

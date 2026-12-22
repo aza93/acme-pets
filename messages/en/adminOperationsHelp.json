@@ -24,5 +24,5 @@
   "bugOverviewHelp": "Look for a status, a severity, a user or a page. The three counters leave out the team and the accounts kept out of the statistics; the list keeps every report. The filters only change the list and its total.",
   "campaignBouncePauseError": "Temporary bounce pause: sent again automatically after the pause.",
   "emailPreview": "Source: the content kept with the sending log. Exact shows it as it was sent; masked has its one-time links or sensitive data removed. Some e-mails keep no content at all, and the reason is shown instead.",
-  "emailDlqRetryHelp": "E-mails that failed three times in a row, and those held back by a temporary bounce pause. The retry job takes them every morning. A queue that grows without emptying points to a breakdown of the mail provider or of the retry job itself."
+  "emailDlqRetryHelp": "E-mails that failed three times in a row, and those held back by a temporary bounce pause. The retry job takes them every morning; after five tries it gives up, and the e-mail is deleted 30 days later. A queue that grows without emptying points to a breakdown of the mail provider or of the retry job itself."
 }
