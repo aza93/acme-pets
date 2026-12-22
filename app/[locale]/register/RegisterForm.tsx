@@ -16,6 +16,7 @@ export function RegisterForm({ chosenPlan }: { chosenPlan: PlanType | null }) {
   const t = useTranslations('auth.register');
   const tPricing = useTranslations('pricing');
   const tCommon = useTranslations('common');
+  const tLegal = useTranslations('legal');
   const locale = useLocale();
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
@@ -95,6 +96,10 @@ export function RegisterForm({ chosenPlan }: { chosenPlan: PlanType | null }) {
         />
         <SubmitButton busy={busy} busyLabel={t('submitting')}>{t('submitButton')}</SubmitButton>
         {failure && <p role="alert" className={`text-center ${authErrorClass}`}>{failure}</p>}
+        <p className="text-center text-xs leading-5 text-slate-600 dark:text-slate-300">
+          {t('addressUse')}{' '}
+          <Link href="/legal/privacy" className="auth-inline-link font-semibold">{tLegal('privacyTitle')}</Link>
+        </p>
       </form>
     </AuthShell>
   );

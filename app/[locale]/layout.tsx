@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { fontVariables } from '@/app/fonts';
 import { Providers } from '@/app/providers';
+import { AccountReadyMessage } from '@/components/auth/AccountReadyMessage';
 import { LocaleCookie } from '@/components/LocaleCookie';
 import { SkipLink } from '@/components/SkipLink';
 import { PRODUCT_NAME } from '@/constants/brand';
@@ -32,7 +33,10 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Providers>
             <LocaleCookie locale={locale} />
             {children}
-            <Toaster position="top-center" richColors />
+            {/* Under the header, which is fixed. */}
+            <Toaster position="top-center" richColors offset={{ top: 96 }} mobileOffset={{ top: 88 }} />
+            {/* After the Toaster: it has to be listening first. */}
+            <AccountReadyMessage />
           </Providers>
         </NextIntlClientProvider>
       </body>

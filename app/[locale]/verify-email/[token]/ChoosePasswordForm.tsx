@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { announceAccountReady } from '@/components/auth/AccountReadyMessage';
 import { EmailField } from '@/components/auth/EmailField';
 import { authErrorClass } from '@/components/auth/field-class';
 import { PasswordField } from '@/components/auth/PasswordField';
@@ -42,6 +43,7 @@ export function ChoosePasswordForm({ email, token }: { email: string; token: str
         // owner types the password they have just chosen. The button stays busy
         // until the next page is there.
         const opened = await signInWithPassword(email, password).then(({ ok }) => ok, () => false);
+        announceAccountReady();
         window.location.replace(opened ? `/${locale}` : `/${locale}/login`);
         return;
       }
