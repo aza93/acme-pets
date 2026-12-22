@@ -30,9 +30,8 @@ const formatDate = (date: Date) => formatAdminDate(date);
 
 // The admin types calendar days and reads the table in Paris time
 // (formatAdminDate), so the filter window must cover the PARIS day, not the
-// UTC one. Offset probing mirrors engagement/_period.ts parisMidnight: during
-// summer time both offsets map back to the same Paris day, so keep the
-// LARGEST offset that still does.
+// UTC one. During summer time both offsets map back to the same Paris day, so
+// keep the LARGEST offset that still does.
 const PARIS_DAY_FORMAT = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Paris',
   year: 'numeric',
@@ -246,6 +245,7 @@ export default async function AdminAuditLogsPage({
 
       <AuditLogFilters
         initialValues={{ action, userId, source, locale, provider, emailType, status, dateFrom, dateTo }}
+        showTechnical={params.technical === '1'}
         actionOptions={Object.entries(ACTION_LABELS).map(([value, entry]) => ({
           value,
           label: entry.label,

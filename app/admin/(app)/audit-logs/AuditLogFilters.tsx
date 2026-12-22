@@ -2,9 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
-
-
-
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Loader2, RotateCcw } from 'lucide-react';
@@ -24,6 +21,8 @@ type FilterValues = {
 
 type Props = {
   initialValues: FilterValues;
+  /** Set by a link of the page, not by a field here: a new filter keeps it. */
+  showTechnical: boolean;
   actionOptions: Array<{ value: string; label: string }>;
 };
 
@@ -40,7 +39,7 @@ function buildQuery(values: FilterValues): string {
   return params.toString();
 }
 
-export function AuditLogFilters({ initialValues, actionOptions }: Props) {
+export function AuditLogFilters({ initialValues, showTechnical, actionOptions }: Props) {
   const help = useTranslations('adminOperationsHelp');
   const router = useRouter();
   const pathname = usePathname();
@@ -57,13 +56,14 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
     const timeoutId = window.setTimeout(() => {
       lastCommittedQueryRef.current = nextQuery;
+      const query = [nextQuery, showTechnical ? 'technical=1' : ''].filter(Boolean).join('&');
       startTransition(() => {
-        router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, { scroll: false });
+        router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
       });
     }, 250);
 
     return () => window.clearTimeout(timeoutId);
-  }, [filters, pathname, router]);
+  }, [filters, showTechnical, pathname, router]);
 
   function updateField<Key extends keyof FilterValues>(key: Key, value: FilterValues[Key]) {
     setFilters((current) => ({ ...current, [key]: value }));

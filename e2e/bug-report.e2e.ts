@@ -99,6 +99,18 @@ describe('the back office', () => {
     await page.getByRole('button', { name: 'Sign in as the demo admin' }).waitFor();
   });
 
+  it('keeps the technical rows shown when a filter changes', async () => {
+    await signInAsAdmin();
+    await page.goto(`${APP_URL}/admin/audit-logs`);
+    await page.getByRole('link', { name: 'Show them' }).click();
+    await page.getByRole('link', { name: 'Hide them' }).waitFor();
+    await page.getByLabel('Action').selectOption('email.sent');
+    await page.waitForURL(/action=email\.sent/);
+    await page.getByLabel('Action').selectOption('');
+    await page.waitForURL((url) => !url.searchParams.has('action'));
+    await page.getByRole('link', { name: 'Hide them' }).waitFor();
+  });
+
   it('shows the job that stopped, until it runs again', async () => {
     await signInAsAdmin();
     // Fixed 92 days ago, kept 90: it is still there because the purge stopped.
