@@ -142,7 +142,7 @@ describe('the back office', () => {
   it('shows the job that stopped, until it runs again', async () => {
     await signInAsAdmin();
     // Fixed 92 days ago, kept 90: it is still there because the purge stopped.
-    const overdue = page.getByRole('link', { name: /A data de nascimento muda sozinha/ });
+    const overdue = page.getByRole('link', { name: /La fecha de nacimiento cambia sola/ });
     await overdue.waitFor();
 
     await page.goto(`${APP_URL}/admin/health`);

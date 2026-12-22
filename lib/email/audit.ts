@@ -136,7 +136,7 @@ function redactTrackedContent(content: string, values: string[] | undefined): st
   );
 }
 
-function buildTrackedContent(params: {
+export function buildTrackedContent(params: {
   html: string;
   text: string;
   tracking: EmailTrackingContext;

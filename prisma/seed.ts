@@ -3,7 +3,8 @@ import { DEMO_ADMIN_EMAIL, DEMO_CUSTOMER_EMAIL } from '@/constants/demo';
 import type { BugReportChanges } from '@/lib/bug-report-constants';
 import { EMAIL_FONT_STACK, renderEmailCta, renderEmailShell } from '@/lib/email-templates/layout';
 import { htmlToPlainText } from '@/lib/email-templates/plain-text';
-import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
+import { buildTrackedContent } from '@/lib/email/audit';
+import { EMAIL_DLQ_MAX_ATTEMPTS, type EmailTrackingContext } from '@/lib/email/types';
 import type { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from '@/lib/prisma';
 
@@ -77,7 +78,7 @@ async function createUsers() {
   const emma = await customer(DEMO_CUSTOMER_EMAIL, 'Emma Clarke', 'en', 'premium', 'active', 60 * DAY, 2);
   const hugo = await customer('hugo.martin@example.com', 'Hugo Martin', 'fr', 'essential', 'active', 41 * DAY, 5);
   const giulia = await customer('giulia.conti@example.com', 'Giulia Conti', 'it', 'premium', 'trialing', 4 * DAY, 9);
-  const lucia = await customer('lucia.navarro@example.com', 'Lucía Navarro', 'es', 'premium', 'canceled', 90 * DAY, 12 * DAY);
+  const lucia = await customer('lucia.navarro@example.com', 'Lucía Navarro', 'es', 'premium', 'canceled', 96 * DAY, 12 * DAY);
   const sofia = await customer('sofia.almeida@example.com', 'Sofia Almeida', 'pt', 'essential', 'active', 2 * DAY, 20);
   const tom = await customer('tom.baker@example.com', 'Tom Baker', 'en', 'premium', 'active', 120 * DAY, 30);
 
@@ -164,10 +165,10 @@ async function createReports(users: Users): Promise<void> {
     // Fixed 92 days ago: it should have been deleted at 90 days, but the purge
     // has stopped (see createJobTraces).
     {
-      user: sofia, hoursAgo: 95 * DAY, severity: 'low', status: 'fixed', pathname: '/profile',
-      title: 'A data de nascimento muda sozinha',
-      description: 'Guardo o perfil e a data de nascimento recua um dia.',
-      adminNote: 'The date was stored in UTC: midnight in Lisbon was still the day before.',
+      user: lucia, hoursAgo: 95 * DAY, severity: 'low', status: 'fixed', pathname: '/profile',
+      title: 'La fecha de nacimiento cambia sola',
+      description: 'Guardo el perfil y la fecha de nacimiento retrocede un día.',
+      adminNote: 'The date was stored in UTC: midnight in Madrid was still the day before.',
       resolvedAt: ago(92 * DAY),
       viewportWidth: 390, viewportHeight: 844, userAgent: PHONE,
     },
@@ -221,10 +222,13 @@ async function createReports(users: Users): Promise<void> {
 async function createAuditTrail(users: Users): Promise<void> {
   const { admin, emma, hugo, giulia, lucia, sofia } = users;
   const trialEnding = mail('it', 'La prova finisce tra 3 giorni', 'La tua prova termina venerdì. Dopo, il piano Premium parte da solo.', { href: 'https://www.example.com/it/settings', label: 'Vedi il mio piano' });
-  const overdue = mail('en', 'Your trial ends in 3 days', 'After that, the Premium plan starts by itself.', { href: 'https://www.example.com/en/settings', label: 'See my plan' });
-  const reset = mail('fr', 'Réinitialiser votre mot de passe', 'Ce lien est valable une heure.', { href: 'https://www.example.com/fr/reset-password?token=[redacted-token]', label: 'Choisir un mot de passe' });
-  const sent = (user: Users['emma'], emailType: string, subject: string, extra: Record<string, unknown>) => ({
-    emailType, locale: user.locale, status: 'sent', to: user.email, subject, providerMessageId: null, error: null, dlqId: null, ...extra,
+  const overdue = mail('es', 'Tu prueba termina en 3 días', 'Después, el plan Premium empieza solo.', { href: 'https://www.example.com/es/settings', label: 'Ver mi plan' });
+  const token = 'c2f1a9d47b';
+  const reset = mail('fr', 'Réinitialiser votre mot de passe', 'Ce lien est valable une heure.', { href: `https://www.example.com/fr/reset-password?token=${token}`, label: 'Choisir un mot de passe' });
+  // The same code as a real send decides what is kept of the body.
+  const sent = (user: Users['emma'], subject: string, html: string, tracking: EmailTrackingContext, extra: Prisma.InputJsonObject = {}) => ({
+    emailType: tracking.emailType, locale: user.locale, status: 'sent', to: user.email, subject, providerMessageId: null, error: null, dlqId: null,
+    ...buildTrackedContent({ html, text: htmlToPlainText(html), tracking }), ...extra,
   });
 
   const rows: Array<[hoursAgo: number, userId: string | null, action: string, metadata: Prisma.InputJsonObject]> = [
@@ -233,8 +237,8 @@ async function createAuditTrail(users: Users): Promise<void> {
     [4, hugo.id, 'admin.space_view', { adminUserId: admin.id, adminEmail: admin.email }],
     [5, hugo.id, 'account.login_failed', { provider: 'credentials', reason: 'invalid_password', ip: '192.0.2.0' }],
     [6, hugo.id, 'password.reset.requested', { ip: '192.0.2.0' }],
-    [6, hugo.id, 'email.sent', sent(hugo, 'password_reset', 'Réinitialiser votre mot de passe', { previewHtml: reset, previewText: htmlToPlainText(reset), contentMode: 'redacted', contentRedactionReason: 'one_time_token' })],
-    [9, giulia.id, 'email.sent', sent(giulia, 'trial_ending', 'La prova finisce tra 3 giorni', { previewHtml: trialEnding, previewText: htmlToPlainText(trialEnding), contentMode: 'exact', contentRedactionReason: null })],
+    [6, hugo.id, 'email.sent', sent(hugo, 'Réinitialiser votre mot de passe', reset, { emailType: 'password_reset', contentMode: 'redacted', redactValues: [token] })],
+    [9, giulia.id, 'email.sent', sent(giulia, 'La prova finisce tra 3 giorni', trialEnding, { emailType: 'trial_ending', contentMode: 'exact' })],
     [22, emma.id, 'subscription.plan_changed', { from: 'essential', to: 'premium', ip: '203.0.113.0' }],
     [22, emma.id, 'stripe.webhook.processed', { type: 'customer.subscription.updated' }],
     [28, null, 'stripe.webhook.attention', { code: 'paid_without_account', type: 'checkout.session.completed', detail: 'Paid session without a matching account' }],
@@ -246,7 +250,7 @@ async function createAuditTrail(users: Users): Promise<void> {
     [96, giulia.id, 'account.activated', { signupLocale: 'it', source: 'direct', ip: '198.51.100.0' }],
     [288, lucia.id, 'email.suppressed', { to: lucia.email, reason: 'Transient' }],
     // Kept 90 days: also overdue.
-    [92 * DAY, emma.id, 'email.sent', sent(emma, 'trial_ending', 'Your trial ends in 3 days', { previewHtml: overdue, previewText: htmlToPlainText(overdue), contentMode: 'exact', contentRedactionReason: null })],
+    [92 * DAY, lucia.id, 'email.sent', sent(lucia, 'Tu prueba termina en 3 días', overdue, { emailType: 'trial_ending', contentMode: 'exact' })],
     [299 * DAY, admin.id, '2fa.enabled', {}],
   ];
   await prisma.auditLog.createMany({
@@ -272,7 +276,7 @@ async function createAuditTrail(users: Users): Promise<void> {
   await prisma.auditLog.create({
     data: {
       userId: giulia.id, action: 'email.queued_dlq', createdAt: ago(10),
-      metadata: sent(giulia, 'reminders', queued.subject, { status: 'queued_dlq', error: 'Connection timeout', dlqId: queued.id, previewHtml: html, previewText: queued.text, contentMode: 'exact', contentRedactionReason: null }) as Prisma.InputJsonObject,
+      metadata: sent(giulia, queued.subject, html, { emailType: 'reminders', contentMode: 'exact' }, { status: 'queued_dlq', error: 'Connection timeout', dlqId: queued.id }),
     },
   });
 }
