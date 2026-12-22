@@ -1,34 +1,19 @@
 'use client';
 
-import type { ComponentProps } from 'react';
-
-import { FormEvent, useState } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
-import { Bug, CheckCircle2, Loader2, Send, ShieldCheck } from 'lucide-react';
+import { Bug, Loader2, Send } from 'lucide-react';
 import { AppModal } from '@/components/ui/AppModal';
-import { BUG_REPORT_LIMITS } from '@/lib/bug-report-constants';
+import { BUG_REPORT_LIMITS as LIMITS } from '@/lib/bug-report-constants';
+import { emailError } from '@/lib/validation';
 
-type Severity = 'low' | 'medium' | 'high' | 'critical';
+const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
+const CONTEXT_ITEMS = ['page', 'browser', 'screen', 'theme', 'language', 'timeZone', 'plan'] as const;
 
-type FormState = {
-  reporterName: string;
-  reporterEmail: string;
-  title: string;
-  description: string;
-  stepsToReproduce: string;
-  expectedBehavior: string;
-  actualBehavior: string;
-  severity: Severity;
-  contextIncluded: boolean;
-};
-
-type FormErrors = Partial<Record<'reporterEmail' | 'title' | 'description', string>>;
-type TouchedFields = Partial<Record<'reporterEmail' | 'title' | 'description', boolean>>;
-
-const INITIAL_FORM_STATE: FormState = {
+const EMPTY_FORM = {
   reporterName: '',
   reporterEmail: '',
   title: '',
@@ -36,98 +21,111 @@ const INITIAL_FORM_STATE: FormState = {
   stepsToReproduce: '',
   expectedBehavior: '',
   actualBehavior: '',
-  severity: 'medium',
+  severity: 'medium' as (typeof SEVERITIES)[number],
   contextIncluded: true,
 };
+type FormState = typeof EMPTY_FORM;
 
-const SEVERITIES: Severity[] = ['low', 'medium', 'high', 'critical'];
+/** What the server refuses a report without, in the order of the screen. */
+const REQUIRED_FIELDS = ['reporterEmail', 'title', 'description'] as const;
+type RequiredField = (typeof REQUIRED_FIELDS)[number];
+
+const DETAIL_FIELDS = [
+  { key: 'expectedBehavior', text: 'expected', className: '' },
+  { key: 'actualBehavior', text: 'actual', className: '' },
+  { key: 'stepsToReproduce', text: 'steps', className: 'sm:col-span-2' },
+] as const;
+
+const INPUT_CLASS = 'auth-input-base app-form-input auth-input-neutral';
+const BOX_CLASS = 'rounded-[18px] border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]';
+
+const fieldId = (key: keyof FormState) => `bug-report-${key}`;
 
 function getColorScheme(): 'light' | 'dark' | 'system' {
-  if (typeof document === 'undefined') return 'system';
-  if (document.documentElement.classList.contains('dark')) return 'dark';
-  if (document.documentElement.classList.contains('light')) return 'light';
-  return 'system';
+  const { classList } = document.documentElement;
+  if (classList.contains('dark')) return 'dark';
+  return classList.contains('light') ? 'light' : 'system';
 }
 
 function collectContext() {
-  if (typeof window === 'undefined') return undefined;
-
   return {
-    pageUrl: window.location.href.slice(0, BUG_REPORT_LIMITS.pageUrlMax),
-    pathname: window.location.pathname.slice(0, BUG_REPORT_LIMITS.pathnameMax),
-    userAgent: window.navigator.userAgent.slice(0, BUG_REPORT_LIMITS.userAgentMax),
+    pageUrl: window.location.href.slice(0, LIMITS.pageUrlMax),
+    pathname: window.location.pathname.slice(0, LIMITS.pathnameMax),
+    userAgent: window.navigator.userAgent.slice(0, LIMITS.userAgentMax),
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
     colorScheme: getColorScheme(),
-    timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone || '').slice(0, BUG_REPORT_LIMITS.timezoneMax),
+    timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone || '').slice(0, LIMITS.timezoneMax),
   };
 }
 
-function BugReportDialogContent({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+/** One line under a field: its error, or how much is still missing. The line
+ *  stays when there is nothing to say, so that the fields below do not move. */
+function FieldHelp({ field, error, hint }: { field: RequiredField; error?: string; hint?: string }) {
+  return (
+    <p
+      id={`${fieldId(field)}-help`}
+      className={`mt-1.5 min-h-4 text-xs leading-4 ${error ? 'font-medium text-rose-600 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}`}
+    >
+      {error ?? hint}
+    </p>
+  );
+}
+
+export function BugReportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const locale = useLocale();
   const t = useTranslations('bugReport');
   const { status } = useSession();
-  const [form, setForm] = useState<FormState>(INITIAL_FORM_STATE);
-  const [touched, setTouched] = useState<TouchedFields>({});
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+  // Outlives the window: Escape or a click beside it must not lose the text.
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [left, setLeft] = useState<Partial<Record<RequiredField, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  // An account already says who is writing.
   const requiresReporter = status !== 'authenticated';
-  const errors = validateForm(form);
-  const visibleErrors: FormErrors = {
-    reporterEmail: (submitAttempted || touched.reporterEmail) ? errors.reporterEmail : undefined,
-    title: (submitAttempted || touched.title) ? errors.title : undefined,
-    description: (submitAttempted || touched.description) ? errors.description : undefined,
+  const tooShort = {
+    title: form.title.trim().length < LIMITS.titleMin,
+    description: form.description.trim().length < LIMITS.descriptionMin,
   };
-  const titleLength = form.title.trim().length;
-  const descriptionLength = form.description.trim().length;
-  const isFormValid = Object.keys(errors).length === 0;
+  const errors: Partial<Record<RequiredField, string>> = {
+    ...(requiresReporter && emailError(form.reporterEmail) !== null && { reporterEmail: t('errors.reporterEmail') }),
+    ...(tooShort.title && { title: t('errors.title', { min: LIMITS.titleMin }) }),
+    ...(tooShort.description && { description: t('errors.description', { min: LIMITS.descriptionMin }) }),
+  };
+  // Not while someone is still typing their first letters.
+  const shownError = (field: RequiredField) => (submitted || left[field] ? errors[field] : undefined);
+  const alert = failure ?? (submitted && Object.keys(errors).length > 0 ? t('errors.fields') : null);
 
-  function updateField<Key extends keyof FormState>(key: Key, value: FormState[Key]) {
-    setForm((current) => ({ ...current, [key]: value }));
-    if (key === 'reporterEmail' || key === 'title' || key === 'description') {
-      setTouched((current) => ({ ...current, [key]: true }));
-    }
-  }
+  const fieldProps = (key: Exclude<keyof FormState, 'severity' | 'contextIncluded'>) => ({
+    id: fieldId(key),
+    value: form[key],
+    onChange: (event: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: event.target.value })),
+  });
+  const requiredProps = (field: RequiredField) => ({
+    ...fieldProps(field),
+    onBlur: () => setLeft((current) => ({ ...current, [field]: true })),
+    required: true,
+    'aria-invalid': Boolean(shownError(field)),
+    'aria-describedby': `${fieldId(field)}-help`,
+  });
 
-  function validateForm(state: FormState): FormErrors {
-    const nextErrors: FormErrors = {};
-    const reporterEmail = state.reporterEmail.trim();
-    const title = state.title.trim();
-    const description = state.description.trim();
-
-    if (requiresReporter && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
-      nextErrors.reporterEmail = t('errors.reporterEmail');
-    }
-    if (title.length < BUG_REPORT_LIMITS.titleMin) {
-      nextErrors.title = t('errors.title', { min: BUG_REPORT_LIMITS.titleMin });
-    }
-    if (description.length < BUG_REPORT_LIMITS.descriptionMin) {
-      nextErrors.description = t('errors.description', { min: BUG_REPORT_LIMITS.descriptionMin });
-    }
-
-    return nextErrors;
-  }
-
-  function closeAndReset() {
-    if (loading) return;
-    setForm(INITIAL_FORM_STATE);
-    setTouched({});
-    setSubmitAttempted(false);
+  function dismiss() {
+    setLeft({});
+    setSubmitted(false);
+    setFailure(null);
     onClose();
   }
+  const close = () => { if (!loading) dismiss(); };
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SyntheticEvent) {
     event.preventDefault();
-    setSubmitAttempted(true);
-    const nextErrors = validateForm(form);
-    if (Object.keys(nextErrors).length > 0) {
-      toast.error(t('toast.formError'));
+    setSubmitted(true);
+    setFailure(null);
+    const firstError = REQUIRED_FIELDS.find((field) => errors[field]);
+    if (firstError) {
+      document.getElementById(fieldId(firstError))?.focus();
       return;
     }
 
@@ -135,9 +133,10 @@ function BugReportDialogContent({
     try {
       const response = await fetch('/api/bug-reports', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
+        // A phone in a tunnel is not offline: without a limit, the window would
+        // stay on its spinner, with no way to close it.
+        signal: AbortSignal.timeout(20_000),
         body: JSON.stringify({
           ...form,
           reporterName: requiresReporter ? form.reporterName : undefined,
@@ -145,36 +144,29 @@ function BugReportDialogContent({
           context: form.contextIncluded ? collectContext() : undefined,
         }),
       });
-
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        // The API returns machine codes (or Zod validation text), never
-        // user-facing copy — always surface the localized generic message so
-        // es/it users never see a raw French/English string.
-        toast.error(
+        // The API answers with a code, never with a sentence to show.
+        setFailure(
           response.status === 429 && typeof body.retryMinutes === 'number'
-            ? t('toast.rateLimited', { minutes: body.retryMinutes })
-            : t('toast.error'),
+            ? t('errors.rateLimited', { minutes: body.retryMinutes })
+            : t('errors.send'),
         );
         return;
       }
-
-      toast.success(t('toast.success', { reference: body.reference ?? t('toast.defaultReference') }));
-      setForm(INITIAL_FORM_STATE);
-      setTouched({});
-      setSubmitAttempted(false);
-      onClose();
+      // Long enough to copy the reference.
+      toast.success(t('success', { reference: body.reference }), { duration: 10_000 });
+      setForm(EMPTY_FORM);
+      dismiss();
     } catch {
-      // Connection lost: the browser's own message is in English.
-      toast.error(t('toast.error'));
+      // Connection lost, or too slow: the browser's own message is in English.
+      setFailure(t('errors.send'));
     } finally {
       setLoading(false);
     }
   }
 
-  if (!open) {
-    return null;
-  }
+  if (!open) return null;
 
   return (
     <AppModal
@@ -183,254 +175,132 @@ function BugReportDialogContent({
       description={t('description')}
       icon={<Bug aria-hidden="true" className="h-5 w-5" />}
       closeLabel={t('close')}
-      onClose={closeAndReset}
-      onBackdropClick={closeAndReset}
+      onClose={close}
+      onBackdropClick={close}
       size="xl"
       stickyHeader
       footer={
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-            {t('footerPrivacy')}{' '}
-            <Link
-              href={`/${locale}/legal/privacy`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-orange-600 underline-offset-2 hover:underline dark:text-orange-300"
-            >
-              {t('privacyPolicyLink')}
-            </Link>
-          </p>
-          <div className="flex items-center justify-end gap-2">
+          <p role="alert" className="text-sm font-medium text-rose-600 empty:hidden dark:text-rose-300">{alert}</p>
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
             <button
               type="button"
-              onClick={closeAndReset}
+              onClick={close}
               disabled={loading}
-              className="app-control inline-flex items-center justify-center rounded-[16px] px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50 dark:text-slate-200"
+              className="app-control inline-flex min-h-11 items-center justify-center rounded-[16px] px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50 dark:text-slate-200"
             >
               {t('cancel')}
             </button>
             <button
               type="submit"
               form="bug-report-form"
-              disabled={loading || !isFormValid}
-              className="inline-flex items-center justify-center gap-2 rounded-[16px] bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_18px_34px_-24px_rgba(234,88,12,0.9)] transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={loading}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_18px_34px_-24px_rgba(234,88,12,0.9)] transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? (
-                <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send aria-hidden="true" className="h-4 w-4" />
-              )}
+              {loading ? <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" /> : <Send aria-hidden="true" className="h-4 w-4" />}
               {t('submit')}
             </button>
           </div>
         </div>
       }
     >
-      <form id="bug-report-form" onSubmit={handleSubmit} noValidate className="space-y-5">
-        <div className="rounded-[22px] border border-orange-500/15 bg-orange-500/[0.04] p-4 dark:border-orange-400/15 dark:bg-orange-400/[0.06]">
-          <div className="flex gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-orange-600 text-white shadow-[0_16px_30px_-22px_rgba(234,88,12,0.8)]">
-              <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-950 dark:text-white">{t('privacyTitle')}</p>
-              <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {t(requiresReporter ? 'privacyDescriptionPublic' : 'privacyDescription')}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {requiresReporter ? (
+      <form id="bug-report-form" onSubmit={handleSubmit} noValidate className="space-y-4">
+        {requiresReporter && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="bug-report-reporter-name" className="app-form-label">
-                {t('fields.reporterName.label')}
-              </label>
-              <input
-                id="bug-report-reporter-name"
-                value={form.reporterName}
-                onChange={(event) => updateField('reporterName', event.target.value)}
-                maxLength={BUG_REPORT_LIMITS.reporterNameMax}
-                autoComplete="name"
-                placeholder={t('fields.reporterName.placeholder')}
-                className="auth-input-base app-form-input auth-input-neutral"
-              />
+              <label htmlFor={fieldId('reporterName')} className="app-form-label">{t('fields.reporterName.label')}</label>
+              <input {...fieldProps('reporterName')} maxLength={LIMITS.reporterNameMax} autoComplete="name" className={INPUT_CLASS} />
             </div>
-
             <div>
-              <label htmlFor="bug-report-reporter-email" className="app-form-label">
-                {t('fields.reporterEmail.label')}
-              </label>
+              <label htmlFor={fieldId('reporterEmail')} className="app-form-label">{t('fields.reporterEmail.label')}</label>
               <input
-                id="bug-report-reporter-email"
+                {...requiredProps('reporterEmail')}
                 type="email"
-                value={form.reporterEmail}
-                onChange={(event) => updateField('reporterEmail', event.target.value)}
-                onBlur={() => { setTouched((current) => ({ ...current, reporterEmail: true })); }}
-                maxLength={BUG_REPORT_LIMITS.reporterEmailMax}
+                maxLength={200}
                 autoComplete="email"
-                required
                 placeholder={t('fields.reporterEmail.placeholder')}
-                aria-invalid={!!visibleErrors.reporterEmail}
-                aria-describedby={visibleErrors.reporterEmail ? 'bug-report-reporter-email-error' : undefined}
-                className="auth-input-base app-form-input auth-input-neutral"
+                className={INPUT_CLASS}
               />
-              {visibleErrors.reporterEmail ? (
-                <p id="bug-report-reporter-email-error" className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-300">
-                  {visibleErrors.reporterEmail}
-                </p>
-              ) : null}
+              <FieldHelp field="reporterEmail" error={shownError('reporterEmail')} />
             </div>
           </div>
-        ) : null}
+        )}
 
         <div className="grid gap-4 sm:grid-cols-[1fr_220px]">
           <div>
-            <label htmlFor="bug-report-title" className="app-form-label">
-              {t('fields.title.label')}
-            </label>
+            <label htmlFor={fieldId('title')} className="app-form-label">{t('fields.title.label')}</label>
             <input
-              id="bug-report-title"
-              value={form.title}
-              onChange={(event) => updateField('title', event.target.value)}
-              onBlur={() => { setTouched((current) => ({ ...current, title: true })); }}
-              minLength={BUG_REPORT_LIMITS.titleMin}
-              maxLength={BUG_REPORT_LIMITS.titleMax}
-              required
+              {...requiredProps('title')}
+              maxLength={LIMITS.titleMax}
               placeholder={t('fields.title.placeholder')}
-              aria-invalid={!!visibleErrors.title}
-              aria-describedby="bug-report-title-help"
-              className="auth-input-base app-form-input auth-input-neutral"
+              className={INPUT_CLASS}
             />
-            <p
-              id="bug-report-title-help"
-              className={`mt-1.5 text-xs ${visibleErrors.title ? 'font-medium text-rose-600 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}`}
-            >
-              {visibleErrors.title ?? t('fields.title.hint', { count: titleLength, min: BUG_REPORT_LIMITS.titleMin })}
-            </p>
+            <FieldHelp
+              field="title"
+              error={shownError('title')}
+              hint={tooShort.title ? t('fields.title.hint', { min: LIMITS.titleMin }) : undefined}
+            />
           </div>
-
           <div>
-            <label htmlFor="bug-report-severity" className="app-form-label">
-              {t('fields.severity.label')}
-            </label>
+            <label htmlFor={fieldId('severity')} className="app-form-label">{t('fields.severity.label')}</label>
             <select
-              id="bug-report-severity"
+              id={fieldId('severity')}
               value={form.severity}
-              onChange={(event) => updateField('severity', event.target.value as Severity)}
-              className="auth-input-base app-form-input auth-input-neutral"
+              onChange={(event) => setForm((current) => ({ ...current, severity: event.target.value as FormState['severity'] }))}
+              className={INPUT_CLASS}
             >
-              {SEVERITIES.map((severity) => (
-                <option key={severity} value={severity}>
-                  {t(`severity.${severity}`)}
-                </option>
-              ))}
+              {SEVERITIES.map((severity) => <option key={severity} value={severity}>{t(`severity.${severity}`)}</option>)}
             </select>
           </div>
         </div>
 
         <div>
-          <label htmlFor="bug-report-description" className="app-form-label">
-            {t('fields.description.label')}
-          </label>
+          <label htmlFor={fieldId('description')} className="app-form-label">{t('fields.description.label')}</label>
           <textarea
-            id="bug-report-description"
-            value={form.description}
-            onChange={(event) => updateField('description', event.target.value)}
-            onBlur={() => { setTouched((current) => ({ ...current, description: true })); }}
-            minLength={BUG_REPORT_LIMITS.descriptionMin}
-            maxLength={BUG_REPORT_LIMITS.descriptionMax}
+            {...requiredProps('description')}
+            maxLength={LIMITS.descriptionMax}
             rows={5}
-            required
             placeholder={t('fields.description.placeholder')}
-            aria-invalid={!!visibleErrors.description}
-            aria-describedby="bug-report-description-help"
-            className="auth-input-base app-form-input auth-input-neutral min-h-[9rem] resize-y"
+            className={`${INPUT_CLASS} min-h-[9rem] resize-y`}
           />
-          <p
-            id="bug-report-description-help"
-            className={`mt-1.5 text-xs ${visibleErrors.description ? 'font-medium text-rose-600 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'}`}
-          >
-            {visibleErrors.description ?? t('fields.description.hint', { count: descriptionLength, min: BUG_REPORT_LIMITS.descriptionMin })}
-          </p>
+          <FieldHelp
+            field="description"
+            error={shownError('description')}
+            hint={tooShort.description ? t('fields.description.hint', { min: LIMITS.descriptionMin }) : undefined}
+          />
         </div>
 
-        <details className="rounded-[18px] border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
-          <summary className="cursor-pointer text-sm font-semibold text-slate-950 dark:text-white">
-            {t('details.title')}
-          </summary>
-          <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-            {t('details.description')}
-          </p>
+        <details className={BOX_CLASS}>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-950 dark:text-white">{t('details.title')}</summary>
+          <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{t('details.description')}</p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="bug-report-expected" className="app-form-label">
-                {t('fields.expected.label')}
-              </label>
-              <textarea
-                id="bug-report-expected"
-                value={form.expectedBehavior}
-                onChange={(event) => updateField('expectedBehavior', event.target.value)}
-                maxLength={BUG_REPORT_LIMITS.detailMax}
-                rows={3}
-                placeholder={t('fields.expected.placeholder')}
-                className="auth-input-base app-form-input auth-input-neutral min-h-[7rem] resize-y"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="bug-report-actual" className="app-form-label">
-                {t('fields.actual.label')}
-              </label>
-              <textarea
-                id="bug-report-actual"
-                value={form.actualBehavior}
-                onChange={(event) => updateField('actualBehavior', event.target.value)}
-                maxLength={BUG_REPORT_LIMITS.detailMax}
-                rows={3}
-                placeholder={t('fields.actual.placeholder')}
-                className="auth-input-base app-form-input auth-input-neutral min-h-[7rem] resize-y"
-              />
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <label htmlFor="bug-report-steps" className="app-form-label">
-              {t('fields.steps.label')}
-            </label>
-            <textarea
-              id="bug-report-steps"
-              value={form.stepsToReproduce}
-              onChange={(event) => updateField('stepsToReproduce', event.target.value)}
-              maxLength={BUG_REPORT_LIMITS.detailMax}
-              rows={3}
-              placeholder={t('fields.steps.placeholder')}
-              className="auth-input-base app-form-input auth-input-neutral min-h-[7rem] resize-y"
-            />
+            {DETAIL_FIELDS.map(({ key, text, className }) => (
+              <div key={key} className={className}>
+                <label htmlFor={fieldId(key)} className="app-form-label">{t(`fields.${text}.label`)}</label>
+                <textarea
+                  {...fieldProps(key)}
+                  maxLength={LIMITS.detailMax}
+                  rows={3}
+                  placeholder={t(`fields.${text}.placeholder`)}
+                  className={`${INPUT_CLASS} min-h-[7rem] resize-y`}
+                />
+              </div>
+            ))}
           </div>
         </details>
 
-        <div className="rounded-[18px] border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.03]">
+        <div className={BOX_CLASS}>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p
-                id="bug-report-context-label"
-                className="flex items-center gap-2 text-sm font-semibold text-slate-950 dark:text-white"
-              >
-                <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-emerald-500" />
-                {t('context.label')}
-              </p>
-              <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                {t('context.description', { locale: locale.toUpperCase() })}
-              </p>
+              <p id="bug-report-context-label" className="text-sm font-semibold text-slate-950 dark:text-white">{t('context.label')}</p>
+              <p className="mt-1 text-sm leading-6 text-slate-600 dark:text-slate-300">{t('context.description')}</p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={form.contextIncluded}
               aria-labelledby="bug-report-context-label"
-              onClick={() => updateField('contextIncluded', !form.contextIncluded)}
+              onClick={() => setForm((current) => ({ ...current, contextIncluded: !current.contextIncluded }))}
               className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors ${
                 form.contextIncluded
                   ? 'border-orange-500/30 bg-orange-600'
@@ -439,37 +309,38 @@ function BugReportDialogContent({
             >
               <span
                 aria-hidden="true"
-                className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${
-                  form.contextIncluded ? 'translate-x-5' : 'translate-x-1'
-                }`}
+                className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform ${form.contextIncluded ? 'translate-x-5' : 'translate-x-1'}`}
               />
             </button>
           </div>
-          <div className="mt-3 rounded-[14px] border border-slate-200/80 bg-white/70 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-            <p className={`text-xs font-semibold ${form.contextIncluded ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}`}>
-              {form.contextIncluded ? t('context.statusOn') : t('context.statusOff')}
-            </p>
-            {form.contextIncluded ? (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {['page', 'browser', 'screen', 'theme', 'language'].map((item) => (
-                  <span
-                    key={item}
-                    className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
-                  >
-                    {item === 'language'
-                      ? t(`context.items.${item}`, { locale: locale.toUpperCase() })
-                      : t(`context.items.${item}`)}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-          </div>
+          {form.contextIncluded ? (
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {CONTEXT_ITEMS.filter((item) => item !== 'plan' || !requiresReporter).map((item) => (
+                <li
+                  key={item}
+                  className="rounded-full border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300"
+                >
+                  {t(`context.items.${item}`, { locale: locale.toUpperCase() })}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-xs font-semibold text-slate-500 dark:text-slate-400">{t('context.off')}</p>
+          )}
         </div>
+
+        <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+          {t('privacy')}{' '}
+          <Link
+            href={`/${locale}/legal/privacy`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-orange-600 underline-offset-2 hover:underline dark:text-orange-300"
+          >
+            {t('privacyPolicyLink')}
+          </Link>
+        </p>
       </form>
     </AppModal>
   );
-}
-
-export function BugReportDialog(props: ComponentProps<typeof BugReportDialogContent>) {
-  return <BugReportDialogContent {...props} />;
 }

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { Prisma } from '@/lib/generated/prisma/client';
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
@@ -90,6 +89,11 @@ describe('what it refuses', () => {
     expect(await response.json()).toEqual({ error: 'email_required' });
   });
 
+  it.each(['emma@example.c', 'emma..clarke@example.com', 'josé@example.com', 'x<emma@example.com>'])('an address the form refuses too: %s', async (reporterEmail) => {
+    expect((await post({ ...VALID, reporterEmail })).status).toBe(400);
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it('a page address that is not http(s): the back office turns it into a link', async () => {
     const response = await post({ ...VALID, reporterEmail: 'a@example.com', context: { ...CONTEXT, pageUrl: 'javascript:alert(1)' } });
     expect(response.status).toBe(400);
@@ -154,11 +158,10 @@ describe('a signed-in customer', () => {
     mocks.user.mockResolvedValue({ id: 'user-1', email: 'emma@example.com', name: 'Emma', locale: 'pt', subscription: { plan: 'premium', status: 'active' } });
     await post({ ...VALID, contextIncluded: false, context: CONTEXT });
 
-    const { userId, emailSnapshot, nameSnapshot, title, description, severity, contextIncluded, metadata, ...rest } = stored();
+    const { userId, emailSnapshot, nameSnapshot, title, description, severity, contextIncluded, ...rest } = stored();
     expect({ userId, emailSnapshot, nameSnapshot, title, description, severity, contextIncluded }).toEqual({
       ...VALID, userId: 'user-1', emailSnapshot: 'emma@example.com', nameSnapshot: 'Emma', contextIncluded: false,
     });
-    expect(metadata).toBe(Prisma.JsonNull);
     expect(Object.values(rest).filter((value) => value !== null)).toEqual([]);
 
     await runAfterTasks();

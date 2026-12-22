@@ -1,18 +1,15 @@
 {
-  "title": "Report a bug",
-  "description": "Just describe what isn’t working. The team will receive your message and the page info if you leave the option checked.",
-  "close": "Close the bug report window",
+  "title": "Report a problem",
+  "description": "Say what isn’t working, in your own words.",
+  "close": "Close this window",
   "cancel": "Cancel",
   "submit": "Send",
-  "footerPrivacy": "Attachments are not accepted here. Don’t paste any sensitive personal data.",
+  "success": "Report sent. Reference: {reference}",
+  "privacy": "Please don’t paste any sensitive personal data.",
   "privacyPolicyLink": "View the privacy policy",
-  "privacyTitle": "What gets sent",
-  "privacyDescription": "Your message, your account, and the page info if the option is checked. No files, cookies, or passwords.",
-  "privacyDescriptionPublic": "Your message, your email, and the page info if the option is checked. No files, cookies, or passwords.",
   "fields": {
     "reporterName": {
-      "label": "Your name",
-      "placeholder": "Your name"
+      "label": "Your name"
     },
     "reporterEmail": {
       "label": "Contact email",
@@ -20,8 +17,8 @@
     },
     "title": {
       "label": "Issue title",
-      "placeholder": "E.g. The shopping list no longer displays",
-      "hint": "{count}/{min} characters minimum."
+      "placeholder": "E.g. The price does not change",
+      "hint": "At least {min} characters."
     },
     "severity": {
       "label": "Impact"
@@ -29,7 +26,7 @@
     "description": {
       "label": "Description",
       "placeholder": "Explain what happened, from which page, and whether the issue is reproducible.",
-      "hint": "{count}/{min} characters minimum. One sentence is enough."
+      "hint": "At least {min} characters. One sentence is enough."
     },
     "expected": {
       "label": "Expected result",
@@ -56,27 +53,24 @@
   },
   "context": {
     "label": "Attach the page’s technical info",
-    "description": "This option helps the team reproduce the bug without asking you again for the page and environment you used.",
-    "statusOn": "Enabled: this info will be attached to the report.",
-    "statusOff": "Disabled: only your message will be sent.",
+    "description": "It shows the team the page and the browser you were using. Never a file, a cookie or a password.",
+    "off": "Only your message will be sent.",
     "items": {
       "page": "Current page",
       "browser": "Browser",
       "screen": "Screen size",
       "theme": "Theme",
-      "language": "Language {locale}"
+      "language": "Language {locale}",
+      "timeZone": "Time zone",
+      "plan": "Plan"
     }
   },
   "errors": {
     "reporterEmail": "Add a valid email so the team can get back to you.",
     "title": "The title must be at least {min} characters.",
-    "description": "The description must be at least {min} characters."
-  },
-  "toast": {
-    "success": "Bug submitted. Reference: {reference}",
-    "error": "Unable to send the report",
-    "formError": "Fix the highlighted fields.",
-    "rateLimited": "Too many reports sent. Try again in {minutes} min.",
-    "defaultReference": "BUG"
+    "description": "The description must be at least {min} characters.",
+    "fields": "Fix the highlighted fields.",
+    "send": "The report could not be sent. Your text is still here: try again.",
+    "rateLimited": "Too many reports sent. Try again in {minutes} min."
   }
 }

@@ -1,18 +1,15 @@
 {
-  "title": "Segnala un bug",
-  "description": "Descrivi semplicemente cosa non funziona. Il team riceverà il tuo messaggio e le informazioni sulla pagina se lasci l’opzione selezionata.",
-  "close": "Chiudi la finestra di segnalazione",
+  "title": "Segnala un problema",
+  "description": "Racconta cosa non funziona, con parole tue.",
+  "close": "Chiudi questa finestra",
   "cancel": "Annulla",
   "submit": "Invia",
-  "footerPrivacy": "Qui non è accettato alcun allegato. Non incollare dati personali sensibili.",
+  "success": "Segnalazione inviata. Riferimento: {reference}",
+  "privacy": "Non incollare dati personali sensibili.",
   "privacyPolicyLink": "Consulta l’informativa sulla privacy",
-  "privacyTitle": "Cosa viene inviato",
-  "privacyDescription": "Il tuo messaggio, il tuo account e le informazioni sulla pagina se l’opzione è selezionata. Nessun file, cookie o password.",
-  "privacyDescriptionPublic": "Il tuo messaggio, la tua email e le informazioni sulla pagina se l’opzione è selezionata. Nessun file, cookie o password.",
   "fields": {
     "reporterName": {
-      "label": "Il tuo nome",
-      "placeholder": "Il tuo nome"
+      "label": "Il tuo nome"
     },
     "reporterEmail": {
       "label": "Email di contatto",
@@ -20,8 +17,8 @@
     },
     "title": {
       "label": "Titolo del problema",
-      "placeholder": "Es. La lista della spesa non si visualizza più",
-      "hint": "{count}/{min} caratteri minimo."
+      "placeholder": "Es. Il prezzo non cambia",
+      "hint": "Almeno {min} caratteri."
     },
     "severity": {
       "label": "Impatto"
@@ -29,7 +26,7 @@
     "description": {
       "label": "Descrizione",
       "placeholder": "Spiega cosa è successo, da quale pagina e se il problema è riproducibile.",
-      "hint": "{count}/{min} caratteri minimo. Basta una frase."
+      "hint": "Almeno {min} caratteri. Basta una frase."
     },
     "expected": {
       "label": "Risultato atteso",
@@ -56,27 +53,24 @@
   },
   "context": {
     "label": "Allega le informazioni tecniche della pagina",
-    "description": "Questa opzione aiuta il team a riprodurre il bug senza chiederti di nuovo la pagina e l’ambiente utilizzati.",
-    "statusOn": "Attivato: queste informazioni saranno allegate alla segnalazione.",
-    "statusOff": "Disattivato: sarà inviato solo il tuo messaggio.",
+    "description": "Mostrano al team la pagina e il browser che stavi usando. Mai un file, un cookie o una password.",
+    "off": "Sarà inviato solo il tuo messaggio.",
     "items": {
       "page": "Pagina attuale",
       "browser": "Browser",
       "screen": "Dimensione dello schermo",
       "theme": "Tema",
-      "language": "Lingua {locale}"
+      "language": "Lingua {locale}",
+      "timeZone": "Fuso orario",
+      "plan": "Piano"
     }
   },
   "errors": {
     "reporterEmail": "Aggiungi un’email valida affinché il team possa risponderti.",
     "title": "Il titolo deve contenere almeno {min} caratteri.",
-    "description": "La descrizione deve contenere almeno {min} caratteri."
-  },
-  "toast": {
-    "success": "Bug inviato. Riferimento: {reference}",
-    "error": "Impossibile inviare la segnalazione",
-    "formError": "Correggi i campi indicati.",
-    "rateLimited": "Troppe segnalazioni inviate. Riprova tra {minutes} min.",
-    "defaultReference": "BUG"
+    "description": "La descrizione deve contenere almeno {min} caratteri.",
+    "fields": "Correggi i campi indicati.",
+    "send": "Non è stato possibile inviare la segnalazione. Il tuo testo è ancora qui: riprova.",
+    "rateLimited": "Troppe segnalazioni inviate. Riprova tra {minutes} min."
   }
 }

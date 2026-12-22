@@ -203,6 +203,9 @@ export function UserMenu() {
         <button
           ref={(el: HTMLButtonElement | null) => { menuItemsRef.current[navEntries.length] = el; }}
           onClick={() => {
+            // This entry goes away with the menu. The window gives the keyboard
+            // back to what had it when it opened: that must still be there.
+            triggerRef.current?.focus();
             setIsOpen(false);
             setBugReportOpen(true);
           }}

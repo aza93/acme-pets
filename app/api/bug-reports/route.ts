@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse, after } from 'next/server';
-import { Prisma } from '@/lib/generated/prisma/client';
 import * as Sentry from '@sentry/nextjs';
 import { guardPublicJson } from '@/lib/api/public-json';
 import { getAuthSession } from '@/lib/auth';
@@ -11,7 +10,7 @@ import { logger } from '@/lib/logger';
 import { RATE_LIMIT_PROFILES } from '@/lib/rate-limit';
 import { BugReportCreateSchema } from '@/lib/schemas';
 import { sanitizeInput } from '@/lib/validation';
-import { BUG_REPORT_LIMITS, type BugReportMetadata } from '@/lib/bug-report-constants';
+import { BUG_REPORT_LIMITS } from '@/lib/bug-report-constants';
 
 function sanitizedText(value: string): string {
   return sanitizeInput(value);
@@ -66,7 +65,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'user_not_found' }, { status: 404 });
     }
 
-    const publicEmail = form.reporterEmail?.trim().toLowerCase() || null;
+    const publicEmail = form.reporterEmail || null;
     const publicName = nullableSanitizedText(form.reporterName);
     if (!user && !publicEmail) {
       return NextResponse.json({ error: 'email_required' }, { status: 400 });
@@ -110,13 +109,6 @@ export async function POST(request: NextRequest) {
         planSnapshot: contextIncluded ? user?.subscription?.plan ?? null : null,
         subscriptionStatusSnapshot: contextIncluded ? user?.subscription?.status ?? null : null,
         appVersion: contextIncluded ? appVersion : null,
-        sentryEventId: nullableContextText(context?.sentryEventId, BUG_REPORT_LIMITS.sentryEventIdMax),
-        metadata: contextIncluded
-          ? (({
-              source: 'in_app',
-              contextConsent: true,
-            } satisfies BugReportMetadata) as unknown as Prisma.InputJsonValue)
-          : Prisma.JsonNull,
       },
     });
 

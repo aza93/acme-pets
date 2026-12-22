@@ -35,12 +35,12 @@ const BugReportContextSchema = z.object({
   viewportHeight: z.number().int().min(0).max(BUG_REPORT_LIMITS.viewportMax).optional(),
   colorScheme: z.enum(['light', 'dark', 'system']).optional(),
   timezone: z.string().trim().max(BUG_REPORT_LIMITS.timezoneMax, 'Time zone too long').optional().or(z.literal('')),
-  sentryEventId: z.string().trim().max(BUG_REPORT_LIMITS.sentryEventIdMax, 'Event id too long').optional().or(z.literal('')),
 }).optional();
 
 export const BugReportCreateSchema = z.object({
   reporterName: z.string().trim().max(BUG_REPORT_LIMITS.reporterNameMax, 'Name too long').optional().or(z.literal('')),
-  reporterEmail: z.string().trim().max(BUG_REPORT_LIMITS.reporterEmailMax, 'E-mail too long').email('Invalid e-mail').optional().or(z.literal('')),
+  // The same function as the form, for the same reason. An account sends none.
+  reporterEmail: z.string().max(200).refine((value) => value === '' || emailError(value) === null, 'Invalid e-mail').transform(normalizeEmail).optional(),
   title: z.string().trim().min(BUG_REPORT_LIMITS.titleMin, 'Title too short').max(BUG_REPORT_LIMITS.titleMax, 'Title too long'),
   description: z.string().trim().min(BUG_REPORT_LIMITS.descriptionMin, 'Description too short').max(BUG_REPORT_LIMITS.descriptionMax, 'Description too long'),
   stepsToReproduce: z.string().trim().max(BUG_REPORT_LIMITS.detailMax, 'Steps too long').optional().or(z.literal('')),

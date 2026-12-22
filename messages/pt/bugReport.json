@@ -1,18 +1,15 @@
 {
-  "title": "Reportar um erro",
-  "description": "Descreva simplesmente o que não está a funcionar. A equipa receberá a sua mensagem e as informações da página se deixar a opção assinalada.",
-  "close": "Fechar a janela de reporte",
+  "title": "Comunicar um problema",
+  "description": "Diga o que não está a funcionar, por palavras suas.",
+  "close": "Fechar esta janela",
   "cancel": "Cancelar",
   "submit": "Enviar",
-  "footerPrivacy": "Não são aceites anexos aqui. Não cole dados pessoais sensíveis.",
+  "success": "Mensagem enviada. Referência: {reference}",
+  "privacy": "Não cole dados pessoais sensíveis.",
   "privacyPolicyLink": "Ver a política de privacidade",
-  "privacyTitle": "O que é enviado",
-  "privacyDescription": "A sua mensagem, a sua conta e as informações da página se a opção estiver assinalada. Nenhum ficheiro, cookie ou palavra-passe.",
-  "privacyDescriptionPublic": "A sua mensagem, o seu email e as informações da página se a opção estiver assinalada. Nenhum ficheiro, cookie ou palavra-passe.",
   "fields": {
     "reporterName": {
-      "label": "O seu nome",
-      "placeholder": "O seu nome"
+      "label": "O seu nome"
     },
     "reporterEmail": {
       "label": "Email de contacto",
@@ -20,8 +17,8 @@
     },
     "title": {
       "label": "Título do problema",
-      "placeholder": "Ex. A lista de compras deixou de aparecer",
-      "hint": "{count}/{min} carateres no mínimo."
+      "placeholder": "Ex. O preço não muda",
+      "hint": "Pelo menos {min} carateres."
     },
     "severity": {
       "label": "Impacto"
@@ -29,7 +26,7 @@
     "description": {
       "label": "Descrição",
       "placeholder": "Explique o que aconteceu, a partir de que página, e se o problema é reproduzível.",
-      "hint": "{count}/{min} carateres no mínimo. Uma frase é suficiente."
+      "hint": "Pelo menos {min} carateres. Uma frase é suficiente."
     },
     "expected": {
       "label": "Resultado esperado",
@@ -56,27 +53,24 @@
   },
   "context": {
     "label": "Anexar as informações técnicas da página",
-    "description": "Esta opção ajuda a equipa a reproduzir o erro sem lhe voltar a pedir a página e o ambiente utilizados.",
-    "statusOn": "Ativado: estas informações serão anexadas ao reporte.",
-    "statusOff": "Desativado: apenas a sua mensagem será enviada.",
+    "description": "Mostram à equipa a página e o navegador que estava a usar. Nunca um ficheiro, um cookie ou uma palavra-passe.",
+    "off": "Apenas a sua mensagem será enviada.",
     "items": {
       "page": "Página atual",
       "browser": "Navegador",
       "screen": "Tamanho do ecrã",
       "theme": "Tema",
-      "language": "Idioma {locale}"
+      "language": "Idioma {locale}",
+      "timeZone": "Fuso horário",
+      "plan": "Plano"
     }
   },
   "errors": {
     "reporterEmail": "Indique um email válido para que a equipa possa responder-lhe.",
     "title": "O título deve conter pelo menos {min} carateres.",
-    "description": "A descrição deve conter pelo menos {min} carateres."
-  },
-  "toast": {
-    "success": "Erro transmitido. Referência: {reference}",
-    "error": "Não foi possível enviar o reporte",
-    "formError": "Corrija os campos indicados.",
-    "rateLimited": "Demasiados reportes enviados. Tente novamente dentro de {minutes} min.",
-    "defaultReference": "BUG"
+    "description": "A descrição deve conter pelo menos {min} carateres.",
+    "fields": "Corrija os campos indicados.",
+    "send": "Não foi possível enviar a mensagem. O seu texto continua aqui: tente novamente.",
+    "rateLimited": "Demasiadas mensagens enviadas. Tente novamente dentro de {minutes} min."
   }
 }

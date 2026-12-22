@@ -1,18 +1,15 @@
 {
-  "title": "Informar de un error",
-  "description": "Cuéntanos sin más qué es lo que no funciona. El equipo recibirá tu mensaje y los datos de la página si dejas la opción marcada.",
-  "close": "Cerrar la ventana de informe",
+  "title": "Informar de un problema",
+  "description": "Cuenta qué no funciona, con tus palabras.",
+  "close": "Cerrar esta ventana",
   "cancel": "Cancelar",
   "submit": "Enviar",
-  "footerPrivacy": "Aquí no se aceptan archivos adjuntos. No pegues datos personales sensibles.",
+  "success": "Informe enviado. Referencia: {reference}",
+  "privacy": "No pegues datos personales sensibles.",
   "privacyPolicyLink": "Ver la política de privacidad",
-  "privacyTitle": "Qué se envía",
-  "privacyDescription": "Tu mensaje, tu cuenta y los datos de la página si la opción está marcada. Ningún archivo, cookie ni contraseña.",
-  "privacyDescriptionPublic": "Tu mensaje, tu email y los datos de la página si la opción está marcada. Ningún archivo, cookie ni contraseña.",
   "fields": {
     "reporterName": {
-      "label": "Tu nombre",
-      "placeholder": "Tu nombre"
+      "label": "Tu nombre"
     },
     "reporterEmail": {
       "label": "Email de contacto",
@@ -20,8 +17,8 @@
     },
     "title": {
       "label": "Título del problema",
-      "placeholder": "Ej. La lista de la compra ya no se muestra",
-      "hint": "{count}/{min} caracteres como mínimo."
+      "placeholder": "Ej. El precio no cambia",
+      "hint": "Al menos {min} caracteres."
     },
     "severity": {
       "label": "Impacto"
@@ -29,7 +26,7 @@
     "description": {
       "label": "Descripción",
       "placeholder": "Explica qué ha pasado, desde qué página y si el problema se puede reproducir.",
-      "hint": "{count}/{min} caracteres como mínimo. Basta con una frase."
+      "hint": "Al menos {min} caracteres. Basta con una frase."
     },
     "expected": {
       "label": "Resultado esperado",
@@ -56,27 +53,24 @@
   },
   "context": {
     "label": "Adjuntar los datos técnicos de la página",
-    "description": "Esta opción ayuda al equipo a reproducir el error sin tener que volver a preguntarte la página y el entorno que usabas.",
-    "statusOn": "Activado: estos datos se adjuntarán al informe.",
-    "statusOff": "Desactivado: solo se enviará tu mensaje.",
+    "description": "Muestran al equipo la página y el navegador que usabas. Nunca un archivo, una cookie ni una contraseña.",
+    "off": "Solo se enviará tu mensaje.",
     "items": {
       "page": "Página actual",
       "browser": "Navegador",
       "screen": "Tamaño de pantalla",
       "theme": "Tema",
-      "language": "Idioma {locale}"
+      "language": "Idioma {locale}",
+      "timeZone": "Zona horaria",
+      "plan": "Plan"
     }
   },
   "errors": {
     "reporterEmail": "Añade un email válido para que el equipo pueda responderte.",
     "title": "El título debe contener al menos {min} caracteres.",
-    "description": "La descripción debe contener al menos {min} caracteres."
-  },
-  "toast": {
-    "success": "Error enviado. Referencia: {reference}",
-    "error": "No se ha podido enviar el informe",
-    "formError": "Corrige los campos indicados.",
-    "rateLimited": "Has enviado demasiados informes. Vuelve a intentarlo en {minutes} min.",
-    "defaultReference": "BUG"
+    "description": "La descripción debe contener al menos {min} caracteres.",
+    "fields": "Corrige los campos indicados.",
+    "send": "No se ha podido enviar el informe. Tu texto sigue aquí: vuelve a intentarlo.",
+    "rateLimited": "Has enviado demasiados informes. Vuelve a intentarlo en {minutes} min."
   }
 }
