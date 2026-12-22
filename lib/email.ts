@@ -57,7 +57,7 @@ async function sendEmail(to: string, subject: string, html: string, options?: { 
   // are never paused. See lib/email/audit.ts for the rationale.
   const emailType = tracking?.emailType ?? null;
   if (isTransientPausableEmailType(emailType)) {
-    const backoff = await isInTransientBounceBackoff(to, suppression.userId);
+    const backoff = await isInTransientBounceBackoff(to);
     if (backoff) {
       logger.info(
         'EMAIL',

@@ -51,13 +51,10 @@ export async function getSuppressionState(
       // not a proof the address is dead — treating it as permanent cut a
       // customer off every e-mail with no way back (review 28/08).
       NOT: NON_BLOCKING_BOUNCE_REASONS.map((reason) => ({ metadata: { path: ['reason'], equals: reason } })),
-      OR: [
-        ...(userId ? [{ userId }] : []),
-        // The ADDRESS that bounced, not the whole account: after an e-mail
-        // change the new address starts clean, and the old address's hard
-        // bounce must not follow the account (review 28/08).
-        { metadata: { path: ['to'], equals: normalizedTo } },
-      ],
+      // The ADDRESS that bounced, not the whole account: after an e-mail
+      // change the new address starts clean, and the old address's hard
+      // bounce must not follow the account (review 28/08).
+      metadata: { path: ['to'], equals: normalizedTo },
     },
     select: { id: true },
   });
@@ -90,22 +87,16 @@ export function isTransientPausableEmailType(emailType: string | null | undefine
   return !!emailType && TRANSIENT_PAUSABLE_EMAIL_TYPES.has(emailType);
 }
 
-export async function isInTransientBounceBackoff(
-  to: string,
-  userId: string | null,
-): Promise<boolean> {
+export async function isInTransientBounceBackoff(to: string): Promise<boolean> {
   try {
     const since = new Date(Date.now() - TRANSIENT_BACKOFF_WINDOW_DAYS * 24 * 60 * 60 * 1000);
     const bounces = await prisma.auditLog.findMany({
       where: {
         action: 'email.suppressed',
-        metadata: { path: ['reason'], equals: 'Transient' },
         createdAt: { gte: since },
-        // Same dual match as getSuppressionState: the row carries a userId
-        // when the address had an account, and the webhook's `to` can arrive
-        // wrapped in a display name — the userId match covers those rows.
-        OR: [
-          ...(userId ? [{ userId }] : []),
+        // The address alone, as in getSuppressionState.
+        AND: [
+          { metadata: { path: ['reason'], equals: 'Transient' } },
           { metadata: { path: ['to'], equals: to.trim().toLowerCase() } },
         ],
       },
@@ -155,7 +146,7 @@ function buildTrackedContent(params: {
   contentMode: 'exact' | 'redacted' | 'hidden';
   contentRedactionReason: string | null;
 } {
-  const contentMode = params.tracking.contentMode ?? 'exact';
+  const { contentMode } = params.tracking;
 
   if (contentMode === 'hidden') {
     return {

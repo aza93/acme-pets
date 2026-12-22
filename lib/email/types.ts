@@ -15,7 +15,9 @@ export type EmailTrackingContext = {
     | 'productNews';
   locale?: string;
   userId?: string | null;
-  contentMode?: 'exact' | 'redacted' | 'hidden';
+  /** What the audit log keeps of the body. Required: a mail that carries a
+   *  token or someone's words must not be stored whole by omission. */
+  contentMode: 'exact' | 'redacted' | 'hidden';
   /** Store a MASKED recipient in the audit row: for mail sent after an
    *  erasure, where the address must not come back into the database. */
   maskRecipient?: boolean;

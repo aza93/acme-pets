@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
         // Raw replay must honour the same temporary pause as the first send.
         // A deferred message consumes no attempt and retains its retry owner.
         if (isTransientPausableEmailType(entry.emailType)
-          && await isInTransientBounceBackoff(entry.to, entry.userId)) {
+          && await isInTransientBounceBackoff(entry.to)) {
           const deferred = await prisma.emailDeadLetter.updateMany({
             where: { id: entry.id, attempts: entry.attempts, nextRetryAt: entry.nextRetryAt },
             data: { nextRetryAt: new Date(now.getTime() + EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS) },
