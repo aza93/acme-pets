@@ -1,7 +1,7 @@
 /* The rules of the product's stylesheet that these pages use, one block per
    component with its dark version right after it. */
 @import "tailwindcss";
-@config "../tailwind.config.ts";
+@config "../tailwind.config.mts";
 
 :root {
   --button-orange: theme('colors.button-orange');

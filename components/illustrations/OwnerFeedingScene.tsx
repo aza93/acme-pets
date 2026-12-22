@@ -1,11 +1,10 @@
-// Flat vector scene: an owner kneeling to serve the bowl to a happy dog.
-// Same brand palette and rounded geometry as the logo. No AI images.
+// An owner kneeling to serve the bowl to a happy dog.
 export default function OwnerFeedingScene({
   className,
-  label = 'Un maître sert sa gamelle à son chien',
+  label,
 }: {
   className?: string;
-  label?: string;
+  label: string;
 }) {
   return (
     <svg

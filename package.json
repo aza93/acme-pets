@@ -4,6 +4,9 @@
   "private": true,
   "license": "UNLICENSED",
   "description": "The public site, the accounts and the back office of a SaaS I built and run, cut out of its private repository so that they run on their own.",
+  "engines": {
+    "node": "^22.13 || >=24"
+  },
   "scripts": {
     "services": "docker compose up -d --wait",
     "setup": "yarn services && prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
@@ -11,12 +14,12 @@
     "job:purge": "tsx --env-file=.env scripts/run-job.ts data-purge",
     "job:retry": "tsx --env-file=.env scripts/run-job.ts email-dlq",
     "job:ping": "tsx --env-file=.env scripts/run-job.ts keepalive",
-    "dev": "next dev -p 4610",
+    "dev": "next dev -H localhost -p 4610",
     "build": "prisma generate && next build",
-    "start": "next start -p 4610",
+    "start": "next start -H localhost -p 4610",
     "typecheck": "prisma generate && next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "prisma generate && vitest run",
     "test:e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {

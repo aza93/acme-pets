@@ -1,9 +1,5 @@
 // Cron (vercel.json): "0 6 * * *" — every day at 06:00 UTC.
-// Pings the database (SELECT 1) to prevent Supabase from pausing an idle project.
-//
-// Only needed while Supabase runs on the free tier (7-day inactivity pause).
-// Paid Supabase tiers never pause, so this cron becomes redundant — drop it
-// from vercel.json the day the project upgrades.
+// Asks the database for a row, so that its host does not pause an idle project.
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/api/withCron';
 import { prisma } from '@/lib/prisma';

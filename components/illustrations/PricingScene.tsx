@@ -1,14 +1,10 @@
-// Flat vector scene: a happy dog behind a weekly meal-planner card, with a
-// discreet golden star for the Premium plan — an "organised week" motif for the
-// pricing page. Same brand palette, rounded geometry, leaf accent, paw print and
-// floating dots as the logo and the other illustration scenes. The gaze rests
-// low and inward on the planner (soft look, never at the viewer). No AI images.
+// A happy dog behind the planner of its week, with the star of the Premium plan.
 export default function PricingScene({
   className,
-  label = 'Un chien content devant le planning des recettes de la semaine, avec une étoile Premium discrète',
+  label,
 }: {
   className?: string;
-  label?: string;
+  label: string;
 }) {
   return (
     <svg
@@ -23,7 +19,7 @@ export default function PricingScene({
       <circle cx="230" cy="196" r="172" fill="#fb6c1f" opacity="0.07" />
       <circle cx="230" cy="196" r="120" fill="#fcb428" opacity="0.08" />
 
-      {/* floating brand accents (same vocabulary as the logo) */}
+      {/* floating accents */}
       <circle cx="72" cy="104" r="9" fill="#52ad4c" />
       <circle cx="392" cy="120" r="8" fill="#fcb428" />
       <path d="M64 300c14-9 27-4 27-4s-2 14-15 20-26 3-26 3 1-11 14-19Z" fill="#52ad4c" />

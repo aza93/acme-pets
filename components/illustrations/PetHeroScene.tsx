@@ -1,12 +1,10 @@
-// Flat vector hero scene, drawn to match the logo exactly: same deep orange
-// (#fb6c1f), leaf green (#52ad4c), warm yellow (#fcb428), rounded geometry
-// and the negative-paw motif from the wordmark's "o". No AI images.
+// A dog and a cat in front of their bowl.
 export default function PetHeroScene({
   className,
-  label = 'Un chien et un chat devant leur gamelle de ration maison',
+  label,
 }: {
   className?: string;
-  label?: string;
+  label: string;
 }) {
   return (
     <svg
@@ -21,7 +19,7 @@ export default function PetHeroScene({
       <circle cx="280" cy="215" r="205" fill="#fb6c1f" opacity="0.07" />
       <circle cx="280" cy="215" r="150" fill="#fcb428" opacity="0.08" />
 
-      {/* floating brand accents (same vocabulary as the logo) */}
+      {/* floating accents */}
       <circle cx="84" cy="84" r="11" fill="#fcb428" />
       <circle cx="484" cy="106" r="8" fill="#52ad4c" />
       <path d="M462 306c14-9 27-4 27-4s-2 14-15 20-26 3-26 3 1-11 14-19Z" fill="#52ad4c" />
@@ -32,7 +30,7 @@ export default function PetHeroScene({
         <circle cx="97" cy="302" r="3.6" />
       </g>
 
-      {/* ---- DOG (left) — flat, rounded, logo-orange family ---- */}
+      {/* ---- DOG (left) ---- */}
       <g>
         <ellipse cx="130" cy="196" rx="26" ry="42" fill="#d9530f" transform="rotate(-18 130 196)" />
         <ellipse cx="242" cy="196" rx="26" ry="42" fill="#d9530f" transform="rotate(18 242 196)" />
@@ -69,7 +67,7 @@ export default function PetHeroScene({
         </g>
       </g>
 
-      {/* ---- BOWL — the logo's bowl, scaled up, with the negative paw ---- */}
+      {/* ---- BOWL ---- */}
       <ellipse cx="280" cy="382" rx="168" ry="20" fill="#7c2d12" opacity="0.08" />
       <path d="M128 330h304a12 12 0 0 1 12 12 62 62 0 0 1-62 50H178a62 62 0 0 1-62-50 12 12 0 0 1 12-12Z" fill="#fb6c1f" />
       <ellipse cx="280" cy="330" rx="164" ry="34" fill="#fb6c1f" />
@@ -84,9 +82,9 @@ export default function PetHeroScene({
         <circle cx="246" cy="329" r="7" fill="#e08d0e" />
         <circle cx="314" cy="328" r="7" fill="#e08d0e" />
       </g>
-      {/* leaf garnish — identical to the logo's leaf */}
+      {/* leaf garnish */}
       <path d="M300 296c16-10 30-5 30-5s-2 16-17 22-29 4-29 4 1-12 16-21Z" fill="#52ad4c" />
-      {/* negative paw on the bowl front — echo of the wordmark's "o" */}
+      {/* paw on the front of the bowl */}
       <g fill="#fff7ed">
         <ellipse cx="280" cy="368" rx="12" ry="9" />
         <ellipse cx="264" cy="356" rx="5" ry="6.4" />

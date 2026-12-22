@@ -8,8 +8,8 @@ import { logger } from '@/lib/logger';
 // ceiling hold — but Serializable answers a lost race with an ABORT, which
 // Prisma surfaces as P2034 "write conflict or deadlock, please retry". The
 // database is telling us to retry; nobody was. The loser of the race got a
-// generic 500 while its quota slot was still free (hunt 25/08: two
-// simultaneous creations on two free slots, 3 rounds out of 3).
+// generic 500 while its quota slot was still free: two simultaneous creations
+// on two free slots, 3 rounds out of 3.
 //
 // This helper is deliberately prisma-agnostic: it takes the thunk that runs
 // the transaction, so each call site keeps its own fully-typed `tx` callback
