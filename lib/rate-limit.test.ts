@@ -24,7 +24,10 @@ vi.mock('@/lib/redis', () => ({
     },
   },
 }));
-vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock('@/lib/logger', async (original) => ({
+  ...(await original<typeof import('@/lib/logger')>()),
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
 vi.mock('@sentry/nextjs', () => ({ captureException: mocks.sentry }));
 
 const { checkRateLimitRedis, rateLimitResponse } = await import('./rate-limit');
@@ -33,6 +36,7 @@ const THREE_PER_MINUTE = { maxAttempts: 3, windowMs: 60_000 };
 const attempt = (key: string) => checkRateLimitRedis(key, THREE_PER_MINUTE);
 
 beforeEach(() => {
+  mocks.sentry.mockClear();
   mocks.up = true;
   mocks.counters.clear();
   mocks.incr.mockImplementation(async (key: string) => (mocks.counters.get(key)!.count += 1));
@@ -73,6 +77,16 @@ describe('when Redis is down', () => {
     breakRedis();
     const response = rateLimitResponse(await attempt('a'))!;
     expect(response.status).toBe(503);
+  });
+
+  it('raises one alert, without the visitor’s address', async () => {
+    mocks.up = false;
+    vi.useFakeTimers({ now: Date.now() + 60 * 60 * 1000 });
+    await attempt('bug-report:public:203.0.113.42');
+    await attempt('bug-report:public:203.0.113.43');
+    vi.useRealTimers();
+    expect(mocks.sentry).toHaveBeenCalledOnce();
+    expect(mocks.sentry.mock.calls[0][1].extra).toEqual({ sample_key: 'bug-report:public:[redacted-ip]' });
   });
 
   it('still counts on a developer’s machine', async () => {

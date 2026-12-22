@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { redis, isRedisAvailable } from '@/lib/redis';
-import { logger } from '@/lib/logger';
+import { logger, scrubLogMessage } from '@/lib/logger';
 import { ONE_HOUR_MS } from '@/lib/constants';
 
 interface RateLimitConfig {
@@ -58,7 +58,7 @@ function alertRedisUnavailable(key: string, error?: unknown) {
   // wrong on half the alerts and hid exactly the ones worth waking up for.
   Sentry.captureException(err, {
     tags: { component: 'rate-limit', impact: 'not-enforced' },
-    extra: { sample_key: key },
+    extra: { sample_key: scrubLogMessage(key) },
   });
 }
 

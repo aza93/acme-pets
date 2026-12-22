@@ -25,7 +25,7 @@ const IP_CONTEXT_KEY_RE = /^(ip|clientIp|ipAddress|remoteAddress|x-forwarded-for
 const LOG_IPV4_RE = /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g;
 const LOG_IPV6_RE = /\b(?=(?:[^:]*:){3,}|[A-Fa-f0-9:]*::)(?:[A-Fa-f0-9]{1,4}:){2,7}[A-Fa-f0-9]{0,4}\b/g;
 
-function scrubLogMessage(message: string): string {
+export function scrubLogMessage(message: string): string {
   return message
     .replace(LOG_IPV4_RE, '[redacted-ip]')
     .replace(LOG_IPV6_RE, '[redacted-ip]');
