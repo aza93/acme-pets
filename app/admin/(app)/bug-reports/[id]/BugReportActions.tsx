@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Clock3, Loader2, Save, type LucideIcon } from 'lucide-react';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
 import type { BugReportStatus, BugReportSeverity } from '@/lib/generated/prisma/client';
+import { keepDraft, readDraft, sameTriage, type Triage } from './triage-draft';
 
 const STATUS_OPTIONS: Array<{ value: BugReportStatus; label: string; description: string }> = [
   { value: 'new', label: 'New', description: 'to be read' },
@@ -20,7 +21,7 @@ const SEVERITY_OPTIONS: Array<{ value: BugReportSeverity; label: string; descrip
   { value: 'low', label: 'Minor', description: 'comfort' },
   { value: 'medium', label: 'Annoying', description: 'harder to use' },
   { value: 'high', label: 'Major', description: 'a task is stuck' },
-  { value: 'critical', label: 'Blocking', description: 'production is down' },
+  { value: 'critical', label: 'Blocking', description: 'cannot use the app' },
 ];
 
 const QUICK_ACTIONS: Array<{ label: string; status: BugReportStatus; icon: LucideIcon }> = [
@@ -57,17 +58,41 @@ export function BugReportActions({
   initialAdminNote: string;
 }) {
   const router = useRouter();
-  const [status, setStatus] = useState<BugReportStatus>(initialStatus);
-  const [severity, setSeverity] = useState<BugReportSeverity>(initialSeverity);
-  const [adminNote, setAdminNote] = useState(initialAdminNote);
   // Sent back with each save: the server refuses one made on top of a change
   // this page has not seen.
-  const [loaded, setLoaded] = useState({ status: initialStatus, severity: initialSeverity, adminNote: initialAdminNote });
+  const [loaded, setLoaded] = useState<Triage>({ status: initialStatus, severity: initialSeverity, adminNote: initialAdminNote });
+  const [triage, setTriage] = useState(loaded);
+  // A save answers later: it has to find what was typed in the meantime.
+  const latest = useRef(triage);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const { status, severity, adminNote } = triage;
+  const unsaved = !sameTriage(triage, loaded);
+
+  function show(next: Triage, server: Triage) {
+    latest.current = next;
+    setTriage(next);
+    keepDraft(reportId, server, next);
+  }
+
+  function change(next: Partial<Triage>) {
+    setSuccess(null);
+    show({ ...latest.current, ...next }, loaded);
+  }
+
+  // Read once the page is live: the server has no browser to read it from, and
+  // both have to draw the same thing first.
+  useEffect(() => {
+    const draft = readDraft(reportId, loaded);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (draft) show(draft, loaded);
+    // On arrival only: later on, this page is what writes the draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportId]);
 
   async function handleSave() {
+    const sent = latest.current;
     setLoading(true);
     setError(null);
     setSuccess(null);
@@ -78,12 +103,7 @@ export function BugReportActions({
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          status,
-          severity,
-          adminNote,
-          loaded,
-        }),
+        body: JSON.stringify({ ...sent, loaded }),
       });
 
       const body = await response.json().catch(() => ({}));
@@ -91,7 +111,9 @@ export function BugReportActions({
         throw new Error(body.error ?? `Update failed (${response.status})`);
       }
 
-      setLoaded({ status, severity, adminNote: body.report.adminNote ?? '' });
+      const saved = { ...sent, adminNote: body.report.adminNote ?? '' };
+      setLoaded(saved);
+      show(sameTriage(latest.current, sent) ? saved : latest.current, saved);
       setSuccess('Report updated.');
       router.refresh();
     } catch (err) {
@@ -110,7 +132,7 @@ export function BugReportActions({
             <button
               key={action.status}
               type="button"
-              onClick={() => setStatus(action.status)}
+              onClick={() => change({ status: action.status })}
               className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-white/15 hover:bg-white/[0.08]"
             >
               <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -124,14 +146,14 @@ export function BugReportActions({
         <legend className="mb-2 block text-[10px] uppercase tracking-wider text-zinc-500">
           Status
         </legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {STATUS_OPTIONS.map((option) => {
             const selected = status === option.value;
             return (
               <button
                 key={option.value}
                 type="button"
-                onClick={() => setStatus(option.value)}
+                onClick={() => change({ status: option.value })}
                 aria-pressed={selected}
                 className={`rounded-xl border px-3 py-2 text-left transition-colors ${
                   selected
@@ -151,14 +173,14 @@ export function BugReportActions({
         <legend className="mb-2 block text-[10px] uppercase tracking-wider text-zinc-500">
           Severity
         </legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {SEVERITY_OPTIONS.map((option) => {
             const selected = severity === option.value;
             return (
               <button
                 key={option.value}
                 type="button"
-                onClick={() => setSeverity(option.value)}
+                onClick={() => change({ severity: option.value })}
                 aria-pressed={selected}
                 className={`rounded-xl border px-3 py-2 text-left transition-colors ${
                   selected
@@ -182,24 +204,18 @@ export function BugReportActions({
         <textarea
           id="bug-admin-note"
           value={adminNote}
-          onChange={(event) => setAdminNote(event.target.value)}
+          onChange={(event) => change({ adminNote: event.target.value })}
           rows={7}
           placeholder={"Diagnosis:\nImpact:\nDecision:\nNext step:"}
           className="w-full resize-y rounded-xl border border-white/10 bg-zinc-950/60 px-3 py-2.5 text-sm leading-6 text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-h-5">
-          {error ? <p className="text-xs text-rose-400" role="alert">{error}</p> : null}
-          {success ? <p className="text-xs text-emerald-400">{success}</p> : null}
-        </div>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3.5 py-2 text-sm font-medium text-zinc-100 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+      <div>
+        {error && <p className="mb-3 text-xs leading-5 text-rose-400" role="alert">{error}</p>}
+        {!error && unsaved && <p className="mb-3 text-xs leading-5 text-amber-300">Not saved yet.</p>}
+        {success && <p className="mb-3 text-xs leading-5 text-emerald-400" role="status">{success}</p>}
+        <button type="button" onClick={handleSave} disabled={loading} data-variant="primary" className="admin-button w-full">
           {loading ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
           ) : (
