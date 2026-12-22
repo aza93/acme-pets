@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
+import { Prisma } from '@/lib/generated/prisma/client';
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
@@ -57,6 +58,7 @@ const stored = () => mocks.create.mock.calls[0][0].data;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
   mocks.afterTasks.length = 0;
   mocks.session.mockResolvedValue(null);
   mocks.rateLimit.mockResolvedValue({ allowed: true, remaining: 4, retryAfterMs: 0 });
@@ -133,9 +135,21 @@ describe('a signed-in customer', () => {
     expect(mocks.rateLimit).toHaveBeenCalledWith('bug-report:user:user-1', expect.anything());
   });
 
-  it('keeps nothing about the page or the browser once the box is unticked', async () => {
+  it('sends only the message once the box is unticked, and still gets a receipt in their language', async () => {
+    vi.stubEnv('APP_VERSION', '1.2.3');
+    mocks.user.mockResolvedValue({ id: 'user-1', email: 'emma@example.com', name: 'Emma', locale: 'pt', subscription: { plan: 'premium', status: 'active' } });
     await post({ ...VALID, contextIncluded: false, context: CONTEXT });
-    expect(stored()).toMatchObject({ contextIncluded: false, pageUrl: null, pathname: null, userAgent: null, viewportWidth: null });
+
+    const { userId, emailSnapshot, nameSnapshot, title, description, severity, contextIncluded, metadata, ...rest } = stored();
+    expect({ userId, emailSnapshot, nameSnapshot, title, description, severity, contextIncluded }).toEqual({
+      ...VALID, userId: 'user-1', emailSnapshot: 'emma@example.com', nameSnapshot: 'Emma', contextIncluded: false,
+    });
+    expect(metadata).toBe(Prisma.JsonNull);
+    expect(Object.values(rest).filter((value) => value !== null)).toEqual([]);
+
+    await runAfterTasks();
+    expect(mocks.teamMail).toHaveBeenCalledWith(expect.objectContaining({ plan: null, subscriptionStatus: null, locale: null }));
+    expect(mocks.receiptMail).toHaveBeenCalledWith(expect.objectContaining({ locale: 'pt' }));
   });
 
   it('gets an answer even when both mails fail', async () => {

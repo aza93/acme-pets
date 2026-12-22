@@ -91,7 +91,10 @@ export async function POST(request: NextRequest) {
     const locale = normalizeAppLocale(user?.locale ?? request.cookies.get('NEXT_LOCALE')?.value);
     const emailSnapshot = user?.email ?? publicEmail!;
 
-    const context = parsed.data.contextIncluded ? parsed.data.context : undefined;
+    // The form says it: once the box is unticked, only the message is sent. So
+    // nothing we could add by ourselves (browser, plan, version) is kept either.
+    const { contextIncluded } = parsed.data;
+    const context = contextIncluded ? parsed.data.context : undefined;
     const headerUserAgent = nullableContextText(request.headers.get('user-agent'), BUG_REPORT_LIMITS.userAgentMax);
     const appVersion = nullableContextText(process.env.VERCEL_GIT_COMMIT_SHA || process.env.APP_VERSION, 80);
 
@@ -111,20 +114,20 @@ export async function POST(request: NextRequest) {
         expectedBehavior: nullableSanitizedText(parsed.data.expectedBehavior),
         actualBehavior: nullableSanitizedText(parsed.data.actualBehavior),
         severity: parsed.data.severity,
-        contextIncluded: parsed.data.contextIncluded,
+        contextIncluded,
         pageUrl: nullableContextText(context?.pageUrl, BUG_REPORT_LIMITS.pageUrlMax),
         pathname: nullableContextText(context?.pathname, BUG_REPORT_LIMITS.pathnameMax),
-        locale,
-        userAgent: parsed.data.contextIncluded ? (nullableContextText(context?.userAgent, BUG_REPORT_LIMITS.userAgentMax) ?? headerUserAgent) : null,
+        locale: contextIncluded ? locale : null,
+        userAgent: contextIncluded ? (nullableContextText(context?.userAgent, BUG_REPORT_LIMITS.userAgentMax) ?? headerUserAgent) : null,
         viewportWidth: context?.viewportWidth ?? null,
         viewportHeight: context?.viewportHeight ?? null,
         colorScheme: context?.colorScheme ?? null,
         timezone: nullableContextText(context?.timezone, BUG_REPORT_LIMITS.timezoneMax),
-        planSnapshot: user?.subscription?.plan ?? null,
-        subscriptionStatusSnapshot: user?.subscription?.status ?? null,
-        appVersion,
+        planSnapshot: contextIncluded ? user?.subscription?.plan ?? null : null,
+        subscriptionStatusSnapshot: contextIncluded ? user?.subscription?.status ?? null : null,
+        appVersion: contextIncluded ? appVersion : null,
         sentryEventId: nullableContextText(context?.sentryEventId, BUG_REPORT_LIMITS.sentryEventIdMax),
-        metadata: parsed.data.contextIncluded
+        metadata: contextIncluded
           ? (({
               source: 'in_app',
               contextConsent: true,
@@ -199,7 +202,7 @@ export async function POST(request: NextRequest) {
           // nothing they wrote, or this form would carry messages to strangers.
           recipientName: user?.name ?? null,
           title: user ? report.title : null,
-          locale: report.locale,
+          locale,
         });
       } catch (error) {
         logger.warn(
