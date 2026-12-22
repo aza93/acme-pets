@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { secureStringCompare } from '@/lib/secure-compare';
 import { reportChannelDisabled } from '@/lib/channel-alarm';
@@ -22,11 +22,14 @@ export function verifyCronSecret(request: NextRequest): NextResponse | null {
     // trial warnings, GDPR purges — and `logger.error` announces it
     // on a transport that creates no Sentry Issue and is never flushed before
     // the lambda freezes. The single most consequential misconfiguration in
-    // the app used to be its quietest.
-    void reportChannelDisabled(
-      'CRON',
-      'missing_secret',
-      'CRON_SECRET is unset, every scheduled job is refused',
+    // the app used to be its quietest. `after` keeps the function alive until
+    // the alert has left; a bare promise could be frozen with it.
+    after(() =>
+      reportChannelDisabled(
+        'CRON',
+        'missing_secret',
+        'CRON_SECRET is unset, every scheduled job is refused',
+      ),
     );
     return NextResponse.json({ error: 'Cron not configured' }, { status: 503 });
   }

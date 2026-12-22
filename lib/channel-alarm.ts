@@ -5,9 +5,8 @@ import { logger } from './logger';
 // code simply returns early and everything downstream carries on as if the
 // work had been done.
 //
-// That is precisely how the Google Ads conversion vanished for 17 days, and it
-// is how a rotated Meta token, an unset VAPID key or a dropped CRON_SECRET
-// would vanish too. `false` came back, nobody asked why.
+// That is how a rotated Meta token, an unset VAPID key or a dropped CRON_SECRET
+// would vanish. `false` came back, nobody asked why.
 //
 // Raising it once per process (not once per call) keeps it honest without
 // flooding: a broken config is a standing condition, not an event. Sentry
