@@ -277,11 +277,8 @@ export async function sendBugReportEmail(data: {
     html,
     {
       replyTo: process.env.EMAIL_REPLY_TO || supportEmail,
-      // bug_report carries user free-text and is contentMode:'hidden'. Skip the
-      // DLQ: a recovered send rebuilds tracking without the contentMode and
-      // would leak the body in plaintext into the audit preview. A failed admin
-      // notification is acceptable to drop (the reporter already got an ack).
-      skipDlq: true,
+      // No skipDlq: when the mail server is down the reporter gets nothing
+      // either, so a lost notification would leave the report unread.
       tracking: {
         emailType: 'bug_report',
         locale: data.locale ?? undefined,
@@ -400,8 +397,8 @@ export async function sendBugReportReceivedEmail(data: {
     html,
     {
       replyTo: process.env.EMAIL_REPLY_TO || supportEmail,
-      // Drop on DLQ failure: this is a courtesy ack, the admin notification
-      // already went out, and a late retry days after submission is noise.
+      // A courtesy: the form has already shown the reference, and a receipt the
+      // next morning is noise.
       skipDlq: true,
       tracking: {
         emailType: 'bug_report_received',
