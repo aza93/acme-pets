@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { chromium, type Browser, type Page } from 'playwright';
+import { prisma } from '@/lib/prisma';
 import { APP_URL, MAILPIT_URL } from './setup';
 
 let browser: Browser;
@@ -10,6 +11,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await browser.close();
+  await prisma.$disconnect();
 });
 beforeEach(async () => {
   // A fresh context per test: no cookie survives from one to the next.
@@ -25,6 +27,9 @@ async function signInAsAdmin() {
   await page.getByRole('button', { name: 'Sign in as the demo admin' }).click();
   await heading('Bug reports').waitFor();
 }
+
+const runJob = (job: string, secret = 'local-cron-secret') =>
+  fetch(`${APP_URL}/api/crons/${job}`, { headers: { authorization: `Bearer ${secret}` } });
 
 async function subjectsSentTo(address: string): Promise<string[]> {
   const url = `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`;
@@ -66,7 +71,7 @@ describe('a report, from the customer to the audit log', () => {
     await page.getByText('Report updated.').waitFor();
 
     // The other tab still shows the report as new: its save is refused.
-    await otherTab.getByLabel('Internal note').fill('Could not reproduce');
+    await otherTab.getByRole('textbox', { name: 'Internal note' }).fill('Could not reproduce');
     await otherTab.getByRole('button', { name: 'Save' }).click();
     await otherTab.getByText('This report changed while it was open here').waitFor();
 
@@ -151,15 +156,66 @@ describe('the back office', () => {
     // One mail is still to retry, one never will be: they are not added up.
     await page.getByText('1 given up after 5 tries').waitFor();
 
-    const refused = await fetch(`${APP_URL}/api/crons/data-purge`, { headers: { authorization: 'Bearer wrong' } });
-    expect(refused.status).toBe(401);
-    const run = await fetch(`${APP_URL}/api/crons/data-purge`, { headers: { authorization: 'Bearer local-cron-secret' } });
-    expect(run.status).toBe(200);
+    expect((await runJob('data-purge', 'wrong')).status).toBe(401);
+    expect((await runJob('data-purge')).status).toBe(200);
 
     await page.reload();
     await purge.getByText('OK', { exact: true }).waitFor();
     await page.goto(`${APP_URL}/admin/bug-reports`);
-    await page.getByRole('heading', { level: 1, name: 'Bug reports' }).waitFor();
+    await heading('Bug reports').waitFor();
     expect(await overdue.count()).toBe(0);
+  });
+});
+
+describe('the purge', () => {
+  it('deletes each kind of row after its own delay, one day too old and not before', async () => {
+    const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    const probe = `purge-${Date.now()}`;
+    const log = (action: string, days: number) =>
+      prisma.auditLog.create({ data: { action, createdAt: daysAgo(days), metadata: { probe } } });
+    const report = (status: 'fixed' | 'in_progress', days: number, dates: { resolvedAt?: Date; updatedAt?: Date }) =>
+      prisma.bugReport.create({
+        data: { title: `${status} ${days}`, description: probe, emailSnapshot: 'probe@example.com', status, createdAt: daysAgo(500), ...dates },
+      });
+    const queued = (attempts: number, days: number) =>
+      prisma.emailDeadLetter.create({
+        data: {
+          to: probe, subject: `${attempts} ${days}`, html: '', text: '', attempts, lastError: 'refused',
+          nextRetryAt: daysAgo(-1), updatedAt: daysAgo(days),
+        },
+      });
+
+    await Promise.all([
+      log('email.sent', 89), log('email.sent', 91),
+      // Not a trace of a mail: the list of addresses never to write to again.
+      log('email.suppressed', 1000),
+      log('cron.run', 89), log('cron.run', 91),
+      log('account.login_failed', 364), log('account.login_failed', 366),
+      log('2fa.challenge_failed', 366),
+      log('cgu.accepted', 1824), log('cgu.accepted', 1826),
+      // The delay runs from the day it was fixed, not from the day it was sent.
+      report('fixed', 89, { resolvedAt: daysAgo(89) }), report('fixed', 91, { resolvedAt: daysAgo(91) }),
+      report('in_progress', 364, { updatedAt: daysAgo(364) }), report('in_progress', 366, { updatedAt: daysAgo(366) }),
+      // Given up, then still to retry.
+      queued(5, 29), queued(5, 31), queued(1, 59), queued(1, 61),
+    ]);
+    expect((await runJob('data-purge')).status).toBe(200);
+
+    const mine = { metadata: { path: ['probe'], equals: probe } };
+    const logs = await prisma.auditLog.findMany({ where: mine, orderBy: { createdAt: 'desc' } });
+    const reports = await prisma.bugReport.findMany({ where: { description: probe }, orderBy: { title: 'asc' } });
+    const mails = await prisma.emailDeadLetter.findMany({ where: { to: probe }, orderBy: { subject: 'asc' } });
+    await prisma.$transaction([
+      prisma.auditLog.deleteMany({ where: mine }),
+      prisma.bugReport.deleteMany({ where: { description: probe } }),
+      prisma.emailDeadLetter.deleteMany({ where: { to: probe } }),
+    ]);
+
+    const age = (date: Date) => Math.round((Date.now() - date.getTime()) / (24 * 60 * 60 * 1000));
+    expect(logs.map((row) => `${row.action} ${age(row.createdAt)}`).sort()).toEqual([
+      'account.login_failed 364', 'cgu.accepted 1824', 'cron.run 89', 'email.sent 89', 'email.suppressed 1000',
+    ]);
+    expect(reports.map(({ title }) => title)).toEqual(['fixed 89', 'in_progress 364']);
+    expect(mails.map(({ subject }) => subject)).toEqual(['1 59', '5 29']);
   });
 });
