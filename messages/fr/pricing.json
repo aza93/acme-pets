@@ -1,0 +1,80 @@
+{
+  "title": "Un prix simple",
+  "subtitle": "{days} jours pour tout essayer. Essentiel garde ses grammes à jour, Premium organise la semaine.",
+  "heroIllustrationAlt": "Un chien devant le planning de 2 recettes pour la semaine, avec une étoile Premium discrète",
+  "free": {
+    "title": "Sans abonnement",
+    "price": "0 €",
+    "priceNote": "{days} jours pour tout essayer, sans carte.",
+    "features": [
+      "Tout Premium pendant l’essai",
+      "Ensuite, sa gamelle du jour reste dans son espace, au dernier poids enregistré"
+    ],
+    "cta": "Combien de croquettes par jour ?"
+  },
+  "premium": {
+    "title": "Premium",
+    "badge": "Recommandé",
+    "features": [
+      "Photo du frigo : la gamelle de ce soir avec ce que vous avez",
+      "Demandez à Acme Pets : une question sur sa gamelle, la réponse en grammes",
+      "1 ou {recipesMax} recettes par semaine, {recipesDefault} par défaut, liste de courses et préparation en une fois",
+      "Conseil de recette moins chère pour tous vos animaux",
+      "Jusqu’à 3 animaux",
+      "Rappels et suivi du poids",
+      "Fiche PDF vétérinaire"
+    ],
+    "perMonth": " TTC/mois",
+    "perYear": " TTC/an"
+  },
+  "billing": {
+    "monthly": "Mensuel",
+    "yearly": "Annuel",
+    "discount": "{months, plural, one {# mois offert} other {# mois offerts}}",
+    "billedYearly": "facturé une fois : {total}"
+  },
+  "checkout": {
+    "perDay": "≈ {amount} par jour"
+  },
+  "plans": {
+    "premium": {
+      "description": "Tout Essentiel, pour organiser la semaine.",
+      "cta": "Choisir Premium"
+    },
+    "essential": {
+      "description": "Sa gamelle du jour, toujours à jour.",
+      "cta": "Choisir Essentiel"
+    }
+  },
+  "essential": {
+    "title": "Essentiel",
+    "features": [
+      "1 animal",
+      "Recalcul illimité : poids, âge, ingrédients, croquettes et friandises",
+      "Conseil de recette moins chère, appliqué en un geste",
+      "Transition alimentaire"
+    ]
+  },
+  "vetDisclaimer": "Acme Pets ne remplace pas l’avis de votre vétérinaire. Animaux en bonne santé uniquement.",
+  "faq": {
+    "title": "Questions fréquentes",
+    "items": [
+      {
+        "question": "Comment fonctionne l’essai gratuit ?",
+        "answer": "{days} jours avec tout Premium, sans carte. Ensuite, sa gamelle du jour reste au dernier poids enregistré. Essentiel permet de la recalculer ; Premium organise la semaine."
+      },
+      {
+        "question": "Puis-je annuler à tout moment ?",
+        "answer": "Oui. L’abonnement est sans engagement : vous pouvez l’annuler ou le mettre en pause depuis votre compte, en quelques clics et sans avoir à vous justifier."
+      },
+      {
+        "question": "Dois-je acheter la nourriture chez vous ?",
+        "answer": "Non. Acme Pets ne vend aucun aliment ni complément. Vous faites vos courses où vous voulez — la liste de courses est générée pour vous."
+      },
+      {
+        "question": "Mon animal a une maladie, Premium peut-il l’aider ?",
+        "answer": "Non, et l’abonnement n’y change rien : le calcul s’arrête avant, pour un animal malade, gestant ou allaitant. Cette ration-là se prescrit en consultation vétérinaire, en tenant compte du traitement en cours. Ne vous abonnez pas pour ça."
+      }
+    ]
+  }
+}

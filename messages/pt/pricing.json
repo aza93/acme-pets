@@ -1,0 +1,80 @@
+{
+  "title": "Um preço simples",
+  "subtitle": "{days} dias para experimentar tudo. Essencial mantém os gramas atualizados; Premium organiza a semana.",
+  "heroIllustrationAlt": "Um cão diante do plano de 2 receitas para a semana, com uma estrela Premium discreta",
+  "free": {
+    "title": "Sem assinatura",
+    "price": "0 €",
+    "priceNote": "{days} dias para experimentar tudo, sem cartão.",
+    "features": [
+      "Tudo Premium durante o teste",
+      "Depois, a taça do dia fica no seu espaço, com o último peso guardado"
+    ],
+    "cta": "Quanta ração seca por dia?"
+  },
+  "premium": {
+    "title": "Premium",
+    "badge": "Recomendado",
+    "features": [
+      "Foto do frigorífico: a tigela desta noite com o que tem",
+      "Pergunte à Acme Pets: uma dúvida sobre a tigela, a resposta em gramas",
+      "1 ou {recipesMax} receitas por semana, {recipesDefault} por predefinição, lista de compras e preparação numa só sessão",
+      "Sugestão de receita mais barata para todos os seus animais",
+      "Até 3 animais",
+      "Lembretes e acompanhamento do peso",
+      "Ficha PDF veterinária"
+    ],
+    "perMonth": "/mês (IVA incl.)",
+    "perYear": "/ano (IVA incl.)"
+  },
+  "billing": {
+    "monthly": "Mensal",
+    "yearly": "Anual",
+    "discount": "{months, plural, one {# mês grátis} other {# meses grátis}}",
+    "billedYearly": "faturado uma vez: {total}"
+  },
+  "checkout": {
+    "perDay": "≈ {amount} por dia"
+  },
+  "plans": {
+    "premium": {
+      "description": "Tudo Essencial, para organizar a semana.",
+      "cta": "Escolher Premium"
+    },
+    "essential": {
+      "description": "A taça do dia, sempre atualizada.",
+      "cta": "Escolher Essencial"
+    }
+  },
+  "essential": {
+    "title": "Essencial",
+    "features": [
+      "1 animal",
+      "Recálculos ilimitados: peso, idade, ingredientes, ração seca e petiscos",
+      "Sugestão de receita mais barata, aplicada com um toque",
+      "Transição alimentar"
+    ]
+  },
+  "vetDisclaimer": "A Acme Pets não substitui o parecer do seu médico-veterinário. Apenas para animais saudáveis.",
+  "faq": {
+    "title": "Perguntas frequentes",
+    "items": [
+      {
+        "question": "Como funciona o período experimental gratuito?",
+        "answer": "{days} dias com tudo Premium, sem cartão. Depois, a taça do dia mantém-se com o último peso guardado. Essencial permite recalculá-la; Premium organiza a semana."
+      },
+      {
+        "question": "Posso cancelar a qualquer momento?",
+        "answer": "Sim. A subscrição não tem fidelização: pode cancelá-la ou colocá-la em pausa a partir da sua conta, em poucos cliques e sem ter de se justificar."
+      },
+      {
+        "question": "Tenho de comprar a comida convosco?",
+        "answer": "Não. A Acme Pets não vende nenhum alimento nem suplemento. Faz as suas compras onde quiser — a lista de compras é gerada para si."
+      },
+      {
+        "question": "O meu animal tem uma doença, o Premium pode ajudá-lo?",
+        "answer": "Não, e a subscrição não muda nada: o cálculo para antes disso, para um animal doente, gestante ou em lactação. Essa ração é prescrita pelo seu médico-veterinário, tendo em conta o tratamento em curso. Não subscreva por causa disso."
+      }
+    ]
+  }
+}

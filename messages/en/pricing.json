@@ -1,0 +1,80 @@
+{
+  "title": "One simple price",
+  "subtitle": "{days} days to try everything. Essential keeps their portions up to date; Premium plans the week.",
+  "heroIllustrationAlt": "A dog in front of a weekly plan with 2 recipes and a discreet Premium star",
+  "free": {
+    "title": "No subscription",
+    "price": "€0",
+    "priceNote": "{days} days to try everything, no card required.",
+    "features": [
+      "All Premium features during the trial",
+      "Afterwards, their daily bowl stays in their space at the last saved weight"
+    ],
+    "cta": "How much kibble per day?"
+  },
+  "premium": {
+    "title": "Premium",
+    "badge": "Recommended",
+    "features": [
+      "Fridge photo: tonight’s bowl from what you have",
+      "Ask Acme Pets: a question about their bowl, the answer in grams",
+      "1 or {recipesMax} recipes per week, {recipesDefault} by default, a shopping list and preparation in one session",
+      "Cheaper recipe advice for all your pets",
+      "Up to 3 pets",
+      "Reminders and weight tracking",
+      "Veterinary PDF"
+    ],
+    "perMonth": "/month (VAT incl.)",
+    "perYear": "/year (VAT incl.)"
+  },
+  "billing": {
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "discount": "{months, plural, one {# month free} other {# months free}}",
+    "billedYearly": "billed once: {total}"
+  },
+  "checkout": {
+    "perDay": "≈ {amount} a day"
+  },
+  "plans": {
+    "premium": {
+      "description": "Everything in Essential, plus weekly planning.",
+      "cta": "Choose Premium"
+    },
+    "essential": {
+      "description": "Their daily bowl, always up to date.",
+      "cta": "Choose Essential"
+    }
+  },
+  "essential": {
+    "title": "Essential",
+    "features": [
+      "1 pet",
+      "Unlimited recalculations: weight, age, ingredients, kibble and treats",
+      "Cheaper recipe advice, applied in one tap",
+      "Food transition"
+    ]
+  },
+  "vetDisclaimer": "Acme Pets does not replace your veterinarian’s advice. Healthy pets only.",
+  "faq": {
+    "title": "Frequently asked questions",
+    "items": [
+      {
+        "question": "How does the free trial work?",
+        "answer": "{days} days with all Premium features, no card required. Afterwards, their daily bowl stays at the last saved weight. Essential lets you recalculate it; Premium plans the week."
+      },
+      {
+        "question": "Can I cancel at any time?",
+        "answer": "Yes. There’s no commitment: you can cancel or pause your subscription from your account, in a few clicks and without giving a reason."
+      },
+      {
+        "question": "Do I have to buy the food from you?",
+        "answer": "No. Acme Pets doesn’t sell any food or supplements. You shop wherever you like — the shopping list is generated for you."
+      },
+      {
+        "question": "My pet has a health condition — can Premium help?",
+        "answer": "No, and subscribing changes nothing: the calculation stops before that for a pet that is sick, pregnant or nursing. That diet is prescribed by your veterinarian, taking the ongoing treatment into account. Do not subscribe for this."
+      }
+    ]
+  }
+}

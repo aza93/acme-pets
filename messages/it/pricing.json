@@ -1,0 +1,80 @@
+{
+  "title": "Un prezzo semplice",
+  "subtitle": "{days} giorni per provare tutto. Essenziale tiene aggiornati i suoi grammi; Premium organizza la settimana.",
+  "heroIllustrationAlt": "Un cane davanti al piano di 2 ricette per la settimana, con una discreta stella Premium",
+  "free": {
+    "title": "Senza abbonamento",
+    "price": "0 €",
+    "priceNote": "{days} giorni per provare tutto, senza carta.",
+    "features": [
+      "Tutto Premium durante la prova",
+      "Poi la ciotola del giorno resta nel suo spazio, all’ultimo peso salvato"
+    ],
+    "cta": "Quante crocchette al giorno?"
+  },
+  "premium": {
+    "title": "Premium",
+    "badge": "Consigliato",
+    "features": [
+      "Foto del frigo: la ciotola di stasera con quello che hai",
+      "Chiedi a Acme Pets: una domanda sulla sua ciotola, la risposta in grammi",
+      "1 o {recipesMax} ricette a settimana, {recipesDefault} per impostazione predefinita, lista della spesa e preparazione in una sola sessione",
+      "Consiglio per una ricetta meno cara per tutti i tuoi animali",
+      "Fino a 3 animali",
+      "Promemoria e monitoraggio del peso",
+      "Scheda PDF veterinaria"
+    ],
+    "perMonth": "/mese (IVA incl.)",
+    "perYear": "/anno (IVA incl.)"
+  },
+  "billing": {
+    "monthly": "Mensile",
+    "yearly": "Annuale",
+    "discount": "{months, plural, one {# mese gratis} other {# mesi gratis}}",
+    "billedYearly": "fatturato una volta: {total}"
+  },
+  "checkout": {
+    "perDay": "≈ {amount} al giorno"
+  },
+  "plans": {
+    "premium": {
+      "description": "Tutto Essenziale, per organizzare la settimana.",
+      "cta": "Scegli Premium"
+    },
+    "essential": {
+      "description": "La sua ciotola del giorno, sempre aggiornata.",
+      "cta": "Scegli Essenziale"
+    }
+  },
+  "essential": {
+    "title": "Essenziale",
+    "features": [
+      "1 animale",
+      "Ricalcoli illimitati: peso, età, ingredienti, crocchette e premi",
+      "Consiglio per una ricetta meno cara, applicato con un tocco",
+      "Transizione alimentare"
+    ]
+  },
+  "vetDisclaimer": "Acme Pets non sostituisce il parere del tuo veterinario. Solo per animali in buona salute.",
+  "faq": {
+    "title": "Domande frequenti",
+    "items": [
+      {
+        "question": "Come funziona la prova gratuita?",
+        "answer": "{days} giorni con tutto Premium, senza carta. Poi la ciotola del giorno resta all’ultimo peso salvato. Essenziale permette di ricalcolarla; Premium organizza la settimana."
+      },
+      {
+        "question": "Posso disdire in qualsiasi momento?",
+        "answer": "Sì. L’abbonamento è senza vincoli: puoi disdirlo o metterlo in pausa dal tuo account, in pochi clic e senza dover dare spiegazioni."
+      },
+      {
+        "question": "Devo comprare il cibo da voi?",
+        "answer": "No. Acme Pets non vende alcun alimento né integratore. Fai la spesa dove vuoi: la lista della spesa viene generata per te."
+      },
+      {
+        "question": "Il mio animale ha una malattia, Premium può aiutarlo?",
+        "answer": "No, e l'abbonamento non cambia nulla: il calcolo si ferma prima, per un animale malato, in gravidanza o in allattamento. Quella razione la prescrive il tuo veterinario, tenendo conto della terapia in corso. Non abbonarti per questo."
+      }
+    ]
+  }
+}
