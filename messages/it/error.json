@@ -1,0 +1,7 @@
+{
+  "title": "Si è verificato un errore",
+  "description": "Ci dispiace, qualcosa è andato storto. Riprova oppure torna alla home.",
+  "reference": "Riferimento: {digest}",
+  "retry": "Riprova",
+  "backToHome": "Torna alla home"
+}

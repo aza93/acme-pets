@@ -1,0 +1,7 @@
+{
+  "title": "Une erreur est survenue",
+  "description": "Nous sommes désolés, quelque chose s’est mal passé. Veuillez réessayer ou retourner à l’accueil.",
+  "reference": "Référence : {digest}",
+  "retry": "Réessayer",
+  "backToHome": "Retour à l’accueil"
+}

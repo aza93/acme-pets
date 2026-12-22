@@ -1,0 +1,7 @@
+{
+  "title": "Something went wrong",
+  "description": "We’re sorry, an unexpected error occurred. Please try again or go back to the home page.",
+  "reference": "Reference: {digest}",
+  "retry": "Try again",
+  "backToHome": "Back to home"
+}

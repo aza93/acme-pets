@@ -1,0 +1,7 @@
+{
+  "title": "Ocorreu um erro",
+  "description": "Lamentamos, algo correu mal. Tente novamente ou volte ao início.",
+  "reference": "Referência: {digest}",
+  "retry": "Tentar novamente",
+  "backToHome": "Voltar ao início"
+}
