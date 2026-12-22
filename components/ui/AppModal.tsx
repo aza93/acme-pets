@@ -77,6 +77,10 @@ export function AppModal({
     };
   }, [mounted]);
 
+  // Selecting text in a field and letting go outside the panel is a click on the
+  // backdrop for the browser. It used to close the form, and empty it.
+  const pressStartedOnBackdrop = useRef(false);
+
   const hasBody = children !== undefined && children !== null && children !== false;
 
   const headerClassName = stickyHeader
@@ -90,7 +94,12 @@ export function AppModal({
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/48 p-3 backdrop-blur-md sm:items-center sm:p-6"
-      onClick={onBackdropClick}
+      onPointerDown={(event) => {
+        pressStartedOnBackdrop.current = event.target === event.currentTarget;
+      }}
+      onClick={() => {
+        if (pressStartedOnBackdrop.current) onBackdropClick?.();
+      }}
     >
       <div
         ref={panelRef}

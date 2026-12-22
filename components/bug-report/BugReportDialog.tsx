@@ -148,13 +148,15 @@ function BugReportDialogContent({
 
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        if (response.status === 429 && typeof body.retryMinutes === 'number') {
-          throw new Error(t('toast.rateLimited', { minutes: body.retryMinutes }));
-        }
         // The API returns machine codes (or Zod validation text), never
         // user-facing copy — always surface the localized generic message so
         // es/it users never see a raw French/English string.
-        throw new Error(t('toast.error'));
+        toast.error(
+          response.status === 429 && typeof body.retryMinutes === 'number'
+            ? t('toast.rateLimited', { minutes: body.retryMinutes })
+            : t('toast.error'),
+        );
+        return;
       }
 
       toast.success(t('toast.success', { reference: body.reference ?? t('toast.defaultReference') }));
@@ -162,8 +164,9 @@ function BugReportDialogContent({
       setTouched({});
       setSubmitAttempted(false);
       onClose();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('toast.error'));
+    } catch {
+      // Connection lost: the browser's own message is in English.
+      toast.error(t('toast.error'));
     } finally {
       setLoading(false);
     }
@@ -210,7 +213,7 @@ function BugReportDialogContent({
               type="submit"
               form="bug-report-form"
               disabled={loading || !isFormValid}
-              className="inline-flex items-center justify-center gap-2 rounded-[16px] bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_18px_34px_-24px_rgba(234, 88, 12,0.9)] transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-[16px] bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-[0_18px_34px_-24px_rgba(234,88,12,0.9)] transition-colors hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -226,7 +229,7 @@ function BugReportDialogContent({
       <form id="bug-report-form" onSubmit={handleSubmit} noValidate className="space-y-5">
         <div className="rounded-[22px] border border-orange-500/15 bg-orange-500/[0.04] p-4 dark:border-orange-400/15 dark:bg-orange-400/[0.06]">
           <div className="flex gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-orange-600 text-white shadow-[0_16px_30px_-22px_rgba(234, 88, 12,0.8)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[14px] bg-orange-600 text-white shadow-[0_16px_30px_-22px_rgba(234,88,12,0.8)]">
               <ShieldCheck aria-hidden="true" className="h-4 w-4" />
             </div>
             <div>

@@ -82,6 +82,34 @@ describe('a report, from the customer to the audit log', () => {
   });
 });
 
+describe('the form', () => {
+  it('keeps what was typed through a stray click and a lost connection', async () => {
+    await page.goto(`${APP_URL}/it`);
+    await page.getByRole('button', { name: 'Accedi come cliente' }).click();
+    await page.getByText('Accesso effettuato').waitFor();
+    await page.getByRole('button', { name: 'Segnala un bug' }).click();
+    const dialog = page.getByRole('dialog');
+    const title = dialog.getByLabel('Titolo del problema');
+    await title.fill('La pagina resta bianca');
+    await dialog.getByLabel('Descrizione', { exact: true }).fill('Dopo il pagamento la pagina resta bianca.');
+
+    // The title is selected with the mouse, and the button let go outside.
+    const { x, y, width, height } = (await title.boundingBox())!;
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(5, y + height / 2);
+    await page.mouse.up();
+    expect(await title.inputValue()).toBe('La pagina resta bianca');
+
+    await page.context().setOffline(true);
+    await dialog.getByRole('button', { name: 'Invia' }).click();
+    await page.getByText('Impossibile inviare la segnalazione').waitFor();
+    await page.context().setOffline(false);
+    await dialog.getByRole('button', { name: 'Invia' }).click();
+    await page.getByText(/BUG-[0-9A-F]{8}/).waitFor();
+  });
+});
+
 describe('the back office', () => {
   it('sends a signed-in customer to the login page, with no data in the answer', async () => {
     await page.goto(`${APP_URL}/en`);
