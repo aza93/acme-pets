@@ -20,17 +20,14 @@ export interface KibbleCheckInput {
   kcalPer100g?: number;
 }
 
-export interface KibbleFigures {
-  receivedKcal: number;
-  gapPercent: number;
-  recommendedGrams: number;
-  monthlyKg: number;
-}
-
-export interface KibbleCheckResult extends KibbleFigures {
+export interface KibbleCheckResult {
   needKcal: number;
-  density: number;
-  estimated: boolean;
+  receivedKcal: number;
+  /** What the bowl may hold when the owner does not know the packet's calories. */
+  receivedRange: { min: number; max: number } | null;
+  recommendedGrams: number;
+  gapPercent: number;
   band: 'above' | 'below' | 'just';
-  range: { min: KibbleFigures; max: KibbleFigures } | null;
+  /** Too much above zero, too little below. */
+  monthlyKg: number;
 }

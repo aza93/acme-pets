@@ -53,12 +53,8 @@ export function KibbleResult({ input, result }: { input: KibbleCheckInput; resul
   const format = (value: number, digits = 0) => formatKibbleNumber(value, locale, digits);
 
   const gapText = formatKibbleGap(result.gapPercent, locale);
-  // On a tiny pet the right bowl can be 11% off (see checkKibble): the mark stays in the green.
-  const shownGap = Math.round(result.gapPercent);
-  const scaleGap = result.band === 'just' ? Math.sign(shownGap) * Math.min(Math.abs(shownGap), KIBBLE_JUST_THRESHOLD) : shownGap;
-  const received = result.range
-    ? `${format(result.range.min.receivedKcal)} – ${format(result.range.max.receivedKcal)}`
-    : format(result.receivedKcal);
+  const { receivedRange } = result;
+  const received = receivedRange ? `${format(receivedRange.min)} – ${format(receivedRange.max)}` : format(result.receivedKcal);
 
   return (
     <>
@@ -71,7 +67,7 @@ export function KibbleResult({ input, result }: { input: KibbleCheckInput; resul
         </span>
         <div className="min-w-0 flex-1 basis-40">
           <h2 className="flex flex-wrap items-baseline gap-x-2 font-display font-semibold leading-none tracking-[-0.05em] text-slate-950 dark:text-white">
-            {result.estimated && <span className="text-[28px] tracking-tight text-slate-600 dark:text-slate-300">≈</span>}
+            {receivedRange && <span className="text-[28px] tracking-tight text-slate-600 dark:text-slate-300">≈</span>}
             <span className={`whitespace-nowrap tabular-nums ${gapText.length > 7 ? 'text-[36px] min-[375px]:text-[44px]' : 'text-[48px] min-[375px]:text-[58px]'}`}>{gapText}</span>
           </h2>
           <p className={`mt-2 text-base font-extrabold leading-5 ${bandClass[result.band]}`}>{t(result.band)}</p>
@@ -81,12 +77,12 @@ export function KibbleResult({ input, result }: { input: KibbleCheckInput; resul
         </div>
       </div>
 
-      <GapScale gap={scaleGap} />
+      <GapScale gap={Math.round(result.gapPercent)} />
 
       <div className={`${cardClass} mt-5`}>
         <KibbleHelp label={<h3 className="text-[13px] font-bold leading-5 text-orange-700 dark:text-orange-300">{t(result.band === 'just' ? 'balanced' : 'referenceLabel')}</h3>}>
           {t('received', { received, need: format(result.needKcal) })}{' '}
-          {result.estimated && <>{t('estimatedRange')}{' '}</>}
+          {receivedRange && <>{t('estimatedRange')}{' '}</>}
           {t('recommended', { grams: format(result.recommendedGrams) })}
         </KibbleHelp>
         {result.band === 'just' ? (

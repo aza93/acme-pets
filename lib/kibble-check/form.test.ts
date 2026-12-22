@@ -4,7 +4,7 @@ import { checkKibble } from '../kibble-check';
 import { readKibbleForm, refusalAsFieldError } from './form';
 import { formatKibbleGap, formatKibbleNumber, hasExtremeKibbleGap } from './presentation';
 import { KibbleCheckSchema } from './request';
-import { EMPTY_KIBBLE_DRAFT, readKibbleDraft, saveKibbleDraft, type KibbleDraft } from './session';
+import { EMPTY_KIBBLE_DRAFT, readKibbleAnswer, readKibbleDraft, saveKibbleAnswer, saveKibbleDraft, type KibbleDraft } from './session';
 
 const ADULT: KibbleDraft = { ...EMPTY_KIBBLE_DRAFT, weight: '12,5', age: '4', grams: '180' };
 const PUPPY: KibbleDraft = { ...ADULT, ageUnit: 'months', weight: '10', age: '4', adultWeight: '25' };
@@ -88,11 +88,11 @@ describe('the figures', () => {
   });
 
   it('ask to check a gap that looks like a typing mistake', () => {
-    expect([100, 100.1, -99.4, -99.6].map(hasExtremeKibbleGap)).toEqual([false, true, false, true]);
+    expect([100, 100.1, -50, -50.1].map(hasExtremeKibbleGap)).toEqual([false, true, false, true]);
   });
 });
 
-describe('the answers kept in the tab', () => {
+describe('what the tab keeps', () => {
   const store = new Map<string, string>();
   beforeEach(() => {
     store.clear();
@@ -100,20 +100,34 @@ describe('the answers kept in the tab', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('come back as they were typed', () => {
+  it('brings the answers back as they were typed', () => {
     expect(readKibbleDraft()).toBeNull();
     saveKibbleDraft(ADULT);
     expect(readKibbleDraft()).toEqual(ADULT);
   });
 
-  it.each(['{ broken', '"text"', JSON.stringify({ ...ADULT, species: 'bird' }), JSON.stringify({ ...ADULT, ageUnit: 'weeks' }), JSON.stringify({ ...ADULT, activity: 'none' }), JSON.stringify({ ...ADULT, neutered: 'yes' }), JSON.stringify({ ...ADULT, weight: 12 }), JSON.stringify({ ...ADULT, grams: '123456789' })])('are dropped when they are not ours: %s', (value) => {
+  it.each(['{ broken', '"text"', JSON.stringify({ ...ADULT, species: 'bird' }), JSON.stringify({ ...ADULT, ageUnit: 'weeks' }), JSON.stringify({ ...ADULT, activity: 'none' }), JSON.stringify({ ...ADULT, neutered: 'yes' }), JSON.stringify({ ...ADULT, weight: 12 }), JSON.stringify({ ...ADULT, grams: '123456789' })])('drops answers that are not ours: %s', (value) => {
     store.set('kibble-check:form:v1', value);
     expect(readKibbleDraft()).toBeNull();
   });
 
-  it('are not needed: a browser that refuses to store does not break the form', () => {
+  it('brings the result back for the same answers only, until the reader edits them', () => {
+    const form = read(ADULT);
+    if (!('input' in form)) throw new Error('ADULT is a valid form');
+    const answer = { input: form.input, result: checkKibble(form.input) };
+    expect(readKibbleAnswer(ADULT)).toBeNull();
+    saveKibbleAnswer(answer);
+    expect(readKibbleAnswer(ADULT)).toEqual(answer);
+    expect(readKibbleAnswer({ ...ADULT, grams: '181' })).toBeNull();
+    expect(readKibbleAnswer({ ...ADULT, grams: '' })).toBeNull();
+    saveKibbleAnswer(null);
+    expect(readKibbleAnswer(ADULT)).toBeNull();
+  });
+
+  it('is not needed: a browser that refuses to store does not break the form', () => {
     vi.stubGlobal('window', { get sessionStorage(): never { throw new Error('SecurityError'); } });
     expect(() => saveKibbleDraft(ADULT)).not.toThrow();
     expect(readKibbleDraft()).toBeNull();
+    expect(readKibbleAnswer(ADULT)).toBeNull();
   });
 });

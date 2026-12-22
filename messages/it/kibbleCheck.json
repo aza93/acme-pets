@@ -30,7 +30,7 @@
   "below": "Sotto il suo fabbisogno",
   "balanced": "Nella zona di riferimento",
   "received": "Riceve circa {received} kcal al giorno, rispetto a un fabbisogno stimato di {need} kcal.",
-  "recommended": "La quantità indicativa è di {grams} g al giorno, arrotondata ai 5 g più vicini.",
+  "recommended": "La quantità indicativa è di {grams} g al giorno.",
   "monthlyAbove": "≈ {kg} kg di crocchette in più al mese",
   "monthlyBelow": "≈ {kg} kg di crocchette in meno al mese",
   "errors": {

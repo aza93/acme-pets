@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('POST /api/kibble-check', () => {
   it('answers with the figures', async () => {
-    expect(await post(DOG)).toMatchObject({ status: 200, body: { result: { recommendedGrams: 150, band: 'just' } } });
+    expect(await post(DOG)).toMatchObject({ status: 200, body: { result: { recommendedGrams: 148, band: 'just' } } });
   });
 
   it('names the reason when the engine refuses the pet', async () => {

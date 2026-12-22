@@ -8,22 +8,19 @@ const DOG: KibbleCheckInput = { species: 'dog', weightKg: 10, ageMonths: 48, neu
 describe('checkKibble', () => {
   it('compares the bowl with the need, at the density of the packet', () => {
     const result = checkKibble({ ...DOG, gramsPerDay: 202, kcalPer100g: 400 });
-    expect(result).toMatchObject({ receivedKcal: 808, density: 400, estimated: false, range: null, band: 'above' });
+    // 534.2 kcal at 400 kcal per 100 g: 133.6 g.
+    expect(result).toMatchObject({ receivedKcal: 808, receivedRange: null, recommendedGrams: 134, band: 'above' });
     expect(result.needKcal).toBeCloseTo(534.2, 1);
-    expect(result.gapPercent).toBeCloseTo(51.25, 1);
-    // 133.6 g, to the nearest 5 g.
-    expect(result.recommendedGrams).toBe(135);
-    // (202 - 133.6) x 30 days, not (202 - 135): the rounding must not add up.
-    expect(result.monthlyKg).toBe(2.1);
+    expect(result.gapPercent).toBeCloseTo((202 / 134 - 1) * 100);
+    // 68 g too many, for 30 days.
+    expect(result.monthlyKg).toBe(2);
   });
 
   it('gives a range when the packet is unknown', () => {
-    const { density, estimated, recommendedGrams, receivedKcal, range } = checkKibble(DOG);
-    expect({ density, estimated, recommendedGrams, receivedKcal }).toEqual({ density: 360, estimated: true, recommendedGrams: 150, receivedKcal: 540 });
-    expect(range!.min.receivedKcal).toBeCloseTo(540 * 0.92);
-    expect(range!.max.receivedKcal).toBeCloseTo(540 * 1.08);
-    // A denser kibble means more energy AND fewer grams.
-    expect([range!.min.recommendedGrams, range!.max.recommendedGrams]).toEqual([135, 160]);
+    const { recommendedGrams, receivedKcal, receivedRange } = checkKibble(DOG);
+    expect({ recommendedGrams, receivedKcal }).toEqual({ recommendedGrams: 148, receivedKcal: 540 });
+    expect(receivedRange!.min).toBeCloseTo(540 * 0.92);
+    expect(receivedRange!.max).toBeCloseTo(540 * 1.08);
   });
 
   it('changes verdict exactly where the figure on screen does', () => {
@@ -31,17 +28,17 @@ describe('checkKibble', () => {
       const { gapPercent, band: verdict } = checkKibble({ ...DOG, gramsPerDay, kcalPer100g: 400 });
       return [Math.round(gapPercent), verdict];
     };
-    expect(band(147)).toEqual([10, 'just']);
-    expect(band(148)).toEqual([11, 'above']);
+    expect(band(148)).toEqual([10, 'just']);
+    expect(band(149)).toEqual([11, 'above']);
     expect(band(120)).toEqual([-10, 'just']);
     expect(band(119)).toEqual([-11, 'below']);
   });
 
   it('never asks to change a bowl that holds the suggested amount', () => {
-    // A 1 kg dog needs 22.5 g. The advice says 25, to the nearest 5: 11% more.
-    const tiny = checkKibble({ ...DOG, weightKg: 1, activity: 'low', gramsPerDay: 25, kcalPer100g: 400 });
-    expect(tiny).toMatchObject({ recommendedGrams: 25, band: 'just' });
-    expect(Math.round(tiny.gapPercent)).toBe(11);
+    for (const weightKg of [0.5, 1, 4, 10, 40, 100]) {
+      const { recommendedGrams } = checkKibble({ ...DOG, weightKg });
+      expect(checkKibble({ ...DOG, weightKg, gramsPerDay: recommendedGrams })).toMatchObject({ gapPercent: 0, band: 'just', monthlyKg: 0 });
+    }
   });
 
   it('ignores an adult weight left behind in a hidden field', () => {

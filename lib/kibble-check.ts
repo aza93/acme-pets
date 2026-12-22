@@ -6,7 +6,6 @@ import {
   STANDARD_KIBBLE_DENSITY,
   type KibbleCheckInput,
   type KibbleCheckResult,
-  type KibbleFigures,
 } from '@/lib/kibble-check/types';
 import { dailyEnergyKcal } from '@/lib/ration/energy';
 import { assertCoherentGrowthInput } from '@/lib/ration/guards';
@@ -24,36 +23,21 @@ export function checkKibble({ gramsPerDay, kcalPer100g, ...profile }: KibbleChec
     throw new RangeError('Invalid kibble amount or density');
   }
 
-  const figuresAt = (kcal: number): KibbleFigures => {
-    const receivedKcal = gramsPerDay * kcal / 100;
-    const gramsNeeded = needKcal / kcal * 100;
-    return {
-      receivedKcal,
-      gapPercent: (receivedKcal / needKcal - 1) * 100,
-      recommendedGrams: Math.round(gramsNeeded / 5) * 5,
-      // From the unrounded daily amount: rounding the daily suggestion must
-      // never accumulate an artificial surplus over the month.
-      monthlyKg: Math.round((gramsPerDay - gramsNeeded) * 30 / 1000 * 10) / 10,
-    };
-  };
-
-  const central = figuresAt(density);
-  // The verdict follows the figures on screen, which are rounded: a bowl that
-  // already holds the suggested amount is right, whatever the percentage.
-  const shownGap = Math.round(central.gapPercent);
-  const isRight = Math.abs(shownGap) <= KIBBLE_JUST_THRESHOLD || central.recommendedGrams === gramsPerDay;
-  const band = isRight ? 'just' : shownGap > 0 ? 'above' : 'below';
-  const estimated = kcalPer100g === undefined;
-  if (!estimated) return { ...central, needKcal, density, estimated, band, range: null };
-
-  const low = figuresAt(density * (1 - KIBBLE_DENSITY_UNCERTAINTY));
-  const high = figuresAt(density * (1 + KIBBLE_DENSITY_UNCERTAINTY));
+  const receivedKcal = gramsPerDay * density / 100;
+  const recommendedGrams = Math.round(needKcal / density * 100);
+  // The percentage and the month are taken from the two amounts on screen, the
+  // verdict from the percentage: a reader who does the sum finds the same.
+  const gapPercent = (gramsPerDay / recommendedGrams - 1) * 100;
+  const shownGap = Math.round(gapPercent);
   return {
-    ...central, needKcal, density, estimated, band,
-    // The denser the kibble, the fewer grams: that bound goes the other way.
-    range: {
-      min: { ...low, recommendedGrams: high.recommendedGrams },
-      max: { ...high, recommendedGrams: low.recommendedGrams },
-    },
+    needKcal,
+    receivedKcal,
+    receivedRange: kcalPer100g === undefined
+      ? { min: receivedKcal * (1 - KIBBLE_DENSITY_UNCERTAINTY), max: receivedKcal * (1 + KIBBLE_DENSITY_UNCERTAINTY) }
+      : null,
+    recommendedGrams,
+    gapPercent,
+    band: Math.abs(shownGap) <= KIBBLE_JUST_THRESHOLD ? 'just' : shownGap > 0 ? 'above' : 'below',
+    monthlyKg: Math.round((gramsPerDay - recommendedGrams) * 30 / 100) / 10,
   };
 }

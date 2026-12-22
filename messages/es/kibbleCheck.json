@@ -30,7 +30,7 @@
   "below": "Por debajo de sus necesidades",
   "balanced": "En la zona de referencia",
   "received": "Recibe unas {received} kcal al día, frente a unas necesidades estimadas de {need} kcal.",
-  "recommended": "La cantidad orientativa es de {grams} g al día, redondeada a los 5 g más cercanos.",
+  "recommended": "La cantidad orientativa es de {grams} g al día.",
   "monthlyAbove": "≈ {kg} kg de pienso de más al mes",
   "monthlyBelow": "≈ {kg} kg de pienso de menos al mes",
   "errors": {

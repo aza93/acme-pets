@@ -14,8 +14,7 @@ export function formatKibbleGap(value: number, locale: string): string {
   return withMinusSign(format.format(Math.round(value) / 100));
 }
 
+/** Twice what is needed, or half of it: a typing mistake more often than a bowl. */
 export function hasExtremeKibbleGap(value: number): boolean {
-  // Near-zero portions approach -100% without ever crossing it. Include the
-  // displayed -100% so an accidentally entered 1 g gets the same reminder.
-  return value > 100 || Math.round(value) <= -100;
+  return value > 100 || value < -50;
 }

@@ -5,8 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Cat, Check, Dog } from 'lucide-react';
 import { asksAdultWeight, readKibbleForm, refusalAsFieldError, type FieldErrors, type KibbleField } from '@/lib/kibble-check/form';
 import { formatKibbleNumber } from '@/lib/kibble-check/presentation';
-import { EMPTY_KIBBLE_DRAFT, readKibbleDraft, saveKibbleDraft, type KibbleDraft } from '@/lib/kibble-check/session';
-import { KIBBLE_DENSITY_UNCERTAINTY, STANDARD_KIBBLE_DENSITY, type KibbleCheckInput, type KibbleCheckResult } from '@/lib/kibble-check/types';
+import { EMPTY_KIBBLE_DRAFT, readKibbleAnswer, readKibbleDraft, saveKibbleAnswer, saveKibbleDraft, type KibbleAnswer, type KibbleDraft } from '@/lib/kibble-check/session';
+import { KIBBLE_DENSITY_UNCERTAINTY, STANDARD_KIBBLE_DENSITY, type KibbleCheckResult } from '@/lib/kibble-check/types';
 import { cardClass, choiceClass, Choices, KibbleHelp, linkClass, NumberField, primaryClass, selectedClass, unselectedClass } from './fields';
 import { KibbleResult } from './KibbleResult';
 
@@ -40,7 +40,7 @@ export default function KibbleCheck({ minAgeMonths }: { minAgeMonths: number }) 
   const [formError, setFormError] = useState<string | null>(null);
   const [densityOpen, setDensityOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState<{ input: KibbleCheckInput; result: KibbleCheckResult } | null>(null);
+  const [answer, setAnswer] = useState<KibbleAnswer | null>(null);
   const request = useRef<AbortController | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -48,14 +48,15 @@ export default function KibbleCheck({ minAgeMonths }: { minAgeMonths: number }) 
   const format = (value: number, digits = 0) => formatKibbleNumber(value, locale, digits);
   const months = draft.ageUnit === 'months';
 
-  // The draft survives a reload and a change of language. It is read after
-  // hydration: the server cannot know it.
+  // The answers and the result survive a reload and a change of language. They
+  // are read after hydration: the server cannot know them.
   useEffect(() => {
     const restored = readKibbleDraft();
     const frame = requestAnimationFrame(() => {
       if (!restored) return;
       setDraft(restored);
       setDensityOpen(restored.density !== '');
+      setAnswer(readKibbleAnswer(restored));
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -67,8 +68,13 @@ export default function KibbleCheck({ minAgeMonths }: { minAgeMonths: number }) 
     if (answer && resultRef.current) revealBelowHeader(resultRef.current);
   }, [answer]);
 
+  function show(next: KibbleAnswer | null) {
+    setAnswer(next);
+    saveKibbleAnswer(next);
+  }
+
   function edit() {
-    setAnswer(null);
+    show(null);
     requestAnimationFrame(() => { if (formRef.current) revealBelowHeader(formRef.current); });
   }
 
@@ -128,7 +134,7 @@ export default function KibbleCheck({ minAgeMonths }: { minAgeMonths: number }) 
       });
       const data = await response.json() as { result?: KibbleCheckResult; code?: string };
       if (data.result) {
-        setAnswer({ input: form.input, result: data.result });
+        show({ input: form.input, result: data.result });
         return;
       }
       const refused = refusalAsFieldError(data.code ?? '');

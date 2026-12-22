@@ -30,7 +30,7 @@
   "below": "En dessous de son besoin",
   "balanced": "Dans la zone repère",
   "received": "Il reçoit environ {received} kcal par jour, pour un besoin estimé de {need} kcal.",
-  "recommended": "Le repère est de {grams} g par jour, arrondi à 5 g.",
+  "recommended": "Le repère est de {grams} g par jour.",
   "monthlyAbove": "≈ {kg} kg de croquettes de trop par mois",
   "monthlyBelow": "≈ {kg} kg de croquettes de moins par mois",
   "errors": {

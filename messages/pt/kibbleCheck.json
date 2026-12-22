@@ -30,7 +30,7 @@
   "below": "Abaixo das suas necessidades",
   "balanced": "Na zona de referência",
   "received": "Recebe cerca de {received} kcal por dia, para uma necessidade estimada de {need} kcal.",
-  "recommended": "A quantidade de referência é de {grams} g por dia, arredondada aos 5 g mais próximos.",
+  "recommended": "A quantidade de referência é de {grams} g por dia.",
   "monthlyAbove": "≈ {kg} kg de ração seca a mais por mês",
   "monthlyBelow": "≈ {kg} kg de ração seca a menos por mês",
   "errors": {

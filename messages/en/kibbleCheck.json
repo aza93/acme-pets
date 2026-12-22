@@ -30,7 +30,7 @@
   "below": "Below its needs",
   "balanced": "Within the reference zone",
   "received": "Its kibble provides about {received} kcal a day, compared with an estimated need of {need} kcal.",
-  "recommended": "The guide amount is {grams} g a day, rounded to the nearest 5 g.",
+  "recommended": "The guide amount is {grams} g a day.",
   "monthlyAbove": "≈ {kg} kg of extra kibble per month",
   "monthlyBelow": "≈ {kg} kg less kibble per month",
   "errors": {
