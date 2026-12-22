@@ -43,7 +43,7 @@ describe('the pages of the site', () => {
     await page.getByRole('button', { name: /^EN/ }).click();
     await page.getByRole('option', { name: 'PT' }).click();
     await page.waitForURL(`${APP_URL}/pt/pricing?plan=essential`);
-    await heading('Um preço simples').waitFor();
+    await heading('Preços simples').waitFor();
   });
 
   it('answer an unknown address with a 404, in the language of the reader', async () => {
@@ -108,7 +108,7 @@ describe('how much kibble a day', () => {
     await button('Check its bowl').click();
     await page.getByText('Above its needs').waitFor();
     // 95 kcal x 10^0.75 = 534 kcal a day, at 360 kcal per 100 g.
-    await page.getByText('≈ 150 g / day').waitFor();
+    await page.getByText('≈ 148 g / day').waitFor();
 
     await button('Edit my answers').click();
     expect(await field('How much does it weigh?').inputValue()).toBe('10');
@@ -117,11 +117,12 @@ describe('how much kibble a day', () => {
     await button('Check its bowl').click();
     await page.getByText('Its portion matches its estimated needs.').waitFor();
 
-    // What was typed follows the reader into another language.
+    // The answer follows the reader into another language, and what was typed with it.
     await page.getByRole('button', { name: /^EN/ }).click();
     await page.getByRole('option', { name: 'FR' }).click();
     await page.waitForURL(`${APP_URL}/fr/kibble-check`);
-    await expect.poll(() => page.locator('#kibble-weight').inputValue()).toBe('10');
+    await button('Modifier mes réponses').click();
+    expect(await page.locator('#kibble-weight').inputValue()).toBe('10');
   });
 
   it('asks what a puppy will weigh, and refuses less than today', async () => {
@@ -136,7 +137,7 @@ describe('how much kibble a day', () => {
     await button('Check its bowl').click();
     await page.getByText('Below its needs').waitFor();
     // (254.1 - 135 x 10/25) x 10^0.75 = 1,125 kcal a day.
-    await page.getByText('≈ 315 g / day').waitFor();
+    await page.getByText('≈ 313 g / day').waitFor();
   });
 });
 
@@ -172,10 +173,13 @@ describe('an account, from the address to the first sign-in', () => {
     await button('Save').click();
     await userMenu().waitFor();
 
-    // The language of the account follows the one of the page.
+    // The language of the account follows the one of the page, which does not
+    // wait for the answer: this browser must, before it closes.
     await userMenu().click();
     await page.getByRole('dialog').getByRole('button', { name: /^EN/ }).click();
+    const saved = page.waitForResponse('**/api/user/locale');
     await page.getByRole('option', { name: 'IT' }).click();
+    expect((await saved).status()).toBe(200);
     await page.waitForURL(`${APP_URL}/it`);
     const session = await (await page.request.get(`${APP_URL}/api/auth/session`)).json();
     expect(session.user.email).toBe(address);
@@ -293,5 +297,15 @@ describe('signing in', () => {
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'detached' });
     expect(await hasFocus(trigger)).toBe(true);
+
+    // And the report window gives the keyboard back to the menu it came from.
+    await trigger.press('Enter');
+    await expect.poll(() => hasFocus(menu)).toBe(true);
+    await menu.getByRole('button', { name: 'Report a problem' }).press('Enter');
+    const report = page.getByRole('dialog', { name: 'Report a problem' });
+    await report.waitFor();
+    await page.keyboard.press('Escape');
+    await report.waitFor({ state: 'detached' });
+    await expect.poll(() => hasFocus(trigger)).toBe(true);
   });
 });

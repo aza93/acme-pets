@@ -57,7 +57,7 @@ describe('a report, from the customer to the audit log', () => {
 
     // The trace.
     await page.goto(`${APP_URL}/admin/audit-logs?action=admin.bug_report.updated`);
-    await page.getByRole('link', { name: 'Details →' }).first().click();
+    await page.getByRole('table').getByRole('link', { name: 'Bug report updated' }).first().click();
     await heading('Bug report updated').waitFor();
     const row = (label: string) => page.getByRole('listitem').filter({ hasText: label });
     expect(await row('Done by').textContent()).toContain('admin@example.com');
@@ -68,7 +68,7 @@ describe('a report, from the customer to the audit log', () => {
 });
 
 describe('the form', () => {
-  it('keeps what was typed through a stray click and a lost connection', async () => {
+  it('keeps what was typed through a stray click, a lost connection and Escape', async () => {
     // A visitor this time: the form asks who is writing.
     await page.goto(`${APP_URL}/it`);
     await page.getByRole('button', { name: 'Segnala un problema' }).click();
@@ -88,8 +88,14 @@ describe('the form', () => {
 
     await page.context().setOffline(true);
     await dialog.getByRole('button', { name: 'Invia' }).click();
-    await page.getByText('Impossibile inviare la segnalazione').waitFor();
+    await dialog.getByRole('alert').getByText('Il tuo testo è ancora qui').waitFor();
     await page.context().setOffline(false);
+
+    // Escape closes the window: opened again, it still holds the text.
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    await page.getByRole('button', { name: 'Segnala un problema' }).click();
+    expect(await title.inputValue()).toBe('La pagina resta bianca');
     await dialog.getByRole('button', { name: 'Invia' }).click();
     await page.getByText(/BUG-[0-9A-F]{8}/).waitFor();
   });
@@ -110,7 +116,7 @@ describe('the back office', () => {
     await page.getByRole('button', { name: 'Sign in as the demo admin' }).waitFor();
   });
 
-  it('keeps the technical rows shown when a filter changes', async () => {
+  it('keeps the runs of the jobs shown when a filter changes', async () => {
     await signInAsAdmin(page);
     await page.goto(`${APP_URL}/admin/audit-logs`);
     await page.getByRole('link', { name: 'Show them' }).click();
@@ -122,10 +128,39 @@ describe('the back office', () => {
     await page.getByRole('link', { name: 'Hide them' }).waitFor();
   });
 
+  it('keeps a note that was typed but not saved, until the report changes', async () => {
+    await signInAsAdmin(page);
+    await page.getByRole('link', { name: 'The Save button hides behind the keyboard' }).click();
+    const note = page.getByRole('textbox', { name: 'Internal note' });
+    await note.fill('Seen on an iPhone SE too.');
+    await page.getByText('Not saved yet.').waitFor();
+    await page.getByRole('link', { name: 'Bug reports' }).first().click();
+    await heading('Bug reports').waitFor();
+    await page.getByRole('link', { name: 'The Save button hides behind the keyboard' }).click();
+    await expect.poll(() => note.inputValue()).toBe('Seen on an iPhone SE too.');
+
+    // What is typed while the save is on its way stays, and stays unsaved.
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route('**/api/admin/bug-reports/*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await note.fill('Seen on an iPhone SE too. And on an iPad.');
+    answer();
+    await page.getByText('Report updated.').waitFor();
+    expect(await note.inputValue()).toBe('Seen on an iPhone SE too. And on an iPad.');
+    await page.getByText('Not saved yet.').waitFor();
+    await save.click();
+    await page.getByText('Not saved yet.').waitFor({ state: 'detached' });
+  });
+
   it('shows the job that stopped, until it runs again', async () => {
     await signInAsAdmin(page);
     // Fixed 92 days ago, kept 90: it is still there because the purge stopped.
-    const overdue = page.getByRole('link', { name: /La fecha de nacimiento cambia sola/ });
+    const overdue = page.getByRole('link', { name: /birth date moves back one day/ });
     await overdue.waitFor();
 
     await page.goto(`${APP_URL}/admin/health`);
@@ -172,9 +207,8 @@ describe('the purge', () => {
       // Not a trace of a mail: the list of addresses never to write to again.
       log('email.suppressed', 1000),
       log('cron.run', 89), log('cron.run', 91),
-      log('account.login_failed', 364), log('account.login_failed', 366),
-      log('2fa.challenge_failed', 366),
-      log('cgu.accepted', 1824), log('cgu.accepted', 1826),
+      log('account.login_failed', 364), log('account.login_failed', 366), log('account.logged_in', 366),
+      log('account.activated', 1824), log('account.activated', 1826),
       // The delay runs from the day it was fixed, not from the day it was sent.
       report('fixed', 89, { resolvedAt: daysAgo(89) }), report('fixed', 91, { resolvedAt: daysAgo(91) }),
       report('in_progress', 364, { updatedAt: daysAgo(364) }), report('in_progress', 366, { updatedAt: daysAgo(366) }),
@@ -199,7 +233,7 @@ describe('the purge', () => {
 
     const age = (date: Date) => Math.round((Date.now() - date.getTime()) / (24 * 60 * 60 * 1000));
     expect(logs.map((row) => `${row.action} ${age(row.createdAt)}`).sort()).toEqual([
-      'account.login_failed 364', 'cgu.accepted 1824', 'cron.run 89', 'email.sent 89', 'email.suppressed 1000',
+      'account.activated 1824', 'account.login_failed 364', 'cron.run 89', 'email.sent 89', 'email.suppressed 1000',
     ]);
     expect(reports.map(({ title }) => title)).toEqual(['fixed 89', 'in_progress 364']);
     expect(mails.map(({ subject }) => subject)).toEqual(['1 59', '5 29']);
