@@ -59,9 +59,16 @@ describe('a report, from the customer to the audit log', () => {
     await signInAsAdmin();
     await page.getByRole('link', { name: title }).click();
     await heading(title).waitFor();
+    const otherTab = await page.context().newPage();
+    await otherTab.goto(page.url());
     await page.getByRole('button', { name: 'Mark as fixed' }).click();
     await page.getByRole('button', { name: 'Save' }).click();
     await page.getByText('Report updated.').waitFor();
+
+    // The other tab still shows the report as new: its save is refused.
+    await otherTab.getByLabel('Internal note').fill('Could not reproduce');
+    await otherTab.getByRole('button', { name: 'Save' }).click();
+    await otherTab.getByText('This report changed while it was open here').waitFor();
 
     // The trace.
     await page.goto(`${APP_URL}/admin/audit-logs?action=admin.bug_report.updated`);
@@ -71,7 +78,7 @@ describe('a report, from the customer to the audit log', () => {
     const metadata = JSON.parse((await page.locator('pre').textContent())!);
     expect(metadata).toMatchObject({
       adminEmail: 'admin@example.com',
-      changedFields: { status: { from: 'new', to: 'fixed' }, severity: { from: 'critical', to: 'critical' } },
+      changedFields: { status: { from: 'new', to: 'fixed' } },
     });
   });
 });

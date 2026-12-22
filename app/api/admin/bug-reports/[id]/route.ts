@@ -2,23 +2,29 @@ import { NextResponse } from 'next/server';
 import { BugReportStatus } from '@/lib/generated/prisma/client';
 import { withAdmin } from '@/lib/admin';
 import { auditLog } from '@/lib/audit';
+import type { BugReportChanges } from '@/lib/bug-report-constants';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { AdminBugReportUpdateSchema, parseBody } from '@/lib/schemas';
 import { sanitizeInput } from '@/lib/validation';
+
+function isResolvedStatus(status: BugReportStatus): boolean {
+  return status === 'fixed' || status === 'closed' || status === 'duplicate';
+}
 
 function resolveTimestamps(previousStatus: BugReportStatus, nextStatus: BugReportStatus, current: {
   triagedAt: Date | null;
   resolvedAt: Date | null;
 }) {
   const now = new Date();
-  const isResolved = nextStatus === 'fixed' || nextStatus === 'closed' || nextStatus === 'duplicate';
+  const isResolved = isResolvedStatus(nextStatus);
 
   return {
     triagedAt: current.triagedAt ?? (previousStatus === 'new' && nextStatus !== 'new' ? now : undefined),
-    // Preserve the historical resolution timestamp even if an admin reverts
-    // the report to a non-terminal status, so audit trails stay intact.
-    resolvedAt: isResolved ? (current.resolvedAt ?? now) : current.resolvedAt,
+    // The purge deletes a report 90 days after this date. Going from fixed to
+    // closed keeps it; a report reopened, then fixed again, starts afresh. It
+    // used to keep the first date, and was deleted the night it was fixed.
+    resolvedAt: isResolved && !(isResolvedStatus(previousStatus) && current.resolvedAt) ? now : current.resolvedAt,
   };
 }
 
@@ -38,10 +44,8 @@ export const PATCH = withAdmin<{ params: Promise<{ id: string }> }>(
     const currentReport = await prisma.bugReport.findUnique({
       where: { id },
       select: {
-        id: true,
         userId: true,
         status: true,
-        severity: true,
         triagedAt: true,
         resolvedAt: true,
       },
@@ -51,49 +55,46 @@ export const PATCH = withAdmin<{ params: Promise<{ id: string }> }>(
       return NextResponse.json({ error: 'Report not found' }, { status: 404 });
     }
 
-    const timestamps = resolveTimestamps(currentReport.status, parsed.data.status, currentReport);
-    const updatedReport = await prisma.bugReport.update({
-      where: { id },
-      data: {
-        status: parsed.data.status,
-        severity: parsed.data.severity,
-        adminNote: parsed.data.adminNote ? sanitizeInput(parsed.data.adminNote) : null,
-        triagedAt: timestamps.triagedAt,
-        resolvedAt: timestamps.resolvedAt,
-      },
-      select: {
-        id: true,
-        userId: true,
-        status: true,
-        severity: true,
-      },
-    });
+    const { status, severity } = parsed.data;
+    const adminNote = sanitizeInput(parsed.data.adminNote ?? '') || null;
+    const loaded = { ...parsed.data.loaded, adminNote: parsed.data.loaded.adminNote || null };
 
-    await auditLog({
-      userId: updatedReport.userId,
-      action: 'admin.bug_report.updated',
-      metadata: {
-        adminUserId: session.user.id,
-        adminEmail: session.user.email,
-        bugReportId: updatedReport.id,
-        changedFields: {
-          status: {
-            from: currentReport.status,
-            to: updatedReport.status,
-          },
-          severity: {
-            from: currentReport.severity,
-            to: updatedReport.severity,
-          },
-        },
-      },
+    // Two admins, or two tabs: the second save must not erase the note of the
+    // first. The comparison is part of the write, so nothing fits in between.
+    const { count } = await prisma.bugReport.updateMany({
+      where: { id, ...loaded },
+      data: { status, severity, adminNote, ...resolveTimestamps(currentReport.status, status, currentReport) },
     });
+    if (count === 0) {
+      return NextResponse.json(
+        { error: 'This report changed while it was open here, so nothing was saved. Copy your note, then reload the page.' },
+        { status: 409 },
+      );
+    }
+
+    const changedFields: BugReportChanges = {
+      ...(loaded.status !== status && { status: { from: loaded.status, to: status } }),
+      ...(loaded.severity !== severity && { severity: { from: loaded.severity, to: severity } }),
+      ...(loaded.adminNote !== adminNote && { adminNote: 'changed' }),
+    };
+    if (Object.keys(changedFields).length > 0) {
+      await auditLog({
+        userId: currentReport.userId,
+        action: 'admin.bug_report.updated',
+        metadata: {
+          adminUserId: session.user.id,
+          adminEmail: session.user.email,
+          bugReportId: id,
+          changedFields,
+        },
+      });
+    }
 
     logger.info(
       'ADMIN:bug_report',
-      `Bug report updated - bugReportId: ${updatedReport.id}, adminUserId: ${session.user.id}, status: ${updatedReport.status}`,
+      `Bug report updated - bugReportId: ${id}, adminUserId: ${session.user.id}, status: ${status}`,
     );
 
-    return NextResponse.json({ success: true, report: updatedReport });
+    return NextResponse.json({ success: true, report: { id, status, severity, adminNote } });
   },
 );

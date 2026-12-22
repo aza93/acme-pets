@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { DEMO_ADMIN_EMAIL, DEMO_CUSTOMER_EMAIL } from '@/constants/demo';
+import type { BugReportChanges } from '@/lib/bug-report-constants';
 import { EMAIL_FONT_STACK, renderEmailCta, renderEmailShell } from '@/lib/email-templates/layout';
 import { htmlToPlainText } from '@/lib/email-templates/plain-text';
 import type { Prisma } from '@/lib/generated/prisma/client';
@@ -209,7 +210,7 @@ async function createReports(users: Users): Promise<void> {
           adminUserId: admin.id,
           adminEmail: admin.email,
           bugReportId: report.id,
-          changedFields: { status: { from: 'new', to: report.status }, severity: { from: report.severity, to: report.severity } },
+          changedFields: { status: { from: 'new', to: report.status } } satisfies BugReportChanges,
         },
       },
     });

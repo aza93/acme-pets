@@ -60,6 +60,9 @@ export function BugReportActions({
   const [status, setStatus] = useState<BugReportStatus>(initialStatus);
   const [severity, setSeverity] = useState<BugReportSeverity>(initialSeverity);
   const [adminNote, setAdminNote] = useState(initialAdminNote);
+  // Sent back with each save: the server refuses one made on top of a change
+  // this page has not seen.
+  const [loaded, setLoaded] = useState({ status: initialStatus, severity: initialSeverity, adminNote: initialAdminNote });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -79,14 +82,16 @@ export function BugReportActions({
           status,
           severity,
           adminNote,
+          loaded,
         }),
       });
 
+      const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
         throw new Error(body.error ?? `Update failed (${response.status})`);
       }
 
+      setLoaded({ status, severity, adminNote: body.report.adminNote ?? '' });
       setSuccess('Report updated.');
       router.refresh();
     } catch (err) {

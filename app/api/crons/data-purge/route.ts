@@ -94,8 +94,8 @@ export async function GET(request: NextRequest) {
     });
 
     // Purge bug reports older than 90 days after they reached a terminal status
-    // (closed, fixed or duplicate). resolvedAt is set once by the admin action,
-    // so admin notes that follow do not extend retention.
+    // (closed, fixed or duplicate). resolvedAt only moves when a report goes
+    // from open to resolved, so admin notes that follow do not extend retention.
     const bugReports = await prisma.bugReport.deleteMany({
       where: {
         status: { in: ['closed', 'fixed', 'duplicate'] },

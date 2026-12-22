@@ -37,6 +37,12 @@ export const AdminBugReportUpdateSchema = z.object({
   status: bugReportStatusSchema,
   severity: bugReportSeveritySchema,
   adminNote: z.string().trim().max(5000, 'Note too long').optional().or(z.literal('')),
+  // What the admin had on screen: see the route.
+  loaded: z.object({
+    status: bugReportStatusSchema,
+    severity: bugReportSeveritySchema,
+    adminNote: z.string(),
+  }),
 });
 
 /**

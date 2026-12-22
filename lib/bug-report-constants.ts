@@ -1,3 +1,5 @@
+import type { BugReportSeverity, BugReportStatus } from '@/lib/generated/prisma/client';
+
 export const BUG_REPORT_LIMITS = {
   reporterNameMax: 100,
   reporterEmailMax: 100,
@@ -21,4 +23,12 @@ export const BUG_REPORT_LIMITS = {
 export type BugReportMetadata = {
   source: 'in_app';
   contextConsent: boolean;
+};
+
+/** What an admin changed on a report, as the audit log keeps it. Of the note,
+ *  only that it changed: the audit log outlives the report by years. */
+export type BugReportChanges = {
+  status?: { from: BugReportStatus; to: BugReportStatus };
+  severity?: { from: BugReportSeverity; to: BugReportSeverity };
+  adminNote?: 'changed';
 };
