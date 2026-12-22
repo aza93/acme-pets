@@ -1,0 +1,10 @@
+{
+  "descriptionReview2": "Calcula la ración de tu perro o gato: 1 o {recipesMax} recetas por semana, {recipesDefault} por defecto, compra, preparación y seguimiento del peso.",
+  "product": "Producto",
+  "legal": "Legal",
+  "copyright": "© {year} Acme Pets. Todos los derechos reservados.",
+  "europeanHosting": "Alojamiento europeo",
+  "dataSecured": "Referencias publicadas (FEDIAF 2025 y NRC 2006, CIQUAL, USDA)",
+  "healthyOnly": "Solo animales sanos",
+  "privacy": "Privacidad"
+}

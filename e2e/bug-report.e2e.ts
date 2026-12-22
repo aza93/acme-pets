@@ -1,51 +1,31 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { chromium, type Browser, type Page } from 'playwright';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import type { Page } from 'playwright';
 import { prisma } from '@/lib/prisma';
-import { APP_URL, MAILPIT_URL } from './setup';
+import { mailsTo, newPage, signInAsAdmin, signInAsCustomer } from './browser';
+import { APP_URL } from './setup';
 
-let browser: Browser;
 let page: Page;
-
-beforeAll(async () => {
-  browser = await chromium.launch();
-});
-afterAll(async () => {
-  await browser.close();
-  await prisma.$disconnect();
-});
 beforeEach(async () => {
-  // A fresh context per test: no cookie survives from one to the next.
-  page = await (await browser.newContext()).newPage();
-  page.setDefaultTimeout(15_000);
+  page = await newPage();
   return () => page.context().close();
 });
+afterAll(() => prisma.$disconnect());
 
 const heading = (name: string | RegExp) => page.getByRole('heading', { level: 1, name });
-
-async function signInAsAdmin() {
-  await page.goto(`${APP_URL}/admin/login`);
-  await page.getByRole('button', { name: 'Sign in as the demo admin' }).click();
-  await heading('Bug reports').waitFor();
-}
 
 const runJob = (job: string, secret = 'local-cron-secret') =>
   fetch(`${APP_URL}/api/crons/${job}`, { headers: { authorization: `Bearer ${secret}` } });
 
-async function subjectsSentTo(address: string): Promise<string[]> {
-  const url = `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:${address}`)}`;
-  const { messages } = (await (await fetch(url)).json()) as { messages: Array<{ Subject: string }> };
-  return messages.map((message) => message.Subject);
-}
+const subjectsSentTo = async (address: string) => (await mailsTo(address)).map((mail) => mail.Subject);
 
 describe('a report, from the customer to the audit log', () => {
   it('is sent, answered by mail, worked on, and leaves a trace', async () => {
     const title = `The export is empty ${Date.now()}`;
 
     // The customer.
-    await page.goto(`${APP_URL}/en`);
-    await page.getByRole('button', { name: 'Sign in as a customer' }).click();
-    await page.getByText('Signed in as emma.clarke@example.com').waitFor();
-    await page.getByRole('button', { name: 'Report a bug' }).click();
+    await signInAsCustomer(page);
+    await page.getByRole('button', { name: 'User menu' }).click();
+    await page.getByRole('button', { name: 'Report a problem' }).first().click();
     const dialog = page.getByRole('dialog');
     // The account already says who is writing: no name, no address to type.
     expect(await dialog.getByLabel('Contact email').count()).toBe(0);
@@ -61,7 +41,7 @@ describe('a report, from the customer to the audit log', () => {
     await expect.poll(() => subjectsSentTo('emma.clarke@example.com')).toContain(`Report received — ${reference}`);
 
     // The team.
-    await signInAsAdmin();
+    await signInAsAdmin(page);
     await page.getByRole('link', { name: title }).click();
     await heading(title).waitFor();
     const otherTab = await page.context().newPage();
@@ -89,11 +69,11 @@ describe('a report, from the customer to the audit log', () => {
 
 describe('the form', () => {
   it('keeps what was typed through a stray click and a lost connection', async () => {
+    // A visitor this time: the form asks who is writing.
     await page.goto(`${APP_URL}/it`);
-    await page.getByRole('button', { name: 'Accedi come cliente' }).click();
-    await page.getByText('Accesso effettuato').waitFor();
-    await page.getByRole('button', { name: 'Segnala un bug' }).click();
+    await page.getByRole('button', { name: 'Segnala un problema' }).click();
     const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Email di contatto').fill('visitatore@example.com');
     const title = dialog.getByLabel('Titolo del problema');
     await title.fill('La pagina resta bianca');
     await dialog.getByLabel('Descrizione', { exact: true }).fill('Dopo il pagamento la pagina resta bianca.');
@@ -117,9 +97,7 @@ describe('the form', () => {
 
 describe('the back office', () => {
   it('sends a signed-in customer to the login page, with no data in the answer', async () => {
-    await page.goto(`${APP_URL}/en`);
-    await page.getByRole('button', { name: 'Sign in as a customer' }).click();
-    await page.getByText('Signed in as').waitFor();
+    await signInAsCustomer(page);
 
     // The raw answer, not the page: the layout redirects, but the page renders
     // in parallel and could have flushed its rows (lib/admin-page-guard.ts).
@@ -133,7 +111,7 @@ describe('the back office', () => {
   });
 
   it('keeps the technical rows shown when a filter changes', async () => {
-    await signInAsAdmin();
+    await signInAsAdmin(page);
     await page.goto(`${APP_URL}/admin/audit-logs`);
     await page.getByRole('link', { name: 'Show them' }).click();
     await page.getByRole('link', { name: 'Hide them' }).waitFor();
@@ -145,7 +123,7 @@ describe('the back office', () => {
   });
 
   it('shows the job that stopped, until it runs again', async () => {
-    await signInAsAdmin();
+    await signInAsAdmin(page);
     // Fixed 92 days ago, kept 90: it is still there because the purge stopped.
     const overdue = page.getByRole('link', { name: /La fecha de nacimiento cambia sola/ });
     await overdue.waitFor();
@@ -184,6 +162,10 @@ describe('the purge', () => {
           nextRetryAt: daysAgo(-1), updatedAt: daysAgo(days),
         },
       });
+    const signUp = (name: string, expiresAt: Date) =>
+      prisma.pendingUser.create({
+        data: { email: name, canonicalEmail: probe, tokenHash: `${name} ${probe}`, locale: 'en', plan: 'premium', expiresAt },
+      });
 
     await Promise.all([
       log('email.sent', 89), log('email.sent', 91),
@@ -198,6 +180,8 @@ describe('the purge', () => {
       report('in_progress', 364, { updatedAt: daysAgo(364) }), report('in_progress', 366, { updatedAt: daysAgo(366) }),
       // Given up, then still to retry.
       queued(5, 29), queued(5, 31), queued(1, 59), queued(1, 61),
+      // A link that still works, one that no longer does.
+      signUp('open', daysAgo(-1)), signUp('expired', daysAgo(1)),
     ]);
     expect((await runJob('data-purge')).status).toBe(200);
 
@@ -205,10 +189,12 @@ describe('the purge', () => {
     const logs = await prisma.auditLog.findMany({ where: mine, orderBy: { createdAt: 'desc' } });
     const reports = await prisma.bugReport.findMany({ where: { description: probe }, orderBy: { title: 'asc' } });
     const mails = await prisma.emailDeadLetter.findMany({ where: { to: probe }, orderBy: { subject: 'asc' } });
+    const signUps = await prisma.pendingUser.findMany({ where: { canonicalEmail: probe } });
     await prisma.$transaction([
       prisma.auditLog.deleteMany({ where: mine }),
       prisma.bugReport.deleteMany({ where: { description: probe } }),
       prisma.emailDeadLetter.deleteMany({ where: { to: probe } }),
+      prisma.pendingUser.deleteMany({ where: { canonicalEmail: probe } }),
     ]);
 
     const age = (date: Date) => Math.round((Date.now() - date.getTime()) / (24 * 60 * 60 * 1000));
@@ -217,5 +203,6 @@ describe('the purge', () => {
     ]);
     expect(reports.map(({ title }) => title)).toEqual(['fixed 89', 'in_progress 364']);
     expect(mails.map(({ subject }) => subject)).toEqual(['1 59', '5 29']);
+    expect(signUps.map(({ email }) => email)).toEqual(['open']);
   });
 });

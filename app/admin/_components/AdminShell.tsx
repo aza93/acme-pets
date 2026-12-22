@@ -3,9 +3,10 @@
 import { useCallback, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { signOut } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { Activity, Bug, LogOut, Menu, ScrollText, X, type LucideIcon } from 'lucide-react';
-import { signOutAdmin } from '@/app/demo-actions';
+import { PRODUCT_NAME } from '@/constants/brand';
 import { useAdminOverlay } from './useAdminOverlay';
 
 // Navigation frame of the admin: a fixed column on a computer, a drawer on a
@@ -43,7 +44,7 @@ export function AdminShell({
       <aside className="admin-sidebar" data-open={drawerOpen}>
         <div ref={drawerRef} className="admin-sidebar-inner">
           <div className="admin-sidebar-header">
-            <p className="text-lg font-semibold tracking-tight text-zinc-50">Product</p>
+            <p className="text-lg font-semibold tracking-tight text-zinc-50">{PRODUCT_NAME}</p>
             <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-zinc-400">Back office</p>
             <button type="button" aria-label={t('closeNavigation')} onClick={closeDrawer} className="admin-nav-close">
               <X aria-hidden="true" className="h-5 w-5" />
@@ -72,12 +73,10 @@ export function AdminShell({
 
           <div className="shrink-0 border-t border-white/5 p-3">
             <p className="px-3 py-2 text-xs font-medium [overflow-wrap:anywhere]">{adminEmail}</p>
-            <form action={signOutAdmin}>
-              <button type="submit" className="admin-nav-link w-full">
-                <LogOut aria-hidden="true" className="h-4 w-4" />
-                Sign out
-              </button>
-            </form>
+            <button type="button" onClick={() => { void signOut({ callbackUrl: '/admin/login' }); }} className="admin-nav-link w-full">
+              <LogOut aria-hidden="true" className="h-4 w-4" />
+              Sign out
+            </button>
           </div>
         </div>
       </aside>
@@ -96,7 +95,7 @@ export function AdminShell({
               <Menu aria-hidden="true" className="h-5 w-5" />
             </button>
             <Link href="/en" className="text-sm text-zinc-400 hover:text-zinc-100">
-              Customer page
+              Open the site
             </Link>
           </div>
         </header>

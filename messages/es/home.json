@@ -1,0 +1,92 @@
+{
+  "hero": {
+    "title": "La ración casera de tu perro o gato, calculada en 2 minutos",
+    "subtitle": "Tú eliges sus ingredientes, Acme Pets calcula cada gramo.",
+    "cta2": "Descubrir Premium",
+    "benefit2": "Basado en referencias publicadas (FEDIAF 2025 y NRC 2006, CIQUAL, USDA)",
+    "benefit3": "Gramos por ingrediente + dosis del suplemento",
+    "vetDisclaimer": "Acme Pets no sustituye el consejo de tu veterinario.",
+    "cta1": "¿Cuánto pienso al día?"
+  },
+  "how": {
+    "title": "Cómo funciona",
+    "subtitle": "Del perfil de tu animal al comedero, en tres pasos.",
+    "step1Title": "Describe a tu animal",
+    "step1Text": "Especie, peso, edad, nivel de actividad, esterilización: su perfil, una pregunta cada vez.",
+    "step2Title": "Recibe la ración diaria",
+    "step2Text": "Carne, verduras, fécula, aceite: las cantidades exactas en gramos, más la dosis del suplemento vitamínico-mineral.",
+    "step3Title": "Pasa a la semana completa con Premium",
+    "step3Text": "1 o {recipesMax} recetas por semana, {recipesDefault} por defecto, lista de la compra, preparación en una sola sesión, seguimiento del peso y recordatorios."
+  },
+  "features": {
+    "title": "Por {essentialMonthly}, sus gramos siempre al día. Por {monthly}, la semana organizada.",
+    "essential": "Esencial",
+    "essentialPoints": [
+      "Recálculos ilimitados",
+      "Consejo de receta más barata, aplicado en un toque",
+      "Peso, edad, ingredientes",
+      "Transición alimentaria"
+    ],
+    "premium": "Premium",
+    "premiumPoints": [
+      "Foto de la nevera: el plato de esta noche",
+      "Pregunta a Acme Pets: una duda, la respuesta en gramos",
+      "Consejo de receta más barata para todos tus animales",
+      "Menús y compra",
+      "Recordatorios y seguimiento",
+      "Hasta 3 animales"
+    ],
+    "cta": "Ver los precios"
+  },
+  "recipeCompare": {
+    "title": "¿Basta con una receta gratuita encontrada en internet?",
+    "subtitle": "Una receta gratuita es la misma para todos los animales. Acme Pets calcula las cantidades exactas para el tuyo, a partir de referencias nutricionales oficiales, con la dosis de complemento que aportar.",
+    "onlineTitle": "Receta gratuita o grupo de ayuda",
+    "onlinePoints": [
+      "La misma para todos, no ajustada a su peso, edad o actividad",
+      "Sin garantía sobre sus proteínas, su calcio o su fósforo",
+      "El complemento mineral-vitamínico dosificado «a ojo», cuando se menciona"
+    ],
+    "ownTitle": "Casero con Acme Pets",
+    "ownPoints": [
+      "Las cantidades calculadas para TU animal: peso, edad, actividad",
+      "Proteínas, grasas, calcio y fósforo comprobados frente a los mínimos oficiales",
+      "La dosis de suplemento que añadir y 1 o {recipesMax} recetas por semana, {recipesDefault} por defecto"
+    ]
+  },
+  "securityFaq": {
+    "title": "Preguntas frecuentes",
+    "items": [
+      {
+        "q": "¿En qué se basan los cálculos?",
+        "a": "Los cálculos utilizan los mínimos nutricionales FEDIAF 2025 y NRC 2006, las ecuaciones de energía del NRC 2006 y las tablas de composición CIQUAL (ANSES) y USDA para los ingredientes. Las necesidades energéticas tienen en cuenta el peso, la edad, la actividad y la esterilización, además del grupo racial del perro o el modo de vida del gato; para un cachorro o un gatito, también el peso que tendrá de adulto. Son referencias públicas y publicadas."
+      },
+      {
+        "q": "Mi animal está enfermo, ¿puedo usar Acme Pets?",
+        "a": "No: la calculadora rechaza estos perfiles en lugar de mostrar una cifra aproximada — patología declarada, gestación, lactancia, sobrepeso marcado. La ración la prescribe entonces tu veterinario, teniendo en cuenta el tratamiento."
+      },
+      {
+        "q": "¿Vendéis alimentos o suplementos?",
+        "a": "Acme Pets no vende ni alimentos ni suplementos y no está patrocinado por ninguna marca. Solo indicamos la dosis del suplemento vitamínico-mineral que tú elijas."
+      },
+      {
+        "q": "¿Qué es el suplemento vitamínico-mineral? ¿Es obligatorio?",
+        "a": "El suplemento vitamínico-mineral es un suplemento de minerales y vitaminas, en polvo o en comprimidos, que completa la ración casera: la carne, las verduras y las féculas por sí solas no cubren todas las necesidades del perro o del gato, sobre todo de calcio. Por eso es indispensable en cada comida casera; el pienso, en cambio, ya está completo. Acme Pets muestra la dosis de tu producto; como la concentración varía mucho de una marca a otra, una dosis solo vale para el producto para el que se calcula. No vendemos ni patrocinamos ninguno."
+      },
+      {
+        "q": "¿Puedo mantener el pienso como complemento?",
+        "a": "Sí. Elige el plato mixto en la calculadora y anota los valores de proteínas, grasas, fibra bruta, cenizas, calcio y fósforo del paquete de su pienso: la parte casera se calcula con lo que ya aporta el pienso, y se controla el día entero. Si es el pienso el que desequilibra el calcio o el fósforo del día, la ración no se sirve: cambia de pienso y rehaz el cálculo. La fécula de la parte casera va al final. Sin esos valores, no se puede calcular la ración mixta."
+      },
+      {
+        "q": "¿Cuánto cuesta Acme Pets?",
+        "a": "Prueba gratuita de {days} días, sin tarjeta. Después, su ración del día se conserva con el último peso guardado. Esencial: {essentialMonthly} €/mes o {essentialYearly} €/año para recalcularla. Premium: {monthly} €/mes o {yearly} €/año para organizar la semana."
+      }
+    ]
+  },
+  "finalCta": {
+    "title": "{days} días para probar su ración",
+    "cta": "Probar Premium"
+  },
+  "heroSceneAlt": "Un perro y un gato ante su cuenco de ración casera",
+  "feedingSceneAlt": "Un dueño sirve el cuenco a su perro"
+}

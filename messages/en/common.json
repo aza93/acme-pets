@@ -1,0 +1,8 @@
+{
+  "loading": "Loading...",
+  "hidePassword": "Hide password",
+  "showPassword": "Show password",
+  "toggleTheme": "Toggle theme",
+  "genericError": "Something went wrong",
+  "rateLimitWithTime": "Too many attempts. Try again in {minutes} {minutes, plural, one {minute} other {minutes}}."
+}

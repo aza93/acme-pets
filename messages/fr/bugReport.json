@@ -37,7 +37,7 @@
     },
     "actual": {
       "label": "Résultat observé",
-      "placeholder": "Ce que Product a affiché ou fait à la place."
+      "placeholder": "Ce qu’Acme Pets a affiché ou fait à la place."
     },
     "steps": {
       "label": "Étapes pour reproduire",
@@ -57,8 +57,8 @@
   "context": {
     "label": "Joindre les infos techniques de la page",
     "description": "Cette option aide l’équipe à reproduire le bug sans vous redemander la page et l’environnement utilisés.",
-    "statusOn": "Activé : ces infos seront jointes au signalement.",
-    "statusOff": "Désactivé : seul votre message sera envoyé.",
+    "statusOn": "Activé : ces infos seront jointes au signalement.",
+    "statusOff": "Désactivé : seul votre message sera envoyé.",
     "items": {
       "page": "Page actuelle",
       "browser": "Navigateur",

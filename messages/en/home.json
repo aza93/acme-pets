@@ -1,0 +1,92 @@
+{
+  "hero": {
+    "title": "Your dog or cat’s homemade meals, calculated in 2 minutes",
+    "subtitle": "You choose their ingredients, Acme Pets works out every gram.",
+    "cta2": "Discover Premium",
+    "benefit2": "Based on published references (FEDIAF 2025 and NRC 2006, CIQUAL, USDA)",
+    "benefit3": "Grams per ingredient + supplement dosage",
+    "vetDisclaimer": "Acme Pets is not a substitute for your veterinarian’s advice.",
+    "cta1": "How much kibble per day?"
+  },
+  "how": {
+    "title": "How it works",
+    "subtitle": "From your pet’s profile to the bowl, in three steps.",
+    "step1Title": "Describe your pet",
+    "step1Text": "Species, weight, age, activity level, neutered or not: their profile, one question at a time.",
+    "step2Title": "Get the daily ration",
+    "step2Text": "Meat, vegetables, starch, oil: the exact amounts in grams, plus the dosage of the vitamin & mineral supplement.",
+    "step3Title": "Plan the whole week with Premium",
+    "step3Text": "1 or {recipesMax} recipes per week, {recipesDefault} by default, a shopping list, preparation in one session, weight tracking and reminders."
+  },
+  "features": {
+    "title": "For {essentialMonthly}, their grams always up to date. For {monthly}, the whole week planned.",
+    "essential": "Essential",
+    "essentialPoints": [
+      "Unlimited recalculations",
+      "Cheaper recipe advice, applied in one tap",
+      "Weight, age, ingredients",
+      "Food transition"
+    ],
+    "premium": "Premium",
+    "premiumPoints": [
+      "Fridge photo: tonight’s bowl",
+      "Ask Acme Pets: a question, the answer in grams",
+      "Cheaper recipe advice for all your pets",
+      "Menus and shopping list",
+      "Reminders and tracking",
+      "Up to 3 pets"
+    ],
+    "cta": "See pricing"
+  },
+  "recipeCompare": {
+    "title": "Is a free recipe found online enough?",
+    "subtitle": "A free recipe is the same for every pet. Acme Pets calculates the exact amounts for yours, from official nutritional references, with the supplement dose to provide.",
+    "onlineTitle": "Free recipe or support group",
+    "onlinePoints": [
+      "The same for everyone, not adjusted to their weight, age or activity",
+      "No guarantee on protein, calcium or phosphorus",
+      "The mineral-and-vitamin supplement dosed by guesswork, when it is mentioned at all"
+    ],
+    "ownTitle": "Home-made with Acme Pets",
+    "ownPoints": [
+      "Amounts calculated for YOUR pet: weight, age, activity",
+      "Protein, fat, calcium and phosphorus checked against official minimums",
+      "The supplement dose to add and 1 or {recipesMax} recipes per week, {recipesDefault} by default"
+    ]
+  },
+  "securityFaq": {
+    "title": "Frequently asked questions",
+    "items": [
+      {
+        "q": "What are the calculations based on?",
+        "a": "Calculations use the FEDIAF 2025 and NRC 2006 nutritional minimums, the NRC 2006 energy equations and the CIQUAL (ANSES) and USDA food composition tables for ingredients. Energy needs account for weight, age, activity and neutering, as well as the dog’s breed group or the cat’s lifestyle. For a puppy or kitten, the calculation also takes the weight it will reach as an adult into account. These are publicly available, published references."
+      },
+      {
+        "q": "My pet is sick — can I use Acme Pets?",
+        "a": "No: the calculator turns these profiles down instead of showing an approximate figure — a diagnosed condition, pregnancy, nursing, marked overweight. The diet is then prescribed by your veterinarian, taking the treatment into account."
+      },
+      {
+        "q": "Do you sell food or supplements?",
+        "a": "Acme Pets sells no food or supplements and is not sponsored by any brand. We only indicate the dosage of the vitamin & mineral supplement you choose."
+      },
+      {
+        "q": "What is the mineral-vitamin supplement? Is it mandatory?",
+        "a": "The mineral-vitamin supplement is a mineral and vitamin supplement, as a powder or tablets, that completes a homemade diet: meat, vegetables and starches alone do not cover all of a dog's or cat's needs, especially calcium. It is therefore essential at every home-made meal — kibble, on the other hand, is already complete. Acme Pets shows the dose of your product; since concentration varies widely from one brand to another, a dose only holds for the product it is calculated for. We neither sell nor sponsor any."
+      },
+      {
+        "q": "Can I keep feeding kibble alongside?",
+        "a": "Yes. Pick the mixed bowl in the calculator and copy the values for protein, fat, crude fibre, ash, calcium and phosphorus from your kibble packet: the home-made share is calculated with what the kibble already brings, and the whole day is checked. If it is the kibble that throws the day's calcium or phosphorus off balance, the ration is not served: change the kibble and redo the calculation. The starch in the home-cooked share comes last. Without these values, the mixed bowl can't be calculated."
+      },
+      {
+        "q": "How much does Acme Pets cost?",
+        "a": "{days}-day free trial, no card required. Afterwards, their daily bowl stays at the last saved weight. Essential: €{essentialMonthly}/month or €{essentialYearly}/year to recalculate it. Premium: €{monthly}/month or €{yearly}/year to plan the week."
+      }
+    ]
+  },
+  "finalCta": {
+    "title": "{days} days to try their ration",
+    "cta": "Try Premium"
+  },
+  "heroSceneAlt": "A dog and a cat in front of their bowl of homemade ration",
+  "feedingSceneAlt": "An owner serving the bowl to their dog"
+}

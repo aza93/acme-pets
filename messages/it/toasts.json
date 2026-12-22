@@ -1,0 +1,5 @@
+{
+  "login": {
+    "invalidCredentials": "Email o password non corretti"
+  }
+}

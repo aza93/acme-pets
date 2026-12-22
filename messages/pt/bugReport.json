@@ -37,7 +37,7 @@
     },
     "actual": {
       "label": "Resultado observado",
-      "placeholder": "O que a Product mostrou ou fez em vez disso."
+      "placeholder": "O que a Acme Pets mostrou ou fez em vez disso."
     },
     "steps": {
       "label": "Passos para reproduzir",

@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react';
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useSession } from '@/components/demo/DemoSession';
+import { useSession } from 'next-auth/react';
 import { toast } from 'sonner';
 import { Bug, CheckCircle2, Loader2, Send, ShieldCheck } from 'lucide-react';
 import { AppModal } from '@/components/ui/AppModal';

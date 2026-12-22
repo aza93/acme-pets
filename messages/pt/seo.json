@@ -1,0 +1,16 @@
+{
+  "home": {
+    "title": "Calculadora de ração caseira para cães e gatos — Acme Pets",
+    "description": "Ração caseira para cães ou gatos: {days} dias de teste sem cartão. Essencial atualiza a taça; Premium organiza a semana. FEDIAF 2025 e NRC 2006, CIQUAL, USDA."
+  },
+  "pricing": {
+    "title": "Preços — Essencial e Premium | Acme Pets",
+    "description": "Experimente tudo {days} dias sem cartão. Essencial atualiza a taça; Premium organiza a semana. A taça do dia mantém-se depois do teste."
+  },
+  "login": {
+    "title": "Iniciar sessão"
+  },
+  "register": {
+    "title": "Criar uma conta"
+  }
+}

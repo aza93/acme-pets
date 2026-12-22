@@ -1,0 +1,5 @@
+{
+  "emailRequired": "L’email è obbligatoria",
+  "emailFormatInvalid": "Formato email non valido",
+  "emailTooLong": "L’email non può superare i 100 caratteri"
+}

@@ -1,37 +1,39 @@
 import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
-import { DemoSessionProvider } from '@/components/demo/DemoSession';
-import { LocaleCookie } from '@/components/demo/LocaleCookie';
-import { getAuthSession } from '@/lib/auth';
-import { isAppLocale } from '@/lib/locales';
+import { fontVariables } from '@/app/fonts';
+import { Providers } from '@/app/providers';
+import { LocaleCookie } from '@/components/LocaleCookie';
+import { SkipLink } from '@/components/SkipLink';
+import { PRODUCT_NAME } from '@/constants/brand';
+import { APP_LOCALES, isAppLocale } from '@/lib/locales';
 import '../globals.css';
 
-export const metadata: Metadata = { title: 'Product' };
+export const metadata: Metadata = { title: PRODUCT_NAME };
 
-export default async function LocaleLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: Promise<{ locale: string }>;
-}) {
+export function generateStaticParams() {
+  return APP_LOCALES.map((locale) => ({ locale }));
+}
+
+export default async function LocaleLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isAppLocale(locale)) notFound();
   setRequestLocale(locale);
-  const session = await getAuthSession();
 
   return (
-    <html lang={locale}>
-      <body className="min-h-dvh antialiased">
+    // next-themes writes the class of the theme before React starts.
+    <html lang={locale} suppressHydrationWarning>
+      <body className={`${fontVariables} font-sans antialiased`}>
         <NextIntlClientProvider>
-          <DemoSessionProvider status={session ? 'authenticated' : 'unauthenticated'}>
+          <SkipLink />
+          <Providers>
             <LocaleCookie locale={locale} />
             {children}
             <Toaster position="top-center" richColors />
-          </DemoSessionProvider>
+          </Providers>
         </NextIntlClientProvider>
       </body>
     </html>

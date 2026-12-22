@@ -1,6 +1,6 @@
 # Local services only. Unusual ports on purpose, so that nothing collides with
 # a PostgreSQL, a Redis or a mail catcher already running on the machine.
-name: saas-backoffice-extract
+name: acme-pets
 
 services:
   postgres:

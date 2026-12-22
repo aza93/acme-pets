@@ -1,0 +1,92 @@
+{
+  "hero": {
+    "title": "La ration maison de votre chien ou chat, calculée en 2 minutes",
+    "subtitle": "Vous choisissez ses ingrédients, Acme Pets calcule chaque gramme.",
+    "cta2": "Découvrir Premium",
+    "benefit2": "Basé sur des références publiées (FEDIAF 2025 et NRC 2006, CIQUAL, USDA)",
+    "benefit3": "Grammes par ingrédient + dosage du complément",
+    "vetDisclaimer": "Acme Pets ne remplace pas l’avis de votre vétérinaire.",
+    "cta1": "Combien de croquettes par jour ?"
+  },
+  "how": {
+    "title": "Comment ça marche",
+    "subtitle": "Du profil de votre animal à la gamelle, en trois étapes.",
+    "step1Title": "Décrivez votre animal",
+    "step1Text": "Espèce, poids, âge, niveau d’activité, stérilisation : son profil, une question à la fois.",
+    "step2Title": "Recevez la ration du jour",
+    "step2Text": "Viande, légumes, féculent, huile : les quantités exactes en grammes, plus le dosage du complément minéral-vitaminé.",
+    "step3Title": "Passez à la semaine avec Premium",
+    "step3Text": "1 ou {recipesMax} recettes par semaine, {recipesDefault} par défaut, liste de courses, préparation en une fois, suivi du poids et rappels."
+  },
+  "features": {
+    "title": "Pour {essentialMonthly}, ses grammes toujours à jour. Pour {monthly}, la semaine organisée.",
+    "essential": "Essentiel",
+    "essentialPoints": [
+      "Recalcul illimité",
+      "Conseil de recette moins chère, appliqué en un geste",
+      "Poids, âge, ingrédients",
+      "Transition alimentaire"
+    ],
+    "premium": "Premium",
+    "premiumPoints": [
+      "Photo du frigo : la gamelle de ce soir",
+      "Demandez à Acme Pets : une question, la réponse en grammes",
+      "Conseil de recette moins chère pour tous vos animaux",
+      "Menus et courses",
+      "Rappels et suivi",
+      "Jusqu’à 3 animaux"
+    ],
+    "cta": "Voir les tarifs"
+  },
+  "recipeCompare": {
+    "title": "Une recette gratuite trouvée en ligne suffit-elle ?",
+    "subtitle": "Une recette gratuite est la même pour tous les animaux. Acme Pets calcule les quantités exactes pour le vôtre, à partir de références nutritionnelles officielles, avec la dose de complément à apporter.",
+    "onlineTitle": "Recette gratuite ou groupe d’entraide",
+    "onlinePoints": [
+      "La même pour tout le monde, pas ajustée à son poids, son âge ou son activité",
+      "Aucune garantie sur ses protéines, son calcium ou son phosphore",
+      "Le complément minéral-vitaminé dosé « au jugé », quand il est mentionné"
+    ],
+    "ownTitle": "Fait maison avec Acme Pets",
+    "ownPoints": [
+      "Les quantités calculées pour VOTRE animal : poids, âge, activité",
+      "Protéines, lipides, calcium et phosphore contrôlés face aux minima officiels",
+      "La dose de complément à apporter et 1 ou {recipesMax} recettes par semaine, {recipesDefault} par défaut"
+    ]
+  },
+  "securityFaq": {
+    "title": "Questions fréquentes",
+    "items": [
+      {
+        "q": "Sur quoi les calculs sont-ils basés ?",
+        "a": "Les calculs utilisent les minima nutritionnels FEDIAF 2025 et NRC 2006, les équations d’énergie du NRC 2006 et les tables de composition CIQUAL (ANSES) et USDA pour les ingrédients. Le besoin énergétique tient compte du poids, de l’âge, de l’activité et de la stérilisation, ainsi que du groupe racial du chien ou du mode de vie du chat ; pour un chiot ou un chaton, aussi du poids qu’il aura adulte. Ce sont des références publiques et publiées."
+      },
+      {
+        "q": "Mon animal est malade, puis-je utiliser Acme Pets ?",
+        "a": "Non : le calculateur refuse ces profils au lieu d’afficher un chiffre approximatif — pathologie déclarée, gestation, allaitement, surpoids marqué. La ration se prescrit alors en consultation vétérinaire, en tenant compte du traitement."
+      },
+      {
+        "q": "Vendez-vous des aliments ou des compléments ?",
+        "a": "Acme Pets ne vend ni aliments ni compléments et n’est sponsorisé par aucune marque. Nous indiquons seulement le dosage du complément minéral-vitaminé que vous choisissez."
+      },
+      {
+        "q": "C’est quoi le CMV ? Est-il obligatoire ?",
+        "a": "Le CMV (complément minéral-vitaminé) est un complément de minéraux et de vitamines, en poudre ou en comprimés, qui complète la ration maison : viande, légumes et féculents seuls ne couvrent pas tous les besoins du chien ou du chat, notamment en calcium. Il est donc indispensable à chaque repas de ration maison — les croquettes, elles, sont déjà complètes. Acme Pets affiche la dose de votre produit ; la concentration variant fortement d’une marque à l’autre, une dose ne vaut que pour le produit pour lequel elle est calculée. Nous n’en vendons ni n’en sponsorisons aucun."
+      },
+      {
+        "q": "Puis-je garder des croquettes en complément ?",
+        "a": "Oui. Choisissez la gamelle mixte dans le calculateur et relevez les teneurs en protéines, matières grasses, cellulose, cendres, calcium et phosphore sur le paquet de ses croquettes : la part maison se calcule avec ce qu’elles apportent déjà, et la journée se contrôle en entier. Si ce sont les croquettes qui déséquilibrent le calcium ou le phosphore de la journée, la ration n’est pas servie : changez de croquettes et refaites le calcul. Le féculent de la part maison vient en dernier. Sans ces valeurs, la gamelle mixte ne peut pas être calculée."
+      },
+      {
+        "q": "Combien coûte Acme Pets ?",
+        "a": "Essai gratuit de {days} jours, sans carte. Ensuite, sa gamelle du jour reste au dernier poids enregistré. Essentiel : {essentialMonthly} €/mois ou {essentialYearly} €/an pour la recalculer. Premium : {monthly} €/mois ou {yearly} €/an pour organiser la semaine."
+      }
+    ]
+  },
+  "finalCta": {
+    "title": "{days} jours pour essayer sa ration",
+    "cta": "Essayer Premium"
+  },
+  "heroSceneAlt": "Un chien et un chat devant leur gamelle de ration maison",
+  "feedingSceneAlt": "Un maître sert sa gamelle à son chien"
+}

@@ -48,7 +48,8 @@ export function useFocusTrap(isActive: boolean, onEscape?: () => void) {
       const last = focusable[focusable.length - 1];
 
       if (e.shiftKey) {
-        if (document.activeElement === first) {
+        // The container itself can hold the focus: it comes before the first one.
+        if (document.activeElement === first || document.activeElement === container) {
           e.preventDefault();
           last.focus();
         }

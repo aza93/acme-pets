@@ -1,0 +1,92 @@
+{
+  "hero": {
+    "title": "A ração caseira do seu cão ou gato, calculada em 2 minutos",
+    "subtitle": "Você escolhe os ingredientes, a Acme Pets calcula cada grama.",
+    "cta2": "Descobrir Premium",
+    "benefit2": "Baseado em referências publicadas (FEDIAF 2025 e NRC 2006, CIQUAL, USDA)",
+    "benefit3": "Gramas por ingrediente + dosagem do complemento",
+    "vetDisclaimer": "A Acme Pets não substitui o aconselhamento do seu médico-veterinário.",
+    "cta1": "Quanta ração seca por dia?"
+  },
+  "how": {
+    "title": "Como funciona",
+    "subtitle": "Do perfil do seu animal à tigela, em três etapas.",
+    "step1Title": "Descreva o seu animal",
+    "step1Text": "Espécie, peso, idade, nível de atividade, esterilização: o perfil do animal, uma pergunta de cada vez.",
+    "step2Title": "Receba a ração do dia",
+    "step2Text": "Carne, legumes, farináceos, óleo: as quantidades exatas em gramas, mais a dosagem do complemento mineral e vitamínico.",
+    "step3Title": "Passe à semana completa com o Premium",
+    "step3Text": "1 ou {recipesMax} receitas por semana, {recipesDefault} por predefinição, lista de compras, preparação numa só sessão, acompanhamento do peso e lembretes."
+  },
+  "features": {
+    "title": "Por {essentialMonthly}, os gramas sempre atualizados. Por {monthly}, a semana organizada.",
+    "essential": "Essencial",
+    "essentialPoints": [
+      "Recálculos ilimitados",
+      "Sugestão de receita mais barata, aplicada com um toque",
+      "Peso, idade, ingredientes",
+      "Transição alimentar"
+    ],
+    "premium": "Premium",
+    "premiumPoints": [
+      "Foto do frigorífico: a tigela desta noite",
+      "Pergunte à Acme Pets: uma dúvida, a resposta em gramas",
+      "Sugestão de receita mais barata para todos os seus animais",
+      "Menus e compras",
+      "Lembretes e acompanhamento",
+      "Até 3 animais"
+    ],
+    "cta": "Ver os preços"
+  },
+  "recipeCompare": {
+    "title": "Uma receita gratuita encontrada online é suficiente?",
+    "subtitle": "Uma receita gratuita é a mesma para todos os animais. A Acme Pets calcula as quantidades exatas para o seu, a partir de referências nutricionais oficiais, com a dose de complemento a fornecer.",
+    "onlineTitle": "Receita gratuita ou grupo de ajuda",
+    "onlinePoints": [
+      "A mesma para todos, não ajustada ao seu peso, idade ou atividade",
+      "Sem garantia quanto a proteínas, cálcio ou fósforo",
+      "O complemento mineral-vitamínico doseado «a olho», quando é mencionado"
+    ],
+    "ownTitle": "Caseiro com a Acme Pets",
+    "ownPoints": [
+      "As quantidades calculadas para o SEU animal: peso, idade, atividade",
+      "Proteínas, gorduras, cálcio e fósforo verificados face aos mínimos oficiais",
+      "A dose de complemento a adicionar e 1 ou {recipesMax} receitas por semana, {recipesDefault} por predefinição"
+    ]
+  },
+  "securityFaq": {
+    "title": "Perguntas frequentes",
+    "items": [
+      {
+        "q": "Em que se baseiam os cálculos?",
+        "a": "Os cálculos usam os mínimos nutricionais FEDIAF 2025 e NRC 2006, as equações de energia do NRC 2006 e as tabelas de composição CIQUAL (ANSES) e USDA para os ingredientes. As necessidades energéticas têm em conta o peso, a idade, a atividade e a esterilização, assim como o grupo racial do cão ou o modo de vida do gato; para um cachorro ou um gatinho, também o peso que terá em adulto. São referências públicas e publicadas."
+      },
+      {
+        "q": "O meu animal está doente, posso usar a Acme Pets?",
+        "a": "Não: a calculadora recusa estes perfis em vez de mostrar um número aproximado — patologia declarada, gestação, lactação, excesso de peso acentuado. A ração é então prescrita pelo seu médico-veterinário, tendo em conta o tratamento."
+      },
+      {
+        "q": "Vendem alimentos ou complementos?",
+        "a": "A Acme Pets não vende alimentos nem complementos e não é patrocinada por nenhuma marca. Indicamos apenas a dosagem do complemento mineral e vitamínico que escolher."
+      },
+      {
+        "q": "O que é o complemento mineral e vitamínico? É obrigatório?",
+        "a": "O complemento mineral e vitamínico é um complemento de minerais e vitaminas, em pó ou em comprimidos, que completa a ração caseira: carne, legumes e farináceos, por si sós, não cobrem todas as necessidades do cão ou do gato, sobretudo de cálcio. É por isso indispensável em cada refeição caseira; a ração seca, essa, já é completa. A Acme Pets indica a dose do seu produto; como a concentração varia muito de marca para marca, uma dose só vale para o produto para o qual é calculada. Não vendemos nem patrocinamos nenhum."
+      },
+      {
+        "q": "Posso manter a ração seca como complemento?",
+        "a": "Sim. Escolha a tigela mista na calculadora e registe os valores de proteínas, gorduras, fibra bruta, cinzas, cálcio e fósforo da embalagem da ração seca: a parte caseira calcula-se com o que a ração seca já traz, e controla-se o dia inteiro. Se for a ração seca a desequilibrar o cálcio ou o fósforo do dia, a ração não é servida: mude de ração seca e refaça o cálculo. O farináceo da parte caseira vem em último lugar. Sem esses valores, a tigela mista não pode ser calculada."
+      },
+      {
+        "q": "Quanto custa a Acme Pets?",
+        "a": "Teste gratuito de {days} dias, sem cartão. Depois, a taça do dia mantém-se com o último peso guardado. Essencial: {essentialMonthly} €/mês ou {essentialYearly} €/ano para recalculá-la. Premium: {monthly} €/mês ou {yearly} €/ano para organizar a semana."
+      }
+    ]
+  },
+  "finalCta": {
+    "title": "{days} dias para experimentar a sua ração",
+    "cta": "Experimentar o Premium"
+  },
+  "heroSceneAlt": "Um cão e um gato à frente da sua tigela de ração caseira",
+  "feedingSceneAlt": "Um dono serve a tigela ao seu cão"
+}

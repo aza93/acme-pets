@@ -1,0 +1,10 @@
+{
+  "descriptionReview2": "Calculate your dog’s or cat’s ration: 1 or {recipesMax} recipes per week, {recipesDefault} by default, shopping, preparation and weight tracking.",
+  "product": "Product",
+  "legal": "Legal",
+  "copyright": "© {year} Acme Pets. All rights reserved.",
+  "europeanHosting": "European hosting",
+  "dataSecured": "Published references (FEDIAF 2025 and NRC 2006, CIQUAL, USDA)",
+  "healthyOnly": "Healthy pets only",
+  "privacy": "Privacy"
+}

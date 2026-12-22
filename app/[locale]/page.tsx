@@ -1,58 +1,57 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { notFound } from 'next/navigation';
-import { signInAsCustomer, signOutCustomer } from '@/app/demo-actions';
-import { ReportBugButton } from '@/components/demo/ReportBugButton';
-import { getAuthSession } from '@/lib/auth';
-import { APP_LOCALES, isAppLocale } from '@/lib/locales';
+import HomeHero from '@/app/[locale]/_components/HomeHero';
+import HomeSections from '@/app/[locale]/_components/HomeSections';
+import { Footer } from '@/components/Footer';
+import { Header } from '@/components/Header';
+import { JsonLd } from '@/components/JsonLd';
+import { formatPriceCents } from '@/lib/formatters';
+import { PRICING, TRIAL_DAYS } from '@/lib/pricing';
+import { constructMetadata, generateFAQSchema } from '@/lib/seo';
 
-// STAND-IN for the customer's space: just enough to open the bug report
-// window, with or without an account, in the five languages.
-export default async function CustomerPage({ params }: { params: Promise<{ locale: string }> }) {
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  if (!isAppLocale(locale)) notFound();
+  const t = await getTranslations({ locale, namespace: 'seo' });
+  return constructMetadata({
+    title: t('home.title'),
+    description: t('home.description', { days: TRIAL_DAYS }),
+    locale,
+    path: '/',
+  });
+}
+
+export default async function Home({ params }: Props) {
+  const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations('demo');
-  const session = await getAuthSession();
+  const t = await getTranslations({ locale, namespace: 'home' });
+
+  // The same answers feed the page and the structured data. The prices come
+  // from lib/pricing, never from the texts.
+  const values = {
+    days: String(TRIAL_DAYS),
+    essentialMonthly: formatPriceCents(PRICING.essential.monthly, locale),
+    essentialYearly: formatPriceCents(PRICING.essential.yearly, locale),
+    monthly: formatPriceCents(PRICING.premium.monthly, locale),
+    yearly: formatPriceCents(PRICING.premium.yearly, locale),
+  };
+  const faq = (t.raw('securityFaq.items') as { q: string; a: string }[]).map((item, index) => ({
+    question: item.q,
+    answer: t(`securityFaq.items.${index}.a`, values),
+  }));
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-4 py-10">
-      <nav aria-label={t('languages')} className="mb-4 flex gap-1">
-        {APP_LOCALES.map((code) => (
-          <Link
-            key={code}
-            href={`/${code}`}
-            aria-current={code === locale ? 'page' : undefined}
-            className="inline-flex h-11 min-w-11 items-center justify-center rounded-xl text-sm font-medium uppercase text-slate-500 hover:text-slate-950 aria-[current=page]:bg-white aria-[current=page]:text-slate-950 aria-[current=page]:shadow-sm"
-          >
-            {code}
-          </Link>
-        ))}
-      </nav>
-
-      <section className="app-surface-panel rounded-[28px] p-6 sm:p-8">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-950">{t('title')}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600 [overflow-wrap:anywhere]">
-          {session ? t('signedIn', { email: session.user.email }) : t('visitor')}
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <ReportBugButton />
-          <form action={(session ? signOutCustomer : signInAsCustomer).bind(null, locale)}>
-            <button
-              type="submit"
-              className="app-control inline-flex min-h-12 items-center justify-center rounded-[1.1rem] px-5 py-3 text-sm font-semibold text-slate-700"
-            >
-              {session ? t('signOut') : t('signIn')}
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <p className="mt-6 px-1 text-sm text-slate-600">
-        <Link href="/admin/bug-reports" className="font-medium text-orange-700 underline-offset-2 hover:underline">
-          {t('backOffice')}
-        </Link>
-      </p>
-    </main>
+    <>
+      <div className="marketing-background min-h-screen">
+        <Header />
+        <main id="main-content">
+          <HomeHero />
+          <HomeSections faq={faq} />
+        </main>
+        <Footer />
+      </div>
+      <JsonLd schema={generateFAQSchema(faq)} />
+    </>
   );
 }

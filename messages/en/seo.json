@@ -1,0 +1,16 @@
+{
+  "home": {
+    "title": "Homemade Dog & Cat Food Calculator — Acme Pets",
+    "description": "Homemade dog or cat ration: {days}-day trial, no card. Essential keeps their bowl up to date; Premium plans the week. FEDIAF 2025 and NRC 2006, CIQUAL, USDA."
+  },
+  "pricing": {
+    "title": "Pricing — Essential and Premium | Acme Pets",
+    "description": "Try everything for {days} days without a card. Essential keeps their bowl up to date; Premium plans the week. Their daily bowl stays after the trial."
+  },
+  "login": {
+    "title": "Log In"
+  },
+  "register": {
+    "title": "Create an Account"
+  }
+}

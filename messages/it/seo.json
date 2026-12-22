@@ -1,0 +1,16 @@
+{
+  "home": {
+    "title": "Calcolatore dieta casalinga cane e gatto — Acme Pets",
+    "description": "Razione casalinga per cani o gatti: {days} giorni di prova senza carta. Essenziale aggiorna la ciotola, Premium crea i menu. FEDIAF 2025, NRC 2006, CIQUAL, USDA."
+  },
+  "pricing": {
+    "title": "Prezzi — Essenziale e Premium | Acme Pets",
+    "description": "Prova tutto per {days} giorni senza carta. Essenziale aggiorna la ciotola; Premium organizza la settimana. La ciotola del giorno resta dopo la prova."
+  },
+  "login": {
+    "title": "Accedi"
+  },
+  "register": {
+    "title": "Crea un account"
+  }
+}

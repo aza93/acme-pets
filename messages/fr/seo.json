@@ -1,0 +1,16 @@
+{
+  "home": {
+    "title": "Calculateur de ration ménagère chien et chat — Acme Pets",
+    "description": "Ration maison chien ou chat : {days} jours d’essai sans carte. Essentiel garde sa gamelle à jour, Premium organise la semaine. FEDIAF 2025, NRC 2006, CIQUAL, USDA."
+  },
+  "pricing": {
+    "title": "Tarifs — Essentiel et Premium | Acme Pets",
+    "description": "Essayez tout pendant {days} jours sans carte. Essentiel garde sa gamelle à jour, Premium organise la semaine. Après l’essai, la gamelle du jour reste."
+  },
+  "login": {
+    "title": "Connexion"
+  },
+  "register": {
+    "title": "Créer un compte"
+  }
+}

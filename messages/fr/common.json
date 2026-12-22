@@ -1,0 +1,8 @@
+{
+  "loading": "Chargement...",
+  "hidePassword": "Masquer le mot de passe",
+  "showPassword": "Afficher le mot de passe",
+  "toggleTheme": "Changer de thème",
+  "genericError": "Une erreur est survenue",
+  "rateLimitWithTime": "Trop de tentatives. Réessayez dans {minutes} minute{minutes, plural, one {} other {s}}."
+}

@@ -1,0 +1,92 @@
+{
+  "hero": {
+    "title": "La dieta casalinga del tuo cane o gatto, calcolata in 2 minuti",
+    "subtitle": "Tu scegli i suoi ingredienti, Acme Pets calcola ogni grammo.",
+    "cta2": "Scopri Premium",
+    "benefit2": "Basato su riferimenti pubblicati (FEDIAF 2025 e NRC 2006, CIQUAL, USDA)",
+    "benefit3": "Grammi per ingrediente + dosaggio dell’integratore",
+    "vetDisclaimer": "Acme Pets non sostituisce il parere del tuo veterinario.",
+    "cta1": "Quante crocchette al giorno?"
+  },
+  "how": {
+    "title": "Come funziona",
+    "subtitle": "Dal profilo del tuo animale alla ciotola, in tre passaggi.",
+    "step1Title": "Descrivi il tuo animale",
+    "step1Text": "Specie, peso, età, livello di attività, sterilizzazione: il suo profilo, una domanda alla volta.",
+    "step2Title": "Ricevi la razione giornaliera",
+    "step2Text": "Carne, verdure, carboidrati, olio: le quantità esatte in grammi, più il dosaggio dell’integratore vitaminico-minerale.",
+    "step3Title": "Passa alla settimana con Premium",
+    "step3Text": "1 o {recipesMax} ricette a settimana, {recipesDefault} per impostazione predefinita, lista della spesa, preparazione in una sola sessione, monitoraggio del peso e promemoria."
+  },
+  "features": {
+    "title": "Con {essentialMonthly}, i suoi grammi sempre aggiornati. Con {monthly}, la settimana organizzata.",
+    "essential": "Essenziale",
+    "essentialPoints": [
+      "Ricalcoli illimitati",
+      "Consiglio per una ricetta meno cara, applicato con un tocco",
+      "Peso, età, ingredienti",
+      "Transizione alimentare"
+    ],
+    "premium": "Premium",
+    "premiumPoints": [
+      "Foto del frigo: la ciotola di stasera",
+      "Chiedi a Acme Pets: una domanda, la risposta in grammi",
+      "Consiglio per una ricetta meno cara per tutti i tuoi animali",
+      "Menu e spesa",
+      "Promemoria e monitoraggio",
+      "Fino a 3 animali"
+    ],
+    "cta": "Vedi i prezzi"
+  },
+  "recipeCompare": {
+    "title": "Basta una ricetta gratuita trovata online?",
+    "subtitle": "Una ricetta gratuita è la stessa per tutti gli animali. Acme Pets calcola le quantità esatte per il tuo, a partire da riferimenti nutrizionali ufficiali, con il dosaggio di complemento da apportare.",
+    "onlineTitle": "Ricetta gratuita o gruppo di supporto",
+    "onlinePoints": [
+      "La stessa per tutti, non adattata al suo peso, alla sua età o attività",
+      "Nessuna garanzia su proteine, calcio o fosforo",
+      "Il complemento minerale-vitaminico dosato «a occhio», quando è menzionato"
+    ],
+    "ownTitle": "Fatto in casa con Acme Pets",
+    "ownPoints": [
+      "Le quantità calcolate per il TUO animale: peso, età, attività",
+      "Proteine, grassi, calcio e fosforo verificati rispetto ai minimi ufficiali",
+      "La dose di integratore da aggiungere e 1 o {recipesMax} ricette a settimana, {recipesDefault} per impostazione predefinita"
+    ]
+  },
+  "securityFaq": {
+    "title": "Domande frequenti",
+    "items": [
+      {
+        "q": "Su cosa si basano i calcoli?",
+        "a": "I calcoli usano i minimi nutrizionali FEDIAF 2025 e NRC 2006, le equazioni energetiche del NRC 2006 e le tabelle di composizione CIQUAL (ANSES) e USDA per gli ingredienti. Il fabbisogno energetico tiene conto di peso, età, attività e sterilizzazione, oltre al gruppo di razza del cane o allo stile di vita del gatto; per un cucciolo o un gattino, anche del peso che avrà da adulto. Sono riferimenti pubblici e pubblicati."
+      },
+      {
+        "q": "Il mio animale è malato, posso usare Acme Pets?",
+        "a": "No: il calcolatore rifiuta questi profili invece di mostrare un numero approssimativo — patologia diagnosticata, gravidanza, allattamento, sovrappeso marcato. La razione la prescrive allora il tuo veterinario, tenendo conto della terapia."
+      },
+      {
+        "q": "Vendete alimenti o integratori?",
+        "a": "Acme Pets non vende né alimenti né integratori e non è sponsorizzato da alcun marchio. Indichiamo soltanto il dosaggio dell'integratore vitaminico-minerale che scegli tu."
+      },
+      {
+        "q": "Cos'è l'integratore vitaminico-minerale? È obbligatorio?",
+        "a": "L'integratore vitaminico-minerale è un integratore di minerali e vitamine, in polvere o in compresse, che completa la razione casalinga: carne, verdure e carboidrati da soli non coprono tutti i fabbisogni del cane o del gatto, in particolare di calcio. È quindi indispensabile a ogni pasto casalingo; le crocchette, invece, sono già complete. Acme Pets indica la dose del tuo prodotto; poiché la concentrazione varia molto da una marca all'altra, una dose vale solo per il prodotto per cui è calcolata. Non ne vendiamo né sponsorizziamo alcuno."
+      },
+      {
+        "q": "Posso continuare a dare anche le crocchette?",
+        "a": "Sì. Scegli la ciotola mista nel calcolatore e annota i valori di proteine, grassi, fibra grezza, ceneri, calcio e fosforo dalla confezione delle sue crocchette: la parte casalinga si calcola con ciò che le crocchette apportano già, e si controlla l'intera giornata. Se sono le crocchette a squilibrare il calcio o il fosforo della giornata, la razione non viene servita: cambia crocchette e rifai il calcolo. I carboidrati della parte casalinga vengono per ultimi. Senza questi valori, la ciotola mista non si può calcolare."
+      },
+      {
+        "q": "Quanto costa Acme Pets?",
+        "a": "Prova gratuita di {days} giorni, senza carta. Poi la ciotola del giorno resta all’ultimo peso salvato. Essenziale: {essentialMonthly} €/mese o {essentialYearly} €/anno per ricalcolarla. Premium: {monthly} €/mese o {yearly} €/anno per organizzare la settimana."
+      }
+    ]
+  },
+  "finalCta": {
+    "title": "{days} giorni per provare la sua razione",
+    "cta": "Prova Premium"
+  },
+  "heroSceneAlt": "Un cane e un gatto davanti alla loro ciotola di razione casalinga",
+  "feedingSceneAlt": "Un padrone serve la ciotola al suo cane"
+}
