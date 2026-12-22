@@ -111,9 +111,10 @@ export default async function AdminBugReportDetailPage({
               <Field
                 label="Page"
                 value={report.pageUrl ? (
-                  <a href={report.pageUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-orange-300 hover:text-orange-200">
-                    {report.pathname ?? report.pageUrl}
-                    <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                  // Anyone can send any address: the link shows the one it opens.
+                  <a href={report.pageUrl} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 break-all text-orange-300 hover:text-orange-200">
+                    {report.pageUrl}
+                    <ExternalLink aria-hidden="true" className="h-3 w-3 shrink-0" />
                   </a>
                 ) : report.pathname}
               />
