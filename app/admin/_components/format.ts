@@ -5,22 +5,9 @@
 // rendered in this zone, independent of the server's timezone.
 export const PARIS_TZ = 'Europe/Paris';
 
-// "HH:MM" Paris wall-clock, e.g. "14:37".
-export function frClock(date: Date): string {
-  return date.toLocaleTimeString('fr-FR', { timeZone: PARIS_TZ, hour: '2-digit', minute: '2-digit' });
-}
-
 // Full Paris date + time for hover titles, e.g. "13 juil. 2026, 14:37".
 export function frDateTimeFull(date: Date): string {
   return date.toLocaleString('fr-FR', { timeZone: PARIS_TZ, dateStyle: 'medium', timeStyle: 'short' });
-}
-
-// A calendar DAY, for the values that carry no hour (a served day, a cooking
-// evening): "21 sept. 2026". Read in UTC because those values are stored as
-// UTC-midnight anchors of the owner's own calendar — rendering them in Paris
-// would print the day before for half the world.
-export function frDay(date: Date): string {
-  return date.toLocaleDateString('fr-FR', { timeZone: 'UTC', dateStyle: 'medium' });
 }
 
 // "il y a 5 min" style relative time. Epoch-based (Date.now() minus the

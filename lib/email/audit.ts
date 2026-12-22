@@ -30,14 +30,8 @@ export async function resolveAuditUserId(
 }
 
 // Bounce classes that are NOT a proof the address is dead (see the filter
-// below): the suppression list ignores them, and so does the pending signup's
-// « adresse introuvable » (app/api/resend-webhook).
+// below): the suppression list ignores them.
 const NON_BLOCKING_BOUNCE_REASONS = ['Transient', 'Undetermined'] as const;
-
-/** True when a suppression journal reason stops future sends for good. */
-export function isBlockingSuppressionReason(reason: string): boolean {
-  return !(NON_BLOCKING_BOUNCE_REASONS as readonly string[]).includes(reason);
-}
 
 export async function getSuppressionState(
   to: string,
@@ -90,40 +84,7 @@ const TRANSIENT_BACKOFF_PAUSE_HOURS = 72;
 // carries the same information. Everything NOT listed keeps sending —
 // deliberately an allowlist of pausables, so a new email type is critical by
 // default until someone decides otherwise.
-const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set([
-  'mealReminder',
-  'meal_reminder_evening',
-  'day_two_nudge',
-  'pet_follow_up',
-  'first_batch_cook_reminder',
-  'first_batch_first_day_reminder',
-  'first_batch_thaw_reminder',
-  'first_batch_ending_reminder',
-  'weekly_menus',
-  'reminders',
-  'productNews',
-  'calculator_nurture',
-  'comeback_reminder',
-  'win_back',
-  'win_back_paid',
-  'pricing_nudge',
-  'activation_reminder',
-  'trial_start_reminder',
-  // « Semaine offerte automatique »: paused like the announcements that carry
-  // the manual week. Nothing is lost — the week is only granted when its mail
-  // can leave (lib/gift-week-service giftWeekDeliverable), and the hourly cron
-  // tries again once the pause is over.
-  'gift_week_started',
-  // « Programme poids de forme »: paused like the 30-day weigh-in reminder.
-  // Nothing is lost — the cron gives the week (or the report) back when the
-  // mail did not leave, and tries again at its next run.
-  'weight_program_weigh',
-  'weight_program_report',
-  // « Sa ration vous attend »: same — the claim is given back when the mail
-  // did not leave, and the hourly cron tries again at its next run.
-  'locked_bowl_reminder_j1',
-  'locked_bowl_reminder_j3',
-]);
+const TRANSIENT_PAUSABLE_EMAIL_TYPES = new Set(['reminders', 'productNews']);
 
 export function isTransientPausableEmailType(emailType: string | null | undefined): boolean {
   return !!emailType && TRANSIENT_PAUSABLE_EMAIL_TYPES.has(emailType);
@@ -174,7 +135,7 @@ function redactTrackedContent(content: string, values: string[] | undefined): st
 
   // The body carries the value HTML-escaped (free text from a user) or
   // URL-encoded (a token in a query string): a raw-only match left « O'Brien
-  // & co » in clear inside an « aperçu masqué » (review 28/08).
+  // & co » in clear inside an « masked preview » (review 28/08).
   const forms = values
     .filter((value) => value.length > 0)
     .flatMap((value) => [value, escapeHtml(value), encodeURIComponent(value)]);
@@ -261,12 +222,6 @@ export async function trackEmailEvent(params: {
         providerMessageId: params.messageId ?? null,
         error: params.error ?? null,
         dlqId: params.dlqId ?? null,
-        warningDay: params.tracking.warningDay ?? null,
-        savingsCents: params.tracking.savingsCents ?? null,
-        savingsKind: params.tracking.savingsKind ?? null,
-        savingsBasis: params.tracking.savingsBasis ?? null,
-        ...(params.tracking.albumTonight ? { albumTonight: true } : {}),
-        ...(params.tracking.streakTrial ? { streakTrial: params.tracking.streakTrial } : {}),
         previewHtml: trackedContent.previewHtml,
         previewText: trackedContent.previewText,
         contentMode: trackedContent.contentMode,

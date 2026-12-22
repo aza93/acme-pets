@@ -65,7 +65,7 @@ describe('withWriteConflictRetry', () => {
   it('gives up after the bounded number of attempts', async () => {
     let calls = 0;
     await expect(
-      withWriteConflictRetry('pets.create', async () => {
+      withWriteConflictRetry('orders.create', async () => {
         calls++;
         throw writeConflict();
       }, NO_BACKOFF),

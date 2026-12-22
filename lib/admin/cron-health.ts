@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
 
 // The declared schedule, mirrored from vercel.json, and the freshness verdict
-// that turns "this job left no trace" into a red line on /admin/sante.
+// that turns "this job left no trace" into a red line on /admin/health.
 //
 // WHY A MIRROR AND NOT A vercel.json IMPORT. The page must keep working when
 // the deployment bundle does not carry vercel.json, and — more importantly —
@@ -17,12 +17,12 @@ import { Prisma } from '@/lib/generated/prisma/client';
 // daily run is not worth a false alarm; two consecutive ones are. An hourly
 // job gets one interval plus a margin: a run killed by the platform at 300 s
 // leaves no trace, and three hours of tolerance hid 14 such runs in six days
-// (20-25/10) because the next run always wrote one. Its missed runs are also
+// because the next run always wrote one. Its missed runs are also
 // counted one by one below (missedRuns24h).
-const HOURLY_TOLERANCE_H = 1.5;
-const DAILY_TOLERANCE_H = 26;
-const WEEKLY_TOLERANCE_H = 24 * 8;
-const MONTHLY_TOLERANCE_H = 24 * 33;
+export const HOURLY_TOLERANCE_H = 1.5;
+export const DAILY_TOLERANCE_H = 26;
+export const WEEKLY_TOLERANCE_H = 24 * 8;
+export const MONTHLY_TOLERANCE_H = 24 * 33;
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Hours an hourly job's expected runs are counted over. */
@@ -36,10 +36,8 @@ const HOURLY_SCHEDULE = /^(\d{1,2}) \* \* \* \*$/;
 export interface CronDefinition {
   /** Folder name under app/api/crons — the slug written into the audit trace. */
   slug: string;
-  /** What it does, in the founder's words. */
+  /** What it does, in plain words. */
   label: string;
-  translationKey?: string;
-  cadenceTranslationKey?: string;
   /** Cron expression, identical to vercel.json. */
   schedule: string;
   /** Human reading of `schedule`. */
@@ -53,65 +51,11 @@ export interface CronDefinition {
   unscheduled?: true;
 }
 
+// The product declares 37 jobs; the extract keeps three of them.
 export const CRON_REGISTRY: readonly CronDefinition[] = [
-  { slug: 'pet-follow-up', label: 'pet-follow-up', translationKey: 'petFollowUp', cadenceTranslationKey: 'hourly', schedule: '45 * * * *', cadence: 'hourly', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'streak-offer', label: 'streak-offer', translationKey: 'streakOffer', cadenceTranslationKey: 'hourly', schedule: '0 * * * *', cadence: 'hourly', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'referral-credits', label: 'referral-credits', translationKey: 'referralCredits', schedule: '30 3 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'conversion-scores', label: 'conversion-scores', translationKey: 'conversionScores', schedule: '15 4 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'meal-reminder', label: 'Rappel de repas', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'meal-reminder-evening', label: 'Rappel du soir (décongélation)', schedule: '30 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'product-news', label: 'Nouveautés produit programmées', schedule: '0 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'email-campaigns', label: 'email-campaigns', translationKey: 'emailCampaigns', cadenceTranslationKey: 'quarterHourly', schedule: '*/15 * * * *', cadence: 'quarterHourly', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'google-ads-events', label: 'Renvoi des conversions Google Ads', schedule: '15 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'tiktok-events', label: 'Renvoi des conversions TikTok', schedule: '30 2 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'data-purge', label: 'Purge RGPD', schedule: '0 3 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'stripe-cancellation-dlq', label: 'stripe-cancellation-dlq', translationKey: 'stripeCancellationDlq', cadenceTranslationKey: 'quarterHourly', schedule: '*/15 * * * *', cadence: 'quarterHourly', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'email-dlq', label: 'Reprise des e-mails en échec', schedule: '30 7 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  // This sub-hourly job recovers a recipe or a guest
-  // dossier that was PAID FOR and never delivered, so the wait is a customer's
-  // wait. It runs empty almost every time — a run with 0 candidate is the
-  // normal, healthy state, not a sign it is doing nothing. HOURLY tolerance:
-  // a quarter-hourly job silent for 3 h has stopped, no doubt about it.
-  { slug: 'purchase-delivery', label: 'Livraison des achats payés', schedule: '*/15 * * * *', cadence: 'Toutes les 15 min', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'keepalive', label: 'Ping base de données', schedule: '0 6 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'indexnow-blog', label: 'Indexation du blog', schedule: '0 7 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'beta-transition', label: 'Sortie de bêta', schedule: '0 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'trial-expiration-warnings', label: 'Fin d’essai — relances', schedule: '5 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'beta-ending-warning', label: 'Fin de bêta — prévenance', schedule: '10 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'comeback-reminders', label: 'Rappels « revenez plus tard »', schedule: '15 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'win-back', label: 'Reconquête (essai perdu)', schedule: '20 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'activation-reminder', label: 'Relance d’activation', schedule: '25 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'win-back-paid', label: 'Reconquête (client parti)', schedule: '30 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'verification-reminder', label: 'Relance de vérification e-mail', schedule: '35 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'calculator-nurture', label: 'Kit de démarrage (calculateur)', schedule: '40 8 * * *', cadence: 'Chaque jour', maxSilenceHours: DAILY_TOLERANCE_H },
-  { slug: 'trial-start-reminder', label: 'trial-start-reminder', translationKey: 'trialStartReminder', schedule: '45 9 * * *', cadence: 'daily', maxSilenceHours: DAILY_TOLERANCE_H },
-  // Hourly on purpose: both of its e-mails are gated on the household's own
-  // evening, so a daily run would serve one timezone and silence the others.
-  { slug: 'first-batch-reminder', label: 'Fait maison — rappels', schedule: '45 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  // Hourly for the same reason: « dernier jour demain » of the gift week
-  // leaves in the reader's own daytime (lib/gift-week-reminder).
-  { slug: 'gift-week-reminder', label: 'Semaine offerte — dernier jour', schedule: '50 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  // Hourly too: the automatic week leaves at the first hour of the reader's
-  // own daytime, 24 h after the address was verified (lib/gift-week-auto).
-  { slug: 'gift-week-auto', label: 'Semaine offerte automatique', schedule: '20 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  // Hourly too: the weekly weigh-in reminder and the report of the
-  // « Programme poids de forme » leave in the reader's own daytime.
-  { slug: 'weight-program', label: 'Programme poids de forme — pesée et bilan', schedule: '55 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  // Hourly too: « Sa ration vous attend » leaves in the reader's own daytime,
-  // J+1 and J+3 after the address of a locked bowl was verified.
-  { slug: 'locked-bowl-reminder', label: 'Sa ration vous attend (gamelle verrouillée)', schedule: '35 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  // Hourly too: the test photo's J+1 and J+3 leave in the reader's own
-  // daytime, after an address was left on a verdict 6-7 — and the next-day
-  // « pas de photo sous la main » reminder rides the same run.
-  { slug: 'test-photo-reminder', label: 'Test photo — relances J+1 et J+3, rappel photo', schedule: '40 * * * *', cadence: 'Toutes les heures', maxSilenceHours: HOURLY_TOLERANCE_H },
-  { slug: 'weekly-menus', label: 'Menus de la semaine', schedule: '0 7 * * 0', cadence: 'Chaque dimanche', maxSilenceHours: WEEKLY_TOLERANCE_H },
-  // Two passes: the second serves the households the first left to its time budget.
-  { slug: 'reminders', label: 'Rappel de pesée', schedule: '30 7,9 * * 3', cadence: 'Chaque mercredi', maxSilenceHours: WEEKLY_TOLERANCE_H },
-  { slug: 'inactivity-warning', label: 'Compte dormant — prévenance', schedule: '0 4 1 * *', cadence: 'Le 1er du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
-  { slug: 'inactivity-purge', label: 'Compte dormant — suppression', schedule: '0 4 2 * *', cadence: 'Le 2 du mois', maxSilenceHours: MONTHLY_TOLERANCE_H },
-  // Built, tested, and deliberately not scheduled (see the header of its
-  // route). Listed so it reads as "off on purpose" rather than "missing".
-  { slug: 'pricing-nudge', label: 'Offre de rétention (tarifs revus)', schedule: '—', cadence: 'Désactivé volontairement', maxSilenceHours: 0, unscheduled: true },
+  { slug: 'data-purge', label: 'GDPR purge', schedule: '0 3 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'keepalive', label: 'Database ping', schedule: '0 6 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'email-dlq', label: 'Retry of failed e-mails', schedule: '30 7 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },
 ];
 
 export type CronHealthStatus =
@@ -119,7 +63,7 @@ export type CronHealthStatus =
   | 'ok'
   /** Ran recently, but the last run reported item failures. */
   | 'failing'
-  /** Silent for longer than its tolerance — this is the Google Ads shape. */
+  /** Silent for longer than its tolerance. */
   | 'late'
   /** Never left a single trace. */
   | 'never'
@@ -210,11 +154,14 @@ function readSlug(metadata: Prisma.JsonValue | null): string | null {
  * One row per declared cron, with its last real execution.
  *
  * Reads the whole 7-day window ONCE and groups in memory rather than issuing
- * two queries per cron (23 crons = 46 round trips). The window is bounded by
+ * two queries per cron. The window is bounded by
  * `createdAt` and the table is indexed on `[action, createdAt]`, so this stays
  * a single index range scan.
  */
-export async function getCronHealth(now: Date = new Date()): Promise<CronHealthRow[]> {
+export async function getCronHealth(
+  now: Date = new Date(),
+  registry: readonly CronDefinition[] = CRON_REGISTRY,
+): Promise<CronHealthRow[]> {
   const windowStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
   const rows = await prisma.auditLog.findMany({
@@ -248,7 +195,7 @@ export async function getCronHealth(now: Date = new Date()): Promise<CronHealthR
   }
 
   return Promise.all(
-    CRON_REGISTRY.map(async (definition) => {
+    registry.map(async (definition) => {
       let entry = grouped.get(definition.slug) ?? null;
 
       if (!entry && !definition.unscheduled) {

@@ -16,15 +16,15 @@ import { logger } from '@/lib/logger';
 
 const COUNTER_TTL_SECONDS = 2 * 24 * 60 * 60;
 
-export function utcDayKey(now: Date): string {
+function utcDayKey(now: Date): string {
   return `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`;
 }
 
-export function startOfUtcDay(now: Date): Date {
+function startOfUtcDay(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-export function secondsUntilNextUtcDay(now: Date): number {
+function secondsUntilNextUtcDay(now: Date): number {
   const next = startOfUtcDay(now).getTime() + 24 * 60 * 60 * 1000;
   return Math.max(60, Math.ceil((next - now.getTime()) / 1000));
 }

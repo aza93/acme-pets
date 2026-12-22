@@ -12,7 +12,7 @@ import { logger } from './logger';
 //     vercel.json; a renamed folder, a dropped entry or a plan downgrade
 //     silences a job with no error anywhere — there is no failure to log
 //     because the code never executes. Only the ABSENCE of a run reveals it,
-//     which means the run itself has to leave a mark. `/admin/sante` reads
+//     which means the run itself has to leave a mark. `/admin/health` reads
 //     these marks and compares them to the declared schedule.
 //
 //  2. A cron whose every item fails while the job still answers HTTP 200.
@@ -99,7 +99,7 @@ export function startCronRun(cron: string): CronRun {
             // naturally counts its own `failed` or `skipped` items would
             // otherwise overwrite the aggregate verdict this whole file exists
             // to produce — turning a broken run green, or putting a number
-            // where /admin/sante expects a skip reason.
+            // where /admin/health expects a skip reason.
             ...safeCounts(counts),
             cron,
             ok,

@@ -203,12 +203,12 @@ export const logger = {
   cronError: async (cronName: string, message: string, error: unknown): Promise<void> => {
     const normalized =
       error instanceof Error ? error : new Error(typeof error === 'string' ? error : String(error));
-    const module = `CRON:${cronName}`;
+    const moduleName = `CRON:${cronName}`;
     if (isDev || isClient) {
-      console.error('[%s] [%s] ERROR: %s', getTimestamp(), module, message, normalized);
+      console.error('[%s] [%s] ERROR: %s', getTimestamp(), moduleName, message, normalized);
       return;
     }
-    pinoLogger!.error({ module, err: normalized }, scrubLogMessage(message));
+    pinoLogger!.error({ module: moduleName, err: normalized }, scrubLogMessage(message));
     Sentry.captureException(normalized, {
       tags: { component: 'cron', cron: cronName },
     });
@@ -263,88 +263,4 @@ export const logger = {
     // Issue here is better than blocking the user response indefinitely.
     await Sentry.flush(2000).catch(() => undefined);
   },
-
-  /**
-   * Log debug message (only in development)
-   * @param module - Module/component name
-   * @param message - Debug message
-   * @param context - Optional context object
-   */
-  debug: (module: string, message: string, context?: Record<string, unknown>) => {
-    if (isSilentClient) return;
-    const safeContext = sanitizeLogContext(context);
-    const safeMessage = scrubLogMessage(message);
-    if (isDev || isClient) {
-      const ctx = safeContext ? ` ${JSON.stringify(safeContext)}` : '';
-      console.debug('[%s] [%s] DEBUG: %s%s', getTimestamp(), module, safeMessage, ctx);
-    } else {
-      pinoLogger!.debug({ module, ...safeContext }, safeMessage);
-    }
-  },
-
-  /**
-   * Log trace message (very verbose, only in development)
-   * @param module - Module/component name
-   * @param message - Trace message
-   * @param context - Optional context object
-   */
-  trace: (module: string, message: string, context?: Record<string, unknown>) => {
-    if (isSilentClient) return;
-    const safeContext = sanitizeLogContext(context);
-    const safeMessage = scrubLogMessage(message);
-    if (isDev || isClient) {
-      const ctx = safeContext ? ` ${JSON.stringify(safeContext)}` : '';
-      console.debug('[%s] [%s] TRACE: %s%s', getTimestamp(), module, safeMessage, ctx);
-    }
-    // Note: Pino trace not used in production (too verbose)
-  },
-
-  /**
-   * Log fatal error (application-breaking errors)
-   * @param module - Module/component name
-   * @param message - Fatal error message or Error object
-   * @param context - Optional context object
-   */
-  fatal: (module: string, message: string | Error, context?: Record<string, unknown>) => {
-    const safeContext = sanitizeLogContext(context);
-    if (isDev || isClient) {
-      if (message instanceof Error) {
-        console.error('[%s] [%s] FATAL:', getTimestamp(), module, message);
-      } else {
-        const safeMessage = scrubLogMessage(message);
-        const ctx = safeContext ? ` ${JSON.stringify(safeContext)}` : '';
-        console.error('[%s] [%s] FATAL: %s%s', getTimestamp(), module, safeMessage, ctx);
-      }
-    } else {
-      if (message instanceof Error) {
-        pinoLogger!.fatal({ module, err: message, ...safeContext }, message.message);
-      } else {
-        pinoLogger!.fatal({ module, ...safeContext }, scrubLogMessage(message));
-      }
-    }
-  },
-
-  /**
-   * Create a child logger with persistent context
-   * Not supported in dev mode (returns same logger)
-   * @param bindings - Context to include in all logs from this child
-   */
-  child: (bindings: Record<string, unknown>) => {
-    if (isDev || isClient) {
-      return logger; // Dev mode: just return same logger
-    }
-    return pinoLogger!.child(bindings);
-  },
-};
-
-/**
- * Helper to measure execution time
- * Usage:
- *   const timer = startTimer();
- *   // ... do work ...
- *   logger.info('MyModule', `Operation completed in ${timer()}ms`);
- */
-export const startTimer = () => {
-  const start = Date.now();
-  return () => Date.now() - start;
 };

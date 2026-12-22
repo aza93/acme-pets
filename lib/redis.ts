@@ -11,14 +11,10 @@ export interface RedisClient {
     value: string,
     options?: { px?: number; ex?: number; nx?: boolean; xx?: boolean },
   ): Promise<'OK' | null>;
-  setex(key: string, seconds: number, value: string): Promise<'OK'>;
-  del(key: string): Promise<number>;
   exists(key: string): Promise<number>;
   incr(key: string): Promise<number>;
   expire(key: string, seconds: number): Promise<number>;
   ttl(key: string): Promise<number>;
-  flushdb(): Promise<'OK'>;
-  ping(): Promise<string>;
 }
 
 type Backend = 'upstash' | 'ioredis' | 'none';
@@ -61,15 +57,6 @@ class UpstashAdapter implements RedisClient {
     return result === 'OK' ? 'OK' : null;
   }
 
-  async setex(key: string, seconds: number, value: string): Promise<'OK'> {
-    await this.redis.setex(key, seconds, value);
-    return 'OK';
-  }
-
-  async del(key: string): Promise<number> {
-    return this.redis.del(key);
-  }
-
   async exists(key: string): Promise<number> {
     return this.redis.exists(key);
   }
@@ -85,15 +72,6 @@ class UpstashAdapter implements RedisClient {
 
   async ttl(key: string): Promise<number> {
     return this.redis.ttl(key);
-  }
-
-  async flushdb(): Promise<'OK'> {
-    await this.redis.flushdb();
-    return 'OK';
-  }
-
-  async ping(): Promise<string> {
-    return this.redis.ping();
   }
 }
 
@@ -131,15 +109,6 @@ class IoredisAdapter implements RedisClient {
     return result === 'OK' ? 'OK' : null;
   }
 
-  async setex(key: string, seconds: number, value: string): Promise<'OK'> {
-    await this.redis.setex(key, seconds, value);
-    return 'OK';
-  }
-
-  async del(key: string): Promise<number> {
-    return this.redis.del(key);
-  }
-
   async exists(key: string): Promise<number> {
     return this.redis.exists(key);
   }
@@ -154,14 +123,6 @@ class IoredisAdapter implements RedisClient {
 
   async ttl(key: string): Promise<number> {
     return this.redis.ttl(key);
-  }
-
-  async flushdb(): Promise<'OK'> {
-    return this.redis.flushdb();
-  }
-
-  async ping(): Promise<string> {
-    return this.redis.ping();
   }
 }
 
@@ -261,10 +222,6 @@ if (upstashUrl && upstashToken) {
 
 export const redis: RedisClient | null = client;
 
-export function getRedisBackend(): Backend {
-  return backend;
-}
-
 export const isRedisAvailable = (): boolean => {
   if (!client) return false;
   // Upstash REST is stateless — if the client was constructed, treat it as
@@ -274,28 +231,6 @@ export const isRedisAvailable = (): boolean => {
   // ioredis only accepts commands once the socket is ready.
   return ioredisStatus === 'ready';
 };
-
-// Health probe used by /api/health and observability tooling.
-export async function pingRedis(): Promise<{ ok: boolean; backend: Backend; latencyMs: number; error?: string }> {
-  if (!client) {
-    return { ok: false, backend, latencyMs: 0, error: 'no client' };
-  }
-  const start = Date.now();
-  try {
-    const reply = await client.ping();
-    const latencyMs = Date.now() - start;
-    const ok = reply === 'PONG' || reply === 'pong';
-    if (!ok) {
-      logger.warn('REDIS', `Ping returned unexpected reply: ${reply}`);
-    }
-    return { ok, backend, latencyMs };
-  } catch (error) {
-    const latencyMs = Date.now() - start;
-    const message = error instanceof Error ? error.message : String(error);
-    logger.error('REDIS', 'Ping failed', error instanceof Error ? error : new Error(message));
-    return { ok: false, backend, latencyMs, error: message };
-  }
-}
 
 // Mask credentials when logging connection strings (Upstash URL contains the
 // token, ioredis URL may contain auth).

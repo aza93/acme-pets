@@ -1,4 +1,3 @@
-import { recordUserActivity } from '@/lib/user-activity';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { Prisma } from '@/lib/generated/prisma/client';
 import * as Sentry from '@sentry/nextjs';
@@ -6,6 +5,7 @@ import { getAuthSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { auditLog } from '@/lib/audit';
 import { sendBugReportEmail, sendBugReportReceivedEmail } from '@/lib/email';
+import { normalizeAppLocale } from '@/lib/locales';
 import { logger } from '@/lib/logger';
 import { getClientIpFromRequest, checkRateLimitRedis, rateLimitResponse, RATE_LIMIT_PROFILES } from '@/lib/rate-limit';
 import { BugReportCreateSchema, parseBody } from '@/lib/schemas';
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'email_required' }, { status: 400 });
     }
 
-    const locale = user?.locale ?? request.cookies.get('NEXT_LOCALE')?.value ?? 'fr';
+    const locale = normalizeAppLocale(user?.locale ?? request.cookies.get('NEXT_LOCALE')?.value);
     const emailSnapshot = user?.email ?? publicEmail!;
 
     const context = parsed.data.contextIncluded ? parsed.data.context : undefined;
@@ -143,7 +143,6 @@ export async function POST(request: NextRequest) {
         ip,
       },
     });
-    if (user) await recordUserActivity(user.id, 'bug_report_submitted');
 
     Sentry.captureMessage('User bug report submitted', {
       level: report.severity === 'critical' ? 'error' : 'info',

@@ -18,8 +18,8 @@ export function verifyCronSecret(request: NextRequest): NextResponse | null {
   }
 
   if (!cronSecret) {
-    // A dropped CRON_SECRET kills all 22 scheduled jobs at once — menus,
-    // reminders, trial warnings, GDPR purges — and `logger.error` announces it
+    // A dropped CRON_SECRET kills every scheduled job at once — reminders,
+    // trial warnings, GDPR purges — and `logger.error` announces it
     // on a transport that creates no Sentry Issue and is never flushed before
     // the lambda freezes. The single most consequential misconfiguration in
     // the app used to be its quietest.

@@ -3,8 +3,7 @@
 //
 // Only needed while Supabase runs on the free tier (7-day inactivity pause).
 // Paid Supabase tiers never pause, so this cron becomes redundant — drop it
-// from vercel.json the day the project upgrades to keep the Vercel cron quota
-// available for the other 15 scheduled jobs.
+// from vercel.json the day the project upgrades.
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCronSecret } from '@/lib/api/withCron';
 import { prisma } from '@/lib/prisma';

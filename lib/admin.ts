@@ -21,10 +21,6 @@ function isAdminByEnvFallback(email: string | null | undefined): boolean {
   return ADMIN_BREAK_GLASS_EMAILS.includes(email.toLowerCase());
 }
 
-// Pure host helper, kept in its own module so proxy.ts does not pull
-// lib/auth and Prisma into its bundle.
-export { isAdminHost } from '@/lib/admin-host';
-
 /**
  * Returns true when the given user is recognised as an admin.
  *
@@ -96,7 +92,7 @@ export async function requireAdmin(): Promise<AdminSession | null> {
  * Also enforces the mandatory-2FA policy at the API layer. The admin UI
  * already redirects to /admin/setup-2fa via app/admin/(app)/layout.tsx but
  * that guard only covers HTML requests — a stolen session cookie could call
- * /api/admin/* directly with curl and bypass the interstitiel. Mirroring the
+ * /api/admin/* directly with curl and bypass the interstitial. Mirroring the
  * check here closes that hole, with a dedicated error code so the front-end
  * can route the user to the enrolment page instead of a flat 403.
  */
@@ -129,27 +125,3 @@ export function withAdmin<TContext = unknown>(
     return handler(request, session, context);
   };
 }
-
-/**
- * Returns true when deleting the given user would leave the AdminMembership
- * table empty. Used as a guard before any account-erasure path (self-serve
- * DELETE /api/user/account and admin-triggered POST /api/admin/users/[id]/erase)
- * so we never lose the last admin and have to rely on the ADMIN_EMAILS break-
- * glass + redeploy to regain access.
- *
- * Non-admin users always resolve to false (their deletion is unconstrained).
- */
-export async function isOnlyAdmin(userId: string): Promise<boolean> {
-  if (!userId) return false;
-  const target = await prisma.adminMembership.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
-  if (!target) return false;
-  const total = await prisma.adminMembership.count();
-  return total <= 1;
-}
-
-// Re-exported so tests / scripts can read the same parsed list without
-// re-parsing the env var.
-export { ADMIN_BREAK_GLASS_EMAILS };

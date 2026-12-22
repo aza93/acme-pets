@@ -4,8 +4,7 @@ import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { Prisma } from '@/lib/generated/prisma/client';
-import { getEmailPreviewEmailType, hasEmailPreview } from '@/lib/email-audit';
-import { hasSampleEmailPreview } from '@/lib/email-preview-sample';
+import { hasEmailPreview } from '@/lib/email-audit';
 import { PageHeader, TableScroll, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
 import { ACTION_LABELS, labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
 import { formatAdminDate } from '@/lib/admin/format';
@@ -98,7 +97,7 @@ export default async function AdminAuditLogsPage({
 
   const params = await searchParams;
   const action = (params.action ?? '').trim();
-  // cron.run rows are the heartbeat trail /admin/sante reads — written on
+  // cron.run rows are the heartbeat trail the health page reads — written on
   // every pass, so they flood this table (a 15-min sweep alone is ~100
   // rows/day). admin.space_view joined them (founder 27/08): the founder's
   // own read-only visits filled the first screen of the journal. Hidden by
@@ -133,7 +132,7 @@ export default async function AdminAuditLogsPage({
           ],
         },
         select: { id: true },
-        // 200, and the count below says when it was break-wordsd: at 50 the
+        // 200, and the count below says when it was truncated: at 50 the
         // journal quietly dropped matching accounts and printed a total that
         // did not match what it showed (review 28/08).
         take: 200,
@@ -385,13 +384,8 @@ export default async function AdminAuditLogsPage({
                         >
                           {log.metadata ? 'Détails →' : 'Fiche →'}
                         </Link>
-                        {/* The link also shows for the emails whose body is
-                            never stored (pet profiles): those render the real
-                            template with sample data. Gating on the stored
-                            preview alone hid it on more than half of the sends. */}
                         {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-                          (hasEmailPreview(log.metadata) ||
-                            hasSampleEmailPreview(getEmailPreviewEmailType(log.metadata))) && (
+                          hasEmailPreview(log.metadata) && (
                             <Link
                               href={`/admin/audit-logs/${log.id}/email`}
                               className="inline-flex text-xs text-orange-300 hover:text-orange-200"

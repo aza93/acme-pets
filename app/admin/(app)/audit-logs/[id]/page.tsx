@@ -7,9 +7,8 @@ import { prisma } from '@/lib/prisma';
 import { PageHeader, Panel, Badge } from '@/app/admin/_components/ui';
 import { labelForAction, hintForAction } from '@/app/admin/_components/actionLabels';
 import { frDateTimeFull } from '@/app/admin/_components/format';
-import { sanitizeMetadataForDisplay, stringifyMetadata } from '@/app/admin/(app)/users/[id]/_lib/format';
-import { getEmailPreviewEmailType, hasEmailPreview } from '@/lib/email-audit';
-import { hasSampleEmailPreview } from '@/lib/email-preview-sample';
+import { sanitizeMetadataForDisplay, stringifyMetadata } from '@/app/admin/_components/recordFormat';
+import { hasEmailPreview } from '@/lib/email-audit';
 
 export const metadata = { title: 'Détail du journal — Admin' };
 
@@ -70,11 +69,11 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
             )}
           </li>
           {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-            (hasEmailPreview(log.metadata) || hasSampleEmailPreview(getEmailPreviewEmailType(log.metadata))) && (
+            hasEmailPreview(log.metadata) && (
               <li className="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <span className="text-zinc-500">Contenu de l&apos;email</span>
                 <Link href={`/admin/audit-logs/${log.id}/email`} className="text-orange-300 hover:text-orange-200">
-                  {hasEmailPreview(log.metadata) ? 'Ouvrir l’aperçu →' : 'Ouvrir l’aperçu générique →'}
+                  Ouvrir l’aperçu →
                 </Link>
               </li>
             )}

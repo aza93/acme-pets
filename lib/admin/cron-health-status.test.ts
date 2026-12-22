@@ -11,7 +11,20 @@ vi.mock('@/lib/prisma', () => ({
   prisma: { auditLog: { findMany: (...a: unknown[]) => findMany(...a), findFirst: (...a: unknown[]) => findFirst(...a) } },
 }));
 
-const { getCronHealth } = await import('./cron-health');
+const { getCronHealth, HOURLY_TOLERANCE_H, DAILY_TOLERANCE_H, WEEKLY_TOLERANCE_H, MONTHLY_TOLERANCE_H } = await import('./cron-health');
+
+// One job of every cadence, as the product's own registry declares them. The
+// extract only schedules daily jobs, so the verdicts are tested on this list.
+const REGISTRY = [
+  { slug: 'meal-reminder', label: 'Meal reminder', schedule: '0 * * * *', cadence: 'Every hour', maxSilenceHours: HOURLY_TOLERANCE_H },
+  { slug: 'gift-week-reminder', label: 'Gift week, last day', schedule: '50 * * * *', cadence: 'Every hour', maxSilenceHours: HOURLY_TOLERANCE_H },
+  { slug: 'data-purge', label: 'GDPR purge', schedule: '0 3 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'keepalive', label: 'Database ping', schedule: '0 6 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },
+  { slug: 'weekly-menus', label: 'Weekly menus', schedule: '0 7 * * 0', cadence: 'Every Sunday', maxSilenceHours: WEEKLY_TOLERANCE_H },
+  { slug: 'reminders', label: 'Weekly reminder', schedule: '30 7,9 * * 3', cadence: 'Every Wednesday', maxSilenceHours: WEEKLY_TOLERANCE_H },
+  { slug: 'inactivity-purge', label: 'Dormant accounts', schedule: '0 4 2 * *', cadence: 'On the 2nd', maxSilenceHours: MONTHLY_TOLERANCE_H },
+  { slug: 'pricing-nudge', label: 'Retention offer', schedule: '—', cadence: 'Off on purpose', maxSilenceHours: 0, unscheduled: true as const },
+];
 
 const NOW = new Date('2026-08-25T12:00:00.000Z');
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 60 * 60 * 1000);
@@ -23,7 +36,7 @@ function row(cron: string, at: Date, ok = true, failed = 0) {
 async function health(rows: ReturnType<typeof row>[]) {
   findMany.mockResolvedValue(rows);
   findFirst.mockResolvedValue(null);
-  const all = await getCronHealth(NOW);
+  const all = await getCronHealth(NOW, REGISTRY);
   return new Map(all.map((r) => [r.slug, r]));
 }
 
@@ -77,7 +90,7 @@ describe('getCronHealth verdicts', () => {
     findMany.mockResolvedValue([]);
     findFirst.mockResolvedValue({ metadata: { cron: 'inactivity-purge', ok: true, failed: 0 }, createdAt: hoursAgo(24 * 23) });
 
-    const all = await getCronHealth(NOW);
+    const all = await getCronHealth(NOW, REGISTRY);
     const monthly = all.find((r) => r.slug === 'inactivity-purge');
     expect(monthly?.status).toBe('ok');
     expect(monthly?.lastRunAt).not.toBeNull();

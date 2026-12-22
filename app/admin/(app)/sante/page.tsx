@@ -1,4 +1,3 @@
-import { STREAK_OFFER_TRIAL_DAYS } from '@/lib/streak-offer';
 import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { requireAdminPage } from '@/lib/admin-page-guard';
@@ -9,13 +8,6 @@ import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
 import { COUNTED_USER } from '@/lib/admin/stats-scope';
-import { logger } from '@/lib/logger';
-import {
-  HOME_ICON_ADOPTION_WINDOW_DAYS,
-  HOME_ICON_HEALTH_WINDOW_DAYS,
-  homeIconAdoption,
-  homeIconHealth,
-} from './home-icon-health';
 
 // "Un canal mort se voit en un coup d'œil, sans lire un log."
 //
@@ -29,9 +21,9 @@ import {
 // So every panel here answers one question: WHEN did this last work? A date
 // that stops advancing is the signal. No log reading, no Sentry search.
 //
-// The ad channels (Meta / Google spend vs first-party signups) already have
-// their own comparison on /admin/pubs — this page links to it rather than
-// duplicating a second, divergent answer.
+// The product's page also watches the payment and mail webhooks, the ad
+// conversions and two more queues; the extract keeps the jobs, the e-mails and
+// the sign-ups.
 
 export const dynamic = 'force-dynamic';
 
@@ -141,68 +133,26 @@ export default async function AdminHealthPage() {
     crons,
     emailDlqCount,
     emailDlqOldest,
-    stripeDlqCount,
-    stripeDlqOldest,
-    tiktokPending,
     lastEmailSent,
     emailsSent7d,
     lastEmailFailed,
     emailsFailed7d,
-    lastStripeWebhook,
-    stripeWebhooks7d,
-    lastResendWebhook,
-    resendWebhooks7d,
     lastSignup,
     signups7d,
-    lastCalculation,
-    calculations7d,
   ] = await Promise.all([
-    Promise.all([getCronHealth(now), getTranslations({ locale: 'fr', namespace: 'adminConversion.crons' })]).then(([rows, t]) =>
-      rows.map((row) => row.translationKey ? { ...row, label: t(row.translationKey, { days: STREAK_OFFER_TRIAL_DAYS }), cadence: t(row.cadenceTranslationKey ?? 'daily') } : row),
-    ),
+    getCronHealth(now),
     prisma.emailDeadLetter.count(),
     prisma.emailDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
-    prisma.stripeCancellationDeadLetter.count(),
-    prisma.stripeCancellationDeadLetter.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
-    prisma.tikTokEventDelivery.count({ where: { authorizedAt: { not: null } } }),
     prisma.auditLog.findFirst({ where: { action: 'email.sent' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.auditLog.count({ where: { action: 'email.sent', createdAt: { gte: since } } }),
     prisma.auditLog.findFirst({ where: { action: { in: ['email.failed', 'email.queued_dlq'] } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.auditLog.count({ where: { action: { in: ['email.failed', 'email.queued_dlq'] }, createdAt: { gte: since } } }),
-    prisma.stripeWebhookEvent.findFirst({ orderBy: { processedAt: 'desc' }, select: { processedAt: true } }),
-    prisma.stripeWebhookEvent.count({ where: { processedAt: { gte: since } } }),
-    prisma.resendWebhookEvent.findFirst({ orderBy: { processedAt: 'desc' }, select: { processedAt: true } }),
-    prisma.resendWebhookEvent.count({ where: { processedAt: { gte: since } } }),
-    // Same scope as /admin and /admin/pubs: counting WITHOUT the statistics
-    // exclusion made this page contradict the two others by a handful of
+    // Same scope as every other admin figure: counting WITHOUT the statistics
+    // exclusion made this page contradict two other screens by a handful of
     // signups (review 28/08).
     prisma.user.findFirst({ where: COUNTED_USER, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.user.count({ where: { createdAt: { gte: since }, ...COUNTED_USER } }),
-    prisma.calculationEvent.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
-    prisma.calculationEvent.count({ where: { createdAt: { gte: since } } }),
   ]);
-
-  // « Product sur l'écran d'accueil »: does an icon still open the space,
-  // on each phone? Read after the block above, its reads one after the other.
-  // A failed read is logged and shows dashes: the tile never takes the page
-  // that watches every other channel down with it.
-  const homeIcon = await homeIconHealth(now).catch((error: unknown) => {
-    logger.error('HOME_ICON:health', 'Could not read the home-screen icon health', error instanceof Error ? error : new Error(String(error)));
-    return null;
-  });
-  // The adoption on the accounts created lately (17/11), read after the
-  // tile, same rule on failure.
-  const adoption = await homeIconAdoption(now).catch((error: unknown) => {
-    logger.error('HOME_ICON:adoption', 'Could not read the home-screen icon adoption', error instanceof Error ? error : new Error(String(error)));
-    return null;
-  });
-  const homeIconText = await getTranslations({ locale: 'fr', namespace: 'homeIcon.admin' });
-  // The guide's own button words, never typed twice.
-  const homeIconGuideText = await getTranslations({ locale: 'fr', namespace: 'homeIcon.guide' });
-  const homeIconDate = (value: Date | null | undefined) => value
-    ? <span title={frDateTimeFull(value)}>{formatRelative(value)}</span>
-    : <span className="text-zinc-500">{homeIcon ? homeIconText('never') : '—'}</span>;
-  const homeIconCount = (value: number | undefined) => value ?? '—';
 
   const brokenCrons = crons.filter((c) => c.status === 'late' || c.status === 'never');
   const failingCrons = crons.filter((c) => c.status === 'failing');
@@ -221,7 +171,7 @@ export default async function AdminHealthPage() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatCard
           label="Tâches en panne"
           value={brokenCrons.length}
@@ -238,22 +188,6 @@ export default async function AdminHealthPage() {
               : 'Aucun e-mail en attente de reprise'
           }
           info={operationsHelp('emailDlqRetryHelp')}
-        />
-        <StatCard
-          label="Résiliations Stripe en file"
-          value={stripeDlqCount}
-          hint={
-            stripeDlqOldest
-              ? `Le plus ancien attend depuis ${formatRelative(stripeDlqOldest.createdAt)}`
-              : 'Aucune résiliation en attente'
-          }
-          info="Une résiliation d'abonnement que Stripe a refusée au moment de l'effacement du compte. Tant que la ligne est là, le client peut continuer d'être débité alors que son compte n'existe plus — c'est la file la plus coûteuse de la page."
-        />
-        <StatCard
-          label="Conversions TikTok en attente"
-          value={tiktokPending}
-          hint={tiktokPending ? `${tiktokPending.toLocaleString('fr-FR')} à renvoyer` : 'Rien en attente de renvoi'}
-          info={`Achats autorisés à être remontés à TikTok mais pas encore acceptés par leur API. Un chiffre qui ne redescend jamais signifie que la remontée échoue à chaque tentative — exactement ce qui est arrivé à Google Ads.${tiktokPending ? ' Le renvoi passe par la tâche quotidienne.' : ''}`}
         />
       </div>
 
@@ -326,21 +260,7 @@ export default async function AdminHealthPage() {
             Canaux
             <InfoTip
               label="Explication — canaux"
-              text={
-                <>
-                  <span className="block">
-                    Chaque ligne est un flux qui doit produire quelque chose en continu. La date du dernier signal est ce qui compte : un canal coupé garde des chiffres flatteurs sur 7 jours pendant un jour ou deux, mais sa date, elle, se fige tout de suite.
-                  </span>
-                  <span className="mt-2 block">
-                    Les régies publicitaires (dépense Meta et Google face aux inscrits de notre base) ont leur
-                    propre comparaison sur{' '}
-                    <Link href="/admin/pubs" className="underline">
-                      Pubs
-                    </Link>
-                    .
-                  </span>
-                </>
-              }
+              text="Chaque ligne est un flux qui doit produire quelque chose en continu. La date du dernier signal est ce qui compte : un canal coupé garde des chiffres flatteurs sur 7 jours pendant un jour ou deux, mais sa date, elle, se fige tout de suite."
             />
           </h2>
         </div>
@@ -374,91 +294,17 @@ export default async function AdminHealthPage() {
               />
               <ChannelRow
                 now={now}
-                name="Webhooks Stripe"
-                explanation="Événements Stripe reçus et traités (paiements, résiliations, factures). Un silence prolongé alors qu'il y a des abonnements actifs signifie que Stripe n'arrive plus à nous joindre : les paiements passent chez eux, mais notre base ne le sait plus."
-                volume={`${stripeWebhooks7d} reçus`}
-                lastAt={lastStripeWebhook?.processedAt ?? null}
-                staleAfterDays={14}
-              />
-              <ChannelRow
-                now={now}
-                name="Webhooks Resend"
-                explanation="Retours du fournisseur d'e-mails (rebonds, plaintes). S'ils s'arrêtent, la liste de suppression cesse d'être alimentée et on continue d'écrire à des adresses mortes — ce qui dégrade la réputation d'envoi de tout le domaine."
-                volume={`${resendWebhooks7d} reçus`}
-                lastAt={lastResendWebhook?.processedAt ?? null}
-                staleAfterDays={30}
-              />
-              <ChannelRow
-                now={now}
                 name="Inscriptions"
                 explanation="Comptes réellement créés dans notre base — le chiffre de référence auquel comparer ce que chaque régie publicitaire prétend avoir vu. C'est l'écart entre les deux qui a révélé le trou Google Ads."
                 volume={`${signups7d} inscrits`}
                 lastAt={lastSignup?.createdAt ?? null}
                 staleAfterDays={7}
               />
-              <ChannelRow
-                now={now}
-                name="Calculs de ration"
-                explanation="Le geste d'entrée du produit. S'il se tarit alors que la publicité tourne, le problème est en amont de l'inscription : la page de résultat, le mur, ou le calculateur lui-même."
-                volume={`${calculations7d} calculs`}
-                lastAt={lastCalculation?.createdAt ?? null}
-                staleAfterDays={3}
-              />
             </tbody>
           </table>
         </TableScroll>
       </Panel>
 
-      {/* « Product sur l'écran d'accueil »: two dates (the last opening
-          that worked, per phone) and three counts over the window. One
-          column on a phone, never a row to swipe. */}
-      <Panel className="mt-6">
-        <div className="border-b border-white/5 px-4 py-3">
-          <h2 className="text-sm font-semibold text-zinc-100">{homeIconText('healthTitle')}</h2>
-        </div>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            { key: 'healthLastIos', value: homeIconDate(homeIcon?.lastIosAt) },
-            { key: 'healthLastAndroid', value: homeIconDate(homeIcon?.lastAndroidAt) },
-            { key: 'healthFirst7d', value: homeIconCount(homeIcon?.firstOpened) },
-            { key: 'healthFirstFailed7d', value: homeIconCount(homeIcon?.firstFailed) },
-            { key: 'healthExpired7d', value: homeIconCount(homeIcon?.expired) },
-          ].map((item) => (
-            <div key={item.key} className="min-w-0">
-              <dt className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{homeIconText(item.key, { days: HOME_ICON_HEALTH_WINDOW_DAYS })}</dt>
-              <dd className="mt-1 text-sm font-semibold tabular-nums text-zinc-100">{item.value}</dd>
-            </div>
-          ))}
-        </dl>
-        {/* Adoption on the accounts created over 30 days: same grid, one
-            column on a phone. */}
-        <div className="border-t border-white/5 px-4 pt-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
-            {homeIconText('adoptionTitle', { days: HOME_ICON_ADOPTION_WINDOW_DAYS })}
-          </h3>
-        </div>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3" data-home-icon-adoption="">
-          {[
-            { label: homeIconText('adoptionCreated'), value: homeIconCount(adoption?.created) },
-            { label: homeIconText('adoptionSawScreen'), value: homeIconCount(adoption?.sawScreen) },
-            { label: homeIconText('adoptionLater', { later: homeIconGuideText('later') }), value: homeIconCount(adoption?.later) },
-            { label: homeIconText('adoptionDone', { done: homeIconGuideText('done') }), value: homeIconCount(adoption?.done) },
-            { label: homeIconText('adoptionInstalled'), value: homeIconCount(adoption?.installed) },
-            {
-              label: homeIconText('adoptionOpened'),
-              value: adoption
-                ? `${adoption.opened}${adoption.openedPercent === null ? '' : ` (${adoption.openedPercent} %)`}`
-                : '—',
-            },
-            { label: homeIconText('adoptionPush'), value: homeIconCount(adoption?.iconPush) },
-          ].map((item) => (
-            <div key={item.label} className="min-w-0">
-              <dt className="text-xs text-zinc-500 [overflow-wrap:anywhere]">{item.label}</dt>
-              <dd className="mt-1 text-sm font-semibold tabular-nums text-zinc-100">{item.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Panel>
     </>
   );
 }

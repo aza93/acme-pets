@@ -34,8 +34,3 @@ export async function reportChannelDisabled(
   announced.add(key);
   await logger.warnIssue(channel, `Channel disabled — ${detail}`, { reason, channel });
 }
-
-/** Test seam: forget what has already been announced. */
-export function resetChannelAlarms(): void {
-  announced.clear();
-}

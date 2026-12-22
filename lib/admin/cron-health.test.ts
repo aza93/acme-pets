@@ -5,7 +5,7 @@ import { CRON_REGISTRY } from './cron-health';
 
 // The health page can only report on jobs it knows about. These tests are the
 // reason it cannot silently fall out of date: a cron added to vercel.json but
-// not to the registry would never appear on /admin/sante — invisible in the
+// not to the registry would never appear on /admin/health — invisible in the
 // exact way the Google Ads conversion was invisible for 17 days.
 
 const repoRoot = path.resolve(__dirname, '..', '..');
@@ -29,17 +29,6 @@ function routeSlugs(): string[] {
 }
 
 describe('cron registry parity', () => {
-  it('keeps the morning daily sequence in chronological order', () => {
-    const start = CRON_REGISTRY.findIndex((entry) => entry.slug === 'beta-transition');
-    const end = CRON_REGISTRY.findIndex((entry) => entry.slug === 'trial-start-reminder');
-    const minutes = CRON_REGISTRY.slice(start, end + 1).map((entry) => {
-      const [minute, hour] = entry.schedule.split(' ').map(Number);
-      return hour * 60 + minute;
-    });
-    expect(minutes).toHaveLength(10);
-    expect(minutes).toEqual([...minutes].sort((a, b) => a - b));
-  });
-
   it('lists every cron declared in vercel.json', () => {
     const known = new Set(CRON_REGISTRY.map((c) => c.slug));
     const missing = declaredCrons()

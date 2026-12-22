@@ -1,25 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import type { Prisma } from '@/lib/generated/prisma/client';
 
 const mocks = vi.hoisted(() => ({
-  pets: vi.fn(),
   candidates: vi.fn(),
   lease: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
   settings: vi.fn(),
-  eligibility: vi.fn(),
   send: vi.fn(),
-  audit: vi.fn(),
   track: vi.fn(),
   backoff: vi.fn(),
-  confirm: vi.fn(),
 }));
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    pet: { findMany: mocks.pets },
     emailDeadLetter: {
       findMany: mocks.candidates,
       updateMany: mocks.lease,
@@ -29,13 +23,7 @@ vi.mock('@/lib/prisma', () => ({
     userSettings: { findUnique: mocks.settings },
   },
 }));
-vi.mock('@/lib/email-campaign-retry', () => ({
-  CAMPAIGN_PAUSED_RETRY: 'campaign_paused', CAMPAIGN_IN_PROGRESS_RETRY: 'campaign_in_progress',
-  campaignRetrySkipReason: mocks.eligibility, confirmCampaignRetryDelivery: mocks.confirm,
-  prepareVetValidatedRetry: async (entry: { html: string; text: string | null }) => ({ html: entry.html, text: entry.text }),
-}));
 vi.mock('@/lib/email', () => ({ sendRawEmail: mocks.send }));
-vi.mock('@/lib/audit', () => ({ auditLog: mocks.audit }));
 vi.mock('@/lib/email/audit', () => ({
   trackEmailEvent: mocks.track,
   isTransientPausableEmailType: (type: string) => type === 'productNews',
@@ -52,85 +40,51 @@ vi.mock('@/lib/logger', () => ({
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 
 const { GET } = await import('./route');
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 
-function entry(campaignKind: 'free' | 'news' = 'free') {
+function entry(overrides: Record<string, unknown> = {}) {
   return {
     id: 'dlq-1',
     to: 'reader@example.com',
     userId: 'user-1',
     emailType: 'productNews',
-    subject: 'Rappel',
-    html: '<p>Votre rappel</p>',
-    text: 'Votre rappel',
+    subject: 'What is new',
+    html: '<p>Your news</p>',
+    text: 'Your news',
     replyTo: null,
-    unsubscribeUrl: 'http://localhost:5000/unsubscribe/test',
+    unsubscribeUrl: 'http://localhost:4610/unsubscribe/test',
     createdAt: new Date(Date.now() - DAY),
-    nextRetryAt: new Date(Date.now() - 60_000),
+    nextRetryAt: new Date(Date.now() - MINUTE),
     attempts: 1,
     maxAttempts: 5,
     lastError: 'SMTP unavailable',
-    retryContext: {
-      campaignKind,
-      campaignRecipientId: 'recipient-1',
-      sourceCampaignRef: 'free:source-1',
-      audience: 'EMAIL_NOT_CLICKED',
-    } as Prisma.JsonValue | null,
+    ...overrides,
   };
 }
 
 async function runCron() {
-  const response = await GET(new Request('http://localhost:5000/api/crons/email-dlq') as never);
+  const response = await GET(new Request('http://localhost:4610/api/crons/email-dlq') as never);
   expect(response.status).toBe(200);
   return response.json();
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.pets.mockResolvedValue([{ id: 'home', name: 'Home', homemadeSharePct: 100 }]);
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-10-04T10:00:00Z'));
   mocks.backoff.mockResolvedValue(false);
-  mocks.confirm.mockResolvedValue(undefined);
   mocks.candidates.mockResolvedValue([entry()]);
   mocks.lease.mockResolvedValue({ count: 1 });
   mocks.update.mockResolvedValue({});
   mocks.remove.mockResolvedValue({});
   mocks.settings.mockResolvedValue(null);
-  mocks.eligibility.mockResolvedValue(null);
   mocks.send.mockResolvedValue({ sent: true });
 });
 afterEach(() => vi.useRealTimers());
 
-describe('campaign replay send window', () => {
-  it.each([
-    ['2026-10-04T03:30:00Z', '2026-10-04T06:00:00Z', false],
-    ['2026-12-04T21:30:00Z', '2026-12-05T07:00:00Z', true],
-  ])('defers %s to the next Paris opening without taking an attempt', async (now, opening, legacy) => {
-    vi.setSystemTime(new Date(now));
-    const queued = { ...entry(), ...(legacy ? { retryContext: null } : {}) };
-    mocks.candidates.mockResolvedValue([queued]);
-    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, deferredWindow: 1 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.lease).toHaveBeenCalledExactlyOnceWith({
-      where: { id: queued.id, attempts: queued.attempts, nextRetryAt: queued.nextRetryAt },
-      data: { nextRetryAt: new Date(opening) },
-    });
-  });
-
-  it('sends the campaign at the first daytime passage', async () => {
-    vi.setSystemTime(new Date('2026-10-04T07:30:00Z'));
-    mocks.candidates.mockResolvedValue([entry()]);
-    expect(await runCron()).toMatchObject({ sent: 1, deferredWindow: 0 });
-  });
-
-  it('never holds a transactional message at night', async () => {
-    vi.setSystemTime(new Date('2026-10-04T03:30:00Z'));
-    mocks.candidates.mockResolvedValue([{ ...entry(), emailType: 'payment_failed', retryContext: null }]);
-    expect(await runCron()).toMatchObject({ sent: 1 });
-  });
-
-  it.each(['2026-07-04', '2026-12-04'])('schedules the daily passage inside Paris daytime on %s', (day) => {
+describe('schedule', () => {
+  it.each(['2026-07-04', '2026-12-04'])('runs inside Paris daytime on %s', (day) => {
     const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { crons: { path: string; schedule: string }[] };
     const [minute, hour] = config.crons.find((cron) => cron.path === '/api/crons/email-dlq')!.schedule.split(' ');
     const date = new Date(`${day}T${hour.padStart(2, '0')}:${minute.padStart(2, '0')}:00Z`);
@@ -140,205 +94,132 @@ describe('campaign replay send window', () => {
   });
 });
 
-describe('transient bounce retry', () => {
-  it('keeps the paused message for six hours without consuming an attempt', async () => {
-    mocks.backoff.mockResolvedValue(true);
+describe('a mail that can leave', () => {
+  it('is sent as it was stored, tracked without its body, then removed from the queue', async () => {
     const queued = entry();
-    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, suppressed: 0, deferredBackoff: 1 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.remove).not.toHaveBeenCalled();
-    expect(mocks.lease).toHaveBeenCalledExactlyOnceWith({
-      where: { id: queued.id, attempts: queued.attempts, nextRetryAt: queued.nextRetryAt },
-      data: { nextRetryAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
-    });
+    mocks.candidates.mockResolvedValue([queued]);
+    expect(await runCron()).toMatchObject({ sent: 1, failed: 0, abandoned: 0 });
+    expect(mocks.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ to: queued.to, subject: queued.subject, html: queued.html }));
+    expect(mocks.track).toHaveBeenCalledWith(expect.objectContaining({ status: 'sent', tracking: expect.objectContaining({ contentMode: 'hidden' }) }));
+    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: queued.id } });
   });
 
-  it('delivers once the pause has lifted', async () => {
-    expect(await runCron()).toMatchObject({ sent: 1, deferredBackoff: 0 });
-    expect(mocks.send).toHaveBeenCalledOnce();
-    expect(mocks.remove).toHaveBeenCalledOnce();
-    expect(mocks.confirm).toHaveBeenCalledWith(entry(), { sent: true });
-  });
-
-  it('does not retry an accepted message when campaign confirmation fails', async () => {
-    mocks.confirm.mockRejectedValue(new Error('database unavailable'));
-    expect(await runCron()).toMatchObject({ sent: 1, failed: 0, confirmationFailures: 1 });
-    expect(mocks.remove).toHaveBeenCalledOnce();
+  it('is not sent again when removing it from the queue fails', async () => {
+    mocks.remove.mockRejectedValue(new Error('database unavailable'));
+    expect(await runCron()).toMatchObject({ sent: 1, failed: 0, deleteFailures: 1 });
+    // The 60-day lease taken before the send is what keeps it out of the next runs.
+    const lease = mocks.lease.mock.calls[0][0];
+    expect(lease.data.nextRetryAt.getTime()).toBe(Date.now() + 60 * DAY);
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
-  it('keeps a permanent suppression out of delivery counts', async () => {
+  it('is counted apart when the recipient is suppressed, never as a delivery', async () => {
     mocks.send.mockResolvedValue({ sent: false });
     expect(await runCron()).toMatchObject({ sent: 0, suppressed: 1 });
     expect(mocks.remove).toHaveBeenCalledOnce();
     expect(mocks.track).not.toHaveBeenCalled();
-    expect(mocks.confirm).toHaveBeenCalledWith(entry(), { sent: false });
   });
 });
 
-describe('campaign dead-letter eligibility at retry time', () => {
-  it('waits six hours for a campaign still sending, without consuming a retry or changing its count', async () => {
-    mocks.eligibility.mockResolvedValue('campaign_in_progress');
-    expect(await runCron()).toMatchObject({ sent: 0, abandoned: 0, failed: 0 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.confirm).not.toHaveBeenCalled();
-    expect(mocks.remove).not.toHaveBeenCalled();
-    expect(mocks.audit).not.toHaveBeenCalled();
-    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({
-      where: { id: 'dlq-1' },
-      data: { attempts: { decrement: 1 }, nextRetryAt: new Date(Date.now() + 6 * 60 * 60 * 1000) },
-    });
-  });
-
-  it.each(['free', 'news'] as const)('abandons a failed %s reminder if the source was clicked before retry', async (kind) => {
-    const failed = entry(kind);
-    mocks.candidates.mockResolvedValue([failed]);
-    mocks.eligibility.mockResolvedValue('source_clicked');
-
-    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, abandoned: 1 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.remove).not.toHaveBeenCalled();
-    expect(mocks.eligibility).toHaveBeenCalledWith(failed);
-    expect(mocks.lease.mock.invocationCallOrder[0]).toBeLessThan(mocks.eligibility.mock.invocationCallOrder[0]);
-    expect(mocks.update).toHaveBeenCalledWith({
-      where: { id: failed.id },
-      data: expect.objectContaining({ attempts: failed.maxAttempts, lastError: 'Retry skipped: source_clicked', nextRetryAt: expect.any(Date) }),
-    });
-    expect(mocks.update.mock.calls[0][0].data.nextRetryAt.getTime()).toBeGreaterThan(Date.now() + 300 * DAY);
-    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'email.retry_skipped', metadata: expect.objectContaining({ reason: 'source_clicked' }) }));
-    expect(mocks.track).not.toHaveBeenCalled();
-  });
-
-  it.each(['free', 'news'] as const)('sends a failed %s reminder when the source is still unclicked', async (kind) => {
-    const failed = entry(kind);
-    mocks.candidates.mockResolvedValue([failed]);
-
-    expect(await runCron()).toMatchObject({ sent: 1, failed: 0, abandoned: 0 });
-    expect(mocks.eligibility).toHaveBeenCalledWith(failed);
-    expect(mocks.eligibility.mock.invocationCallOrder[0]).toBeLessThan(mocks.send.mock.invocationCallOrder[0]);
-    expect(mocks.send).toHaveBeenCalledOnce();
-    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ to: failed.to, subject: failed.subject, html: failed.html }));
-    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: failed.id } });
-    expect(mocks.audit).not.toHaveBeenCalled();
-    expect(mocks.track).toHaveBeenCalledWith(expect.objectContaining({ status: 'sent' }));
-  });
-
-  it.each(['audience_no_longer_matches', 'unsubscribed', 'user_deleted', 'campaign_stopped'])('audits and abandons %s without replaying the payload', async (reason) => {
-    mocks.eligibility.mockResolvedValue(reason);
-    if (reason === 'unsubscribed') mocks.settings.mockResolvedValue({ productNewsEnabled: false });
-
-    expect(await runCron()).toMatchObject({ sent: 0, abandoned: 1 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.remove).not.toHaveBeenCalled();
-    expect(mocks.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'email.retry_skipped', metadata: expect.objectContaining({ reason }) }));
-    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ attempts: 5, lastError: `Retry skipped: ${reason}` }) }));
-  });
-
-  it('postpones a mail whose campaign is paused, its retry slot handed back, nothing audited', async () => {
-    mocks.eligibility.mockResolvedValue('campaign_paused');
-
-    expect(await runCron()).toMatchObject({ sent: 0, abandoned: 0, failed: 0 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.remove).not.toHaveBeenCalled();
-    expect(mocks.audit).not.toHaveBeenCalled();
-    const postponed = mocks.update.mock.calls.at(-1)![0];
-    expect(postponed.data.attempts).toEqual({ decrement: 1 });
-    expect(postponed.data.nextRetryAt.getTime()).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000);
-    expect(postponed.data.nextRetryAt.getTime()).toBeLessThan(Date.now() + 25 * 60 * 60 * 1000);
-  });
-
-  it('does not evaluate or send a row leased by another invocation', async () => {
+describe('two runs at the same time', () => {
+  it('leaves alone a row leased by another run', async () => {
     mocks.lease.mockResolvedValue({ count: 0 });
-
     expect(await runCron()).toMatchObject({ sent: 0, abandoned: 0 });
-    expect(mocks.eligibility).not.toHaveBeenCalled();
     expect(mocks.send).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.audit).not.toHaveBeenCalled();
   });
 
-  it('replays once when two cron invocations select the same failed campaign recipient', async () => {
+  it('sends once when both select the same row', async () => {
     let claimed = false;
     mocks.lease.mockImplementation(async () => {
       if (claimed) return { count: 0 };
       claimed = true;
       return { count: 1 };
     });
-
     const results = await Promise.all([runCron(), runCron()]);
     expect(results.reduce((count, result) => count + result.sent, 0)).toBe(1);
-    expect(mocks.eligibility).toHaveBeenCalledOnce();
     expect(mocks.send).toHaveBeenCalledOnce();
     expect(mocks.remove).toHaveBeenCalledOnce();
   });
 
-  it('preserves replay of a legacy dead letter without campaign context', async () => {
-    mocks.candidates.mockResolvedValue([{ ...entry(), retryContext: null }]);
-
-    expect(await runCron()).toMatchObject({ sent: 1, abandoned: 0 });
-    expect(mocks.send).toHaveBeenCalledOnce();
-    expect(mocks.remove).toHaveBeenCalledOnce();
-    expect(mocks.audit).not.toHaveBeenCalled();
+  it('claims the row on the retry date it read, and spends an attempt before sending', async () => {
+    const queued = entry();
+    mocks.candidates.mockResolvedValue([queued]);
+    await runCron();
+    expect(mocks.lease).toHaveBeenCalledExactlyOnceWith({
+      where: { id: queued.id, nextRetryAt: queued.nextRetryAt },
+      data: { nextRetryAt: new Date(Date.now() + 60 * DAY), attempts: { increment: 1 } },
+    });
+    expect(mocks.lease.mock.invocationCallOrder[0]).toBeLessThan(mocks.send.mock.invocationCallOrder[0]);
   });
 });
 
-// The four home-cooking service reminders. Their own hourly cron re-sends an
-// unstamped account with fresh eligibility, inside the household's own window;
-// this daily queue can only arrive after that window has closed.
-describe('first-batch service reminders in the dead-letter queue', () => {
-  const FIRST_BATCH_TYPES = [
-    'first_batch_cook_reminder',
-    'first_batch_first_day_reminder',
-    'first_batch_thaw_reminder',
-    'first_batch_ending_reminder',
-  ] as const;
-
-  function reminder(emailType: string) {
-    return { ...entry(), emailType, retryContext: null, subject: 'Ce soir, sortez la barquette de Rocky' };
-  }
-
-  it.each(FIRST_BATCH_TYPES)('drops %s instead of replaying it, and says why', async (emailType) => {
-    const queued = reminder(emailType);
+describe('a mail that must not leave', () => {
+  it('waits six hours while the mailbox keeps bouncing, without spending an attempt', async () => {
+    mocks.backoff.mockResolvedValue(true);
+    const queued = entry();
     mocks.candidates.mockResolvedValue([queued]);
-
-    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, abandoned: 1 });
+    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, suppressed: 0, deferredBackoff: 1 });
     expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.track).not.toHaveBeenCalled();
-    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: queued.id } });
-    expect(mocks.audit).toHaveBeenCalledWith({
-      userId: queued.userId,
-      action: 'email.retry_skipped',
-      metadata: { dlqId: queued.id, reason: 'own_cron_owns_retry', emailType },
+    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.lease).toHaveBeenCalledExactlyOnceWith({
+      where: { id: queued.id, attempts: queued.attempts, nextRetryAt: queued.nextRetryAt },
+      data: { nextRetryAt: new Date(Date.now() + 6 * 60 * MINUTE) },
     });
   });
 
-  it('drops the reminder WITHOUT burning a retry slot or taking the lease', async () => {
-    mocks.candidates.mockResolvedValue([reminder('first_batch_thaw_reminder')]);
-
-    await runCron();
-    expect(mocks.lease).not.toHaveBeenCalled();
-    expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.eligibility).not.toHaveBeenCalled();
+  it('never pauses a mail that decides something', async () => {
+    mocks.backoff.mockResolvedValue(true);
+    mocks.candidates.mockResolvedValue([entry({ emailType: 'payment_failed' })]);
+    expect(await runCron()).toMatchObject({ sent: 1, deferredBackoff: 0 });
   });
 
-  it('still replays the other mails queued in the same run', async () => {
-    const other = { ...entry(), id: 'dlq-2', retryContext: null };
-    mocks.candidates.mockResolvedValue([reminder('first_batch_cook_reminder'), other]);
+  it('is dropped when the person unsubscribed after the first failure', async () => {
+    mocks.settings.mockResolvedValue({ remindersEnabled: true, productNewsEnabled: false });
+    expect(await runCron()).toMatchObject({ sent: 0 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.remove).toHaveBeenCalledOnce();
+  });
 
-    expect(await runCron()).toMatchObject({ sent: 1, abandoned: 1 });
-    expect(mocks.send).toHaveBeenCalledOnce();
-    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ subject: other.subject }));
+  it('is dropped after seven days instead of being sent out of date', async () => {
+    mocks.candidates.mockResolvedValue([entry({ createdAt: new Date(Date.now() - 7 * DAY - MINUTE) })]);
+    expect(await runCron()).toMatchObject({ sent: 0, abandoned: 1 });
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect(mocks.lease).not.toHaveBeenCalled();
   });
 });
 
+describe('a mail that fails again', () => {
+  beforeEach(() => {
+    mocks.send.mockRejectedValue(new Error('SMTP unavailable'));
+  });
 
-describe('DLQ mode revalidation', () => {
-  it.each(['weekly_menus', 'mealReminder', 'meal_reminder_evening', 'day_two_nudge', 'reminders'])('drops stale %s after a switch without sending', async (emailType) => {
-    mocks.candidates.mockResolvedValue([{ ...entry(), emailType, retryContext: null }]);
-    mocks.pets.mockResolvedValue([{ id: 'pet', name: 'Pet', homemadeSharePct: 0 }]);
-    const result = await runCron();
-    expect(result).toMatchObject({ sent: 0, abandoned: 1 });
-    expect(mocks.send).not.toHaveBeenCalled();
-    expect(mocks.remove).toHaveBeenCalledWith({ where: { id: 'dlq-1' } });
+  it.each([
+    [0, 15],
+    [1, 60],
+    [2, 240],
+    [3, 720],
+  ])('after %i earlier attempts, waits %i minutes', async (attempts, minutes) => {
+    mocks.candidates.mockResolvedValue([entry({ attempts })]);
+    expect(await runCron()).toMatchObject({ sent: 0, failed: 1, abandoned: 0 });
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({
+      where: { id: 'dlq-1' },
+      data: { attempts: attempts + 1, lastError: 'SMTP unavailable', nextRetryAt: new Date(Date.now() + minutes * MINUTE) },
+    });
+  });
+
+  it('is abandoned at the last attempt and parked for the purge', async () => {
+    mocks.candidates.mockResolvedValue([entry({ attempts: 4 })]);
+    expect(await runCron()).toMatchObject({ sent: 0, failed: 0, abandoned: 1 });
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({
+      where: { id: 'dlq-1' },
+      data: { attempts: 5, lastError: 'SMTP unavailable', nextRetryAt: new Date(Date.now() + 365 * DAY) },
+    });
+  });
+
+  it('does not stop the rest of the queue', async () => {
+    mocks.send.mockRejectedValueOnce(new Error('SMTP unavailable')).mockResolvedValue({ sent: true });
+    mocks.candidates.mockResolvedValue([entry(), entry({ id: 'dlq-2' })]);
+    expect(await runCron()).toMatchObject({ sent: 1, failed: 1 });
   });
 });

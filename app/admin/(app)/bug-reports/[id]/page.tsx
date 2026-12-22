@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Prisma } from '@/lib/generated/prisma/client';
 import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
-import { Field } from '@/app/admin/(app)/users/[id]/_lib/format';
+import { Field } from '@/app/admin/_components/recordFormat';
 import { ChevronLeft, ExternalLink } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
 import { Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
