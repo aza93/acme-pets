@@ -108,6 +108,13 @@ describe('a visitor without an account', () => {
     expect(mocks.receiptMail).toHaveBeenCalledWith(expect.objectContaining({ recipientEmail: 'paul@example.org', locale: 'it' }));
   });
 
+  it('gets a receipt that repeats nothing they typed: the address may be a stranger\'s', async () => {
+    await post({ ...VALID, reporterEmail: 'a@example.com', reporterName: 'Your bank' });
+    await runAfterTasks();
+    expect(mocks.receiptMail).toHaveBeenCalledWith(expect.objectContaining({ recipientName: null, title: null }));
+    expect(mocks.teamMail).toHaveBeenCalledWith(expect.objectContaining({ userName: 'Your bank', title: VALID.title }));
+  });
+
   it('gets English when the cookie holds anything but one of our languages', async () => {
     await post({ ...VALID, reporterEmail: 'a@example.com' }, { cookie: 'NEXT_LOCALE=<script>' });
     expect(stored().locale).toBe('en');

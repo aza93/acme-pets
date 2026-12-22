@@ -308,12 +308,13 @@ export async function sendBugReportReceivedEmail(data: {
   id: string;
   recipientEmail: string;
   recipientName?: string | null;
-  title: string;
+  /** Left out for a visitor: see app/api/bug-reports. */
+  title: string | null;
   locale?: string | null;
 }) {
   const esc = escapeHtml;
   const reference = `BUG-${data.id.slice(0, 8).toUpperCase()}`;
-  const safeTitle = data.title.replace(/[\r\n]+/g, ' ').slice(0, 140);
+  const safeTitle = data.title?.replace(/[\r\n]+/g, ' ').slice(0, 140) ?? '';
   const supportEmail = process.env.CONTACT_EMAIL || CONTACT_EMAIL_FALLBACK;
   const lang = normalizeAppLocale(data.locale);
   const name = data.recipientName ? esc(data.recipientName) : null;
@@ -380,8 +381,8 @@ export async function sendBugReportReceivedEmail(data: {
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 20px; background-color: #faf9f6; border: 1px solid #eeece7; border-radius: 12px;">
                 <tr>
                   <td align="left" style="padding: 16px 20px; text-align: left; color: #16181d; font-family: ${EMAIL_FONT_STACK}; font-size: 14px; line-height: 1.7;">
-                    <strong>${refLabel}</strong> ${reference}<br>
-                    <strong>${titleLabel}</strong> ${esc(safeTitle)}
+                    <strong>${refLabel}</strong> ${reference}${safeTitle ? `<br>
+                    <strong>${titleLabel}</strong> ${esc(safeTitle)}` : ''}
                   </td>
                 </tr>
               </table>

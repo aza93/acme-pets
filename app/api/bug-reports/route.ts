@@ -195,8 +195,10 @@ export async function POST(request: NextRequest) {
         await sendBugReportReceivedEmail({
           id: report.id,
           recipientEmail: emailSnapshot,
-          recipientName: user?.name ?? publicName,
-          title: report.title,
+          // Anyone can type anyone's address. A visitor's receipt repeats
+          // nothing they wrote, or this form would carry messages to strangers.
+          recipientName: user?.name ?? null,
+          title: user ? report.title : null,
           locale: report.locale,
         });
       } catch (error) {
