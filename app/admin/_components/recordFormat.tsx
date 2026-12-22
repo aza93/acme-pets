@@ -16,7 +16,7 @@ function truncateText(value: string, limit = 140): string {
   return `${value.slice(0, limit - 1)}...`;
 }
 
-export function sanitizeMetadataForDisplay(metadata: unknown): unknown {
+function sanitizeMetadataForDisplay(metadata: unknown): unknown {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
     return metadata;
   }

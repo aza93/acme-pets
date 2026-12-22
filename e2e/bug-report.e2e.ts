@@ -74,12 +74,11 @@ describe('a report, from the customer to the audit log', () => {
     await page.goto(`${APP_URL}/admin/audit-logs?action=admin.bug_report.updated`);
     await page.getByRole('link', { name: 'Details →' }).first().click();
     await heading('Bug report updated').waitFor();
-    await page.getByText('Metadata', { exact: true }).click();
-    const metadata = JSON.parse((await page.locator('pre').textContent())!);
-    expect(metadata).toMatchObject({
-      adminEmail: 'admin@example.com',
-      changedFields: { status: { from: 'new', to: 'fixed' } },
-    });
+    const row = (label: string) => page.getByRole('listitem').filter({ hasText: label });
+    expect(await row('Done by').textContent()).toContain('admin@example.com');
+    expect(await row('Status').textContent()).toContain('new → fixed');
+    // Only what changed: the severity did not, and the note was never saved.
+    expect(await row('Severity').count() + await row('Internal note').count()).toBe(0);
   });
 });
 
