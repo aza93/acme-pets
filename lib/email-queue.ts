@@ -1,10 +1,10 @@
 import { logger, maskEmail } from '@/lib/logger';
 import { emailsSentToday, providerQuotaHitToday, rememberProviderQuotaHit } from '@/lib/email-daily-counter';
 import { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS } from '@/lib/email-queue-limits';
-import adminHelpFr from '@/messages/fr/adminOperationsHelp.json';
+import adminHelp from '@/messages/en/adminOperationsHelp.json';
 
-// The batch runner behind every admin email campaign (« Email libre » and the
-// « Nouveautés » announcements). A campaign is a QUEUE of recipient rows; a
+// The batch runner behind every admin email campaign (« free e-mail » and the
+// product announcements). A campaign is a QUEUE of recipient rows; a
 // driver asks for one batch at a time and gets the progress back. The main
 // driver is the server itself: each batch request posts the next one
 // (lib/email-campaign-chain), so a campaign keeps going once its page is
@@ -24,7 +24,7 @@ import adminHelpFr from '@/messages/fr/adminOperationsHelp.json';
 //
 // Campaign statuses: sending → done, with `paused` in between when the admin
 // pauses it: the queue stays open (and blocks a new campaign) but no batch
-// starts until « Reprendre » sets `sending` again. A batch already running
+// starts until « Resume » sets `sending` again. A batch already running
 // when the pause lands finishes its few recipients.
 
 export { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS };
@@ -82,7 +82,7 @@ export async function campaignQuotaRemaining(inFlight = 0, now: Date = new Date(
  * A reader's progress (the page's poll, the composer's first render) says
  * « quota » like the batch that hit it: a sending queue the day's allowance
  * stopped (provider refusal, or EMAIL_DAILY_QUOTA spent) would otherwise read
- * « arrêté depuis plus de 10 minutes » and offer a « Reprendre » that cannot
+ * « stopped for more than 10 minutes » and offer a « Resume » that cannot
  * mail anything before tomorrow.
  */
 export async function withQuotaState<P extends QueueProgress>(progress: P, now: Date = new Date()): Promise<P> {
@@ -301,7 +301,7 @@ export async function runQueueBatch<R extends QueueRecipient>(
         outcome.sent
           ? { status: 'sent', sentAt: new Date(), ...(outcome.providerMessageId ? { providerMessageId: outcome.providerMessageId } : {}), ...(outcome.subject ? { subject: outcome.subject } : {}) }
           : outcome.notSentReason === 'backoff'
-            ? { status: 'failed', error: adminHelpFr.campaignBouncePauseError }
+            ? { status: 'failed', error: adminHelp.campaignBouncePauseError }
             : { status: 'suppressed' },
       );
       inFlightId = null;

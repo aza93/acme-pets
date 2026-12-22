@@ -27,7 +27,7 @@ export const PATCH = withAdmin<{ params: Promise<{ id: string }> }>(
     const { id } = await context.params;
     const body = await request.json().catch(() => null);
     if (body === null) {
-      return NextResponse.json({ error: 'JSON body invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
     }
 
     const parsed = parseBody(AdminBugReportUpdateSchema, body);
@@ -48,7 +48,7 @@ export const PATCH = withAdmin<{ params: Promise<{ id: string }> }>(
     });
 
     if (!currentReport) {
-      return NextResponse.json({ error: 'Signalement introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'Report not found' }, { status: 404 });
     }
 
     const timestamps = resolveTimestamps(currentReport.status, parsed.data.status, currentReport);

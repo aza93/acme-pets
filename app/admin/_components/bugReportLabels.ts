@@ -1,4 +1,4 @@
-// French labels and badge tones for bug reports. The Prisma enum value stays
+// Labels and badge tones for bug reports. The Prisma enum value stays
 // the canonical one in the database — this mapping only drives what operators
 // see in the admin, exactly like ACTION_LABELS does for audit actions.
 //
@@ -13,20 +13,20 @@ import { BugReportSeverity, BugReportStatus } from '@/lib/generated/prisma/clien
 type BugReportTone = 'danger' | 'info' | 'success' | 'warning' | 'neutral';
 
 export const STATUS_LABELS: Record<BugReportStatus, string> = {
-  new: 'nouveau',
-  triaged: 'trié',
-  in_progress: 'en cours',
-  waiting_user: 'attente user',
-  fixed: 'corrigé',
-  duplicate: 'doublon',
-  closed: 'fermé',
+  new: 'new',
+  triaged: 'triaged',
+  in_progress: 'in progress',
+  waiting_user: 'waiting for customer',
+  fixed: 'fixed',
+  duplicate: 'duplicate',
+  closed: 'closed',
 };
 
 export const SEVERITY_LABELS: Record<BugReportSeverity, string> = {
-  low: 'mineur',
-  medium: 'gênant',
-  high: 'important',
-  critical: 'bloquant',
+  low: 'minor',
+  medium: 'annoying',
+  high: 'major',
+  critical: 'blocking',
 };
 
 export function statusTone(status: BugReportStatus): BugReportTone {

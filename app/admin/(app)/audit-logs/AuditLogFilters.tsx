@@ -91,7 +91,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
     <div className="admin-audit-filters" aria-busy={isPending || undefined}>
         <div>
           <label htmlFor="filter-action" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Action <InfoTip label={help('explanation')} text={<><span className="block">{help('filterAction')}</span><span className="mt-2 block">Filtres appliqués automatiquement pendant la saisie.</span></>} />
+            Action <InfoTip label={help('explanation')} text={<><span className="block">{help('filterAction')}</span><span className="mt-2 block">Filters apply by themselves while you type.</span></>} />
           </label>
           <select
             id="filter-action"
@@ -99,7 +99,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
             onChange={(event) => updateField('action', event.target.value)}
             className="w-full px-3 py-2 bg-zinc-900/50 border border-white/10 rounded-lg text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           >
-            <option value="">Toutes les actions</option>
+            <option value="">All actions</option>
             {actionOptions.map((entry) => (
               <option key={entry.value} value={entry.value}>
                 {entry.label}
@@ -110,13 +110,13 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-userId" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Utilisateur <InfoTip label={help('explanation')} text={help('filterUser')} />
+            User <InfoTip label={help('explanation')} text={help('filterUser')} />
           </label>
           <UserSearchSelect
             id="filter-userId"
             value={filters.userId}
             onChange={(value) => updateField('userId', value)}
-            placeholder="email, nom ou id"
+            placeholder="e-mail, name or id"
           />
         </div>
 
@@ -139,7 +139,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-locale" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Locale <InfoTip label={help('explanation')} text={help('filterLocale')} />
+            Language <InfoTip label={help('explanation')} text={help('filterLocale')} />
           </label>
           <select
             id="filter-locale"
@@ -147,7 +147,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
             onChange={(event) => updateField('locale', event.target.value)}
             className="w-full px-3 py-2 bg-zinc-900/50 border border-white/10 rounded-lg text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           >
-            <option value="">Toutes les locales</option>
+            <option value="">All languages</option>
             <option value="fr">fr</option>
             <option value="en">en</option>
             <option value="es">es</option>
@@ -158,35 +158,35 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-provider" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Méthode de connexion <InfoTip label={help('explanation')} text={help('filterProvider')} />
+            Sign-in method <InfoTip label={help('explanation')} text={help('filterProvider')} />
           </label>
           <input
             id="filter-provider"
             type="text"
             value={filters.provider}
             onChange={(event) => updateField('provider', event.target.value)}
-            placeholder="credentials, auto-login..."
+            placeholder="credentials, google..."
             className="w-full px-3 py-2 bg-zinc-900/50 border border-white/10 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           />
         </div>
 
         <div>
           <label htmlFor="filter-emailType" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Type d’email <InfoTip label={help('explanation')} text={help('filterEmailType')} />
+            Kind of e-mail <InfoTip label={help('explanation')} text={help('filterEmailType')} />
           </label>
           <input
             id="filter-emailType"
             type="text"
             value={filters.emailType}
             onChange={(event) => updateField('emailType', event.target.value)}
-            placeholder="welcome, monthly_recap..."
+            placeholder="welcome, trial_ending..."
             className="w-full px-3 py-2 bg-zinc-900/50 border border-white/10 rounded-lg text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
           />
         </div>
 
         <div>
           <label htmlFor="filter-status" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Statut email <InfoTip label={help('explanation')} text={help('filterStatus')} />
+            E-mail status <InfoTip label={help('explanation')} text={help('filterStatus')} />
           </label>
           <input
             id="filter-status"
@@ -200,7 +200,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-dateFrom" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Depuis <InfoTip label={help('explanation')} text={help('filterDate')} />
+            From <InfoTip label={help('explanation')} text={help('filterDate')} />
           </label>
           <input
             id="filter-dateFrom"
@@ -213,7 +213,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
 
         <div>
           <label htmlFor="filter-dateTo" className="block text-[10px] uppercase tracking-wider text-zinc-500 mb-1.5">
-            Jusqu’à
+            To
           </label>
           <input
             id="filter-dateTo"
@@ -229,7 +229,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
         {/* The pending state shows on the reset button (spinner), so the row
             never grows while typing; screen readers still hear it. */}
         <p className="sr-only" role="status">
-          {isPending ? 'Mise à jour en cours...' : ''}
+          {isPending ? 'Updating...' : ''}
         </p>
         <button
           type="button"
@@ -238,7 +238,7 @@ export function AuditLogFilters({ initialValues, actionOptions }: Props) {
           className="admin-audit-reset inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-zinc-100"
         >
           {isPending ? <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw aria-hidden="true" className="w-3.5 h-3.5" />}
-          Vider les filtres
+          Clear filters
         </button>
     </div>
   );

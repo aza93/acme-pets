@@ -7,25 +7,25 @@ import { InfoTip } from '@/app/admin/_components/InfoTip';
 import type { BugReportStatus, BugReportSeverity } from '@/lib/generated/prisma/client';
 
 const STATUS_OPTIONS: Array<{ value: BugReportStatus; label: string; description: string }> = [
-  { value: 'new', label: 'Nouveau', description: 'à qualifier' },
-  { value: 'triaged', label: 'Trié', description: 'diagnostic fait' },
-  { value: 'in_progress', label: 'En cours', description: 'pris en charge' },
-  { value: 'waiting_user', label: 'Attente', description: 'retour user' },
-  { value: 'fixed', label: 'Corrigé', description: 'fix livré' },
-  { value: 'duplicate', label: 'Doublon', description: 'déjà suivi' },
-  { value: 'closed', label: 'Fermé', description: 'sans suite' },
+  { value: 'new', label: 'New', description: 'to be read' },
+  { value: 'triaged', label: 'Triaged', description: 'cause known' },
+  { value: 'in_progress', label: 'In progress', description: 'being worked on' },
+  { value: 'waiting_user', label: 'Waiting', description: 'for the customer' },
+  { value: 'fixed', label: 'Fixed', description: 'fix released' },
+  { value: 'duplicate', label: 'Duplicate', description: 'already tracked' },
+  { value: 'closed', label: 'Closed', description: 'no follow-up' },
 ];
 
 const SEVERITY_OPTIONS: Array<{ value: BugReportSeverity; label: string; description: string }> = [
-  { value: 'low', label: 'Mineur', description: 'confort' },
-  { value: 'medium', label: 'Gênant', description: 'usage dégradé' },
-  { value: 'high', label: 'Important', description: 'workflow bloqué' },
-  { value: 'critical', label: 'Bloquant', description: 'prod cassée' },
+  { value: 'low', label: 'Minor', description: 'comfort' },
+  { value: 'medium', label: 'Annoying', description: 'harder to use' },
+  { value: 'high', label: 'Major', description: 'a task is stuck' },
+  { value: 'critical', label: 'Blocking', description: 'production is down' },
 ];
 
 const QUICK_ACTIONS: Array<{ label: string; status: BugReportStatus; icon: LucideIcon }> = [
-  { label: 'Prendre en charge', status: 'in_progress', icon: Clock3 },
-  { label: 'Marquer corrigé', status: 'fixed', icon: CheckCircle2 },
+  { label: 'Start working on it', status: 'in_progress', icon: Clock3 },
+  { label: 'Mark as fixed', status: 'fixed', icon: CheckCircle2 },
 ];
 
 const STATUS_TONES: Record<BugReportStatus, string> = {
@@ -84,13 +84,13 @@ export function BugReportActions({
 
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
-        throw new Error(body.error ?? `Échec de la mise à jour (${response.status})`);
+        throw new Error(body.error ?? `Update failed (${response.status})`);
       }
 
-      setSuccess('Signalement mis à jour.');
+      setSuccess('Report updated.');
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Échec de la mise à jour');
+      setError(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setLoading(false);
     }
@@ -117,7 +117,7 @@ export function BugReportActions({
 
       <fieldset>
         <legend className="mb-2 block text-[10px] uppercase tracking-wider text-zinc-500">
-          Statut
+          Status
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {STATUS_OPTIONS.map((option) => {
@@ -144,7 +144,7 @@ export function BugReportActions({
 
       <fieldset>
         <legend className="mb-2 block text-[10px] uppercase tracking-wider text-zinc-500">
-          Gravité
+          Severity
         </legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {SEVERITY_OPTIONS.map((option) => {
@@ -171,15 +171,15 @@ export function BugReportActions({
 
       <div>
         <label htmlFor="bug-admin-note" className="mb-1.5 block text-[10px] uppercase tracking-wider text-zinc-500">
-          Note interne
-          <InfoTip label="Explication — note interne" text="Note de triage, hypothèse, lien de ticket ou décision produit. Cette note reste visible uniquement en admin." />
+          Internal note
+          <InfoTip label="Explanation: internal note" text="Diagnosis, guess, link to a ticket or decision. Only the admin sees this note." />
         </label>
         <textarea
           id="bug-admin-note"
           value={adminNote}
           onChange={(event) => setAdminNote(event.target.value)}
           rows={7}
-          placeholder={"Diagnostic :\nImpact :\nDécision :\nProchaine action :"}
+          placeholder={"Diagnosis:\nImpact:\nDecision:\nNext step:"}
           className="w-full resize-y rounded-xl border border-white/10 bg-zinc-950/60 px-3 py-2.5 text-sm leading-6 text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
         />
       </div>
@@ -200,7 +200,7 @@ export function BugReportActions({
           ) : (
             <Save aria-hidden="true" className="h-4 w-4" />
           )}
-          Enregistrer
+          Save
         </button>
       </div>
     </div>

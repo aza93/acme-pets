@@ -56,7 +56,7 @@ export default async function AdminBugReportsPage({
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
-  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
+  const help = await getTranslations({ locale: 'en', namespace: 'adminOperationsHelp' });
 
   const params = await searchParams;
   const q = (params.q ?? '').trim();
@@ -130,20 +130,20 @@ export default async function AdminBugReportsPage({
   return (
     <>
       <PageHeader
-        title="Signalements de bugs"
-        description={`${total.toLocaleString('fr-FR')} signalement${total > 1 ? 's' : ''}`}
+        title="Bug reports"
+        description={`${total.toLocaleString('en-GB')} ${total === 1 ? 'report' : 'reports'}`}
         info={
           <>
-            <span className="block">{help('bugOverview', { count: total.toLocaleString('fr-FR') })}</span>
+            <span className="block">{help('bugOverview', { count: total.toLocaleString('en-GB') })}</span>
             <span className="mt-2 block">{help('bugOverviewHelp')}</span>
           </>
         }
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <StatCard info={`À qualifier en priorité. ${help('bugNew')}`} label="Nouveaux" value={newCount.toLocaleString('fr-FR')} />
-        <StatCard info={`Nouveau, trié, en cours ou attente user. ${help('bugOpen')}`} label="Ouverts" value={totalOpenCount.toLocaleString('fr-FR')} />
-        <StatCard info={`Ouverts en important ou bloquant. ${help('bugHigh')}`} label="Haut impact" value={openHighCount.toLocaleString('fr-FR')} />
+        <StatCard info={help('bugNew')} label="New" value={newCount.toLocaleString('en-GB')} />
+        <StatCard info={help('bugOpen')} label="Open" value={totalOpenCount.toLocaleString('en-GB')} />
+        <StatCard info={help('bugHigh')} label="High impact" value={openHighCount.toLocaleString('en-GB')} />
       </div>
 
       <BugReportFilters
@@ -155,20 +155,20 @@ export default async function AdminBugReportsPage({
       <Panel>
         {reports.length === 0 ? (
           <EmptyState
-            title="Aucun signalement pour ces filtres"
-            description="Les nouveaux signalements utilisateurs apparaîtront ici avec leur contexte technique."
+            title="No report matches these filters"
+            description="New reports from customers appear here with their technical context."
           />
         ) : (
           <TableScroll>
             <table className="w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="border-b border-white/5 text-[11px] uppercase tracking-wider text-zinc-500">
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Signalement</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Utilisateur</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Statut </th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Gravité </th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Report</th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">User</th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Status</th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Severity</th>
                   <th className="px-3 py-3 text-left font-medium sm:px-5">Page</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Créé le</th>
+                  <th className="px-3 py-3 text-left font-medium sm:px-5">Created</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -200,7 +200,7 @@ export default async function AdminBugReportsPage({
                       {/* Why this row is in the list but not in the cards. */}
                       {report.userId && excludedUsers.has(report.userId) && (
                         <span className="inline-flex">
-                          <Badge tone="neutral">exclu des stats</Badge>
+                          <Badge tone="neutral">not counted</Badge>
                         </span>
                       )}
                     </td>
@@ -229,7 +229,7 @@ export default async function AdminBugReportsPage({
       {totalPages > 1 && (
         <div className="mt-6 flex items-center justify-between text-sm">
           <p className="text-xs text-zinc-500">
-            Page {page} sur {totalPages}
+            Page {page} of {totalPages}
           </p>
           <div className="flex gap-2">
             {page > 1 && (
@@ -237,7 +237,7 @@ export default async function AdminBugReportsPage({
                 href={{ pathname: '/admin/bug-reports', query: buildFilterQuery({ q, status, severity, page: page - 1 }) }}
                 className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/10"
               >
-                Précédent
+                Previous
               </Link>
             )}
             {page < totalPages && (
@@ -245,7 +245,7 @@ export default async function AdminBugReportsPage({
                 href={{ pathname: '/admin/bug-reports', query: buildFilterQuery({ q, status, severity, page: page + 1 }) }}
                 className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-zinc-200 hover:bg-white/10"
               >
-                Suivant
+                Next
               </Link>
             )}
           </div>

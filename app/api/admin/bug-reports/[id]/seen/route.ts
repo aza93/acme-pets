@@ -14,7 +14,7 @@ export const POST = withAdmin<{ params: Promise<{ id: string }> }>(
     });
 
     if (!report) {
-      return NextResponse.json({ error: 'Signalement introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'Report not found' }, { status: 404 });
     }
 
     if (report.adminSeenAt) {

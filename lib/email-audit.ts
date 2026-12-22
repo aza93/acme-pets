@@ -57,11 +57,11 @@ export function formatEmailPreviewReason(reason: string | null): string | null {
   if (!reason) return null;
 
   const labels: Record<string, string> = {
-    one_time_token: 'Le contenu complet a été masqué car il contenait un lien à usage unique.',
+    one_time_token: 'The full content was masked because it held a one-time link.',
     bug_report_contains_user_free_text:
-      'Le contenu réel n’est pas conservé : il reprend le message écrit par la personne. Le texte se lit dans Bugs.',
+      'The content is not kept: it repeats the message the person wrote. Read it under Bug reports.',
     bug_report_metadata_only:
-      'Seules les métadonnées du signalement sont conservées ici — le message se lit dans Bugs.',
+      'Only the details of the report are kept here. Read the message under Bug reports.',
   };
 
   return labels[reason] ?? reason;

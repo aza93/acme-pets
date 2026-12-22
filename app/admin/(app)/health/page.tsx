@@ -5,14 +5,14 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { PageHeader, Panel, StatCard, Badge, TableScroll } from '@/app/admin/_components/ui';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
-import { frDateTimeFull, formatRelative } from '@/app/admin/_components/format';
+import { parisDateTimeFull, formatRelative } from '@/app/admin/_components/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
 import { COUNTED_USER } from '@/lib/admin/stats-scope';
 
-// "Un canal mort se voit en un coup d'œil, sans lire un log."
+// "A dead channel shows at a glance, without reading a log."
 //
 // This screen exists because of the Google Ads hole (08/08→25/08/2026): the
-// "Inscription" conversion was refused by Google on EVERY call for 17 days
+// "Sign-up" conversion was refused by Google on EVERY call for 17 days
 // while people kept signing up. Nothing was broken enough to crash, so nothing
 // showed. The lesson was not "log it better" — the failure WAS logged, at a
 // level nobody reads. The lesson is that a channel has to be watched by
@@ -27,7 +27,7 @@ import { COUNTED_USER } from '@/lib/admin/stats-scope';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = { title: 'Santé — Admin' };
+export const metadata = { title: 'Health - Admin' };
 
 const STATUS_TONE: Record<CronHealthStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
   ok: 'success',
@@ -39,10 +39,10 @@ const STATUS_TONE: Record<CronHealthStatus, 'success' | 'warning' | 'danger' | '
 
 const STATUS_LABEL: Record<CronHealthStatus, string> = {
   ok: 'OK',
-  failing: 'Échecs',
-  late: 'En panne',
-  never: 'Jamais vue',
-  off: 'Désactivée',
+  failing: 'Failing',
+  late: 'Stopped',
+  never: 'Never ran',
+  off: 'Off',
 };
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -91,28 +91,28 @@ function ChannelRow({
       <td className="px-4 py-3">
         <p className="font-medium text-zinc-100">
           {name}
-          <InfoTip text={<>{explanation}<span className="mt-3 block">{help('health.channelVolume')}</span><span className="mt-3 block">{help('health.channelState', { days: staleAfterDays })}</span></>} label={`Explication — ${name}`} />
+          <InfoTip text={<>{explanation}<span className="mt-3 block">{help('health.channelVolume')}</span><span className="mt-3 block">{help('health.channelState', { days: staleAfterDays })}</span></>} label={`Explanation: ${name}`} />
         </p>
       </td>
       <td className="px-4 py-3 text-zinc-300">{volume}</td>
       <td className="px-4 py-3 text-zinc-400">
         {lastAt ? (
-          <span title={frDateTimeFull(lastAt)}>{formatRelative(lastAt)}</span>
+          <span title={parisDateTimeFull(lastAt)}>{formatRelative(lastAt)}</span>
         ) : (
-          <span className="text-zinc-500">jamais</span>
+          <span className="text-zinc-500">never</span>
         )}
       </td>
       <td className="px-4 py-3">
         <Badge tone={tone}>
           {silenceIsGood
             ? days === null || days > staleAfterDays
-              ? 'silencieux'
-              : 'échecs récents'
+              ? 'silent'
+              : 'recent failures'
             : days === null
-              ? 'aucun signal'
+              ? 'no signal'
               : days > staleAfterDays
-                ? 'silencieux'
-                : 'actif'}
+                ? 'silent'
+                : 'active'}
         </Badge>
       </td>
     </tr>
@@ -123,8 +123,8 @@ export default async function AdminHealthPage() {
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
-  const help = await getTranslations({ locale: 'fr', namespace: 'adminControlHelp' });
-  const operationsHelp = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
+  const help = await getTranslations({ locale: 'en', namespace: 'adminControlHelp' });
+  const operationsHelp = await getTranslations({ locale: 'en', namespace: 'adminOperationsHelp' });
 
   const now = new Date();
   const since = new Date(now.getTime() - SEVEN_DAYS_MS);
@@ -160,12 +160,12 @@ export default async function AdminHealthPage() {
   return (
     <>
       <PageHeader
-        title="Santé"
+        title="Health"
         info={
           <>
             <span className="block">{help('health.summary')}</span>
             <span className="mt-2 block">
-              La conversion Google Ads « Inscription » a été refusée à chaque appel pendant 17 jours pendant que des personnes s&apos;inscrivaient. L&apos;échec était bien attrapé et bien loggé — à un niveau que personne ne lit. Aucun log n&apos;aurait suffi : ce qui manquait, c&apos;était un endroit qui compte les passages et montre celui qui s&apos;arrête. C&apos;est cette page.
+              The Google Ads « sign-up » conversion was refused on every call for 17 days while people kept signing up. The failure was caught and logged, at a level nobody reads. No log would have been enough: what was missing was one place that counts the runs and shows the one that stopped. This is that page.
             </span>
           </>
         }
@@ -173,19 +173,19 @@ export default async function AdminHealthPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatCard
-          label="Tâches en panne"
+          label="Stopped jobs"
           value={brokenCrons.length}
-          hint={brokenCrons.length ? undefined : 'Toutes les tâches planifiées ont tourné à l’heure'}
+          hint={brokenCrons.length ? undefined : 'Every scheduled job ran on time'}
           footer={brokenCrons.length > 0 ? <details className="admin-disclosure"><summary>{help('health.broken')}</summary><ul className="admin-disclosure-content space-y-2">{brokenCrons.map((cron) => <li key={cron.slug}>{cron.label}</li>)}</ul></details> : undefined}
-          info="Une tâche est dite en panne quand elle n'a laissé AUCUNE trace depuis plus longtemps que sa tolérance (3 h pour une tâche horaire, 26 h pour une quotidienne, 8 jours pour une hebdomadaire). C'est le seul moyen de détecter une tâche qui ne tourne plus du tout : elle ne produit pas d'erreur, elle ne produit plus rien."
+          info="A job is called stopped when it left NO trace for longer than its tolerance (1.5 hours for an hourly job, 26 hours for a daily one, 8 days for a weekly one). It is the only way to notice a job that no longer runs at all: it raises no error, it simply stops producing anything."
         />
         <StatCard
-          label="E-mails en file de reprise"
+          label="E-mails waiting for a retry"
           value={emailDlqCount}
           hint={
             emailDlqOldest
-              ? `Le plus ancien attend depuis ${formatRelative(emailDlqOldest.createdAt)}`
-              : 'Aucun e-mail en attente de reprise'
+              ? `The oldest one was queued ${formatRelative(emailDlqOldest.createdAt)}`
+              : 'Nothing to send again'
           }
           info={operationsHelp('emailDlqRetryHelp')}
         />
@@ -194,23 +194,23 @@ export default async function AdminHealthPage() {
       <Panel className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 px-4 py-3">
           <h2 className="text-sm font-semibold text-zinc-100">
-            Tâches planifiées
+            Scheduled jobs
             <InfoTip
-              label="Explication — tâches planifiées"
-              text="Chaque passage écrit une ligne dans le journal d'audit (compteurs et durée, aucune donnée personnelle). La colonne « dernier passage » est donc la vérité du terrain, pas la théorie du planning. Une tâche retirée du planning Vercel ne déclenche aucune erreur : elle arrête simplement de laisser des traces, et c'est ici que ça se voit."
+              label="Explanation: scheduled jobs"
+              text="Every run writes one line in the audit log (counters and duration, no personal data). The « last run » column is therefore what really happened, not what the schedule promises. A job dropped from the deployment schedule raises no error: it simply stops leaving traces, and this is where it shows."
             />
           </h2>
-          <p className="text-xs text-zinc-500">{crons.length} tâches · fenêtre de 7 jours</p>
+          <p className="text-xs text-zinc-500">{crons.length} jobs over 7 days</p>
         </div>
         <TableScroll>
           <table className="w-full whitespace-nowrap text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-zinc-500">
               <tr>
-                <th className="px-4 py-2 font-medium">Tâche</th>
-                <th className="px-4 py-2 font-medium">Fréquence<InfoTip text={help('health.cronCadence')} /></th>
-                <th className="px-4 py-2 font-medium">Dernier passage<InfoTip text={help('health.lastRun')} /></th>
-                <th className="px-4 py-2 font-medium">Passages (7 j)<InfoTip text={help('health.cronRuns')} /></th>
-                <th className="px-4 py-2 font-medium">État</th>
+                <th className="px-4 py-2 font-medium">Job</th>
+                <th className="px-4 py-2 font-medium">Frequency<InfoTip text={help('health.cronCadence')} /></th>
+                <th className="px-4 py-2 font-medium">Last run<InfoTip text={help('health.lastRun')} /></th>
+                <th className="px-4 py-2 font-medium">Runs (7 d)<InfoTip text={help('health.cronRuns')} /></th>
+                <th className="px-4 py-2 font-medium">State</th>
               </tr>
             </thead>
             <tbody>
@@ -223,7 +223,7 @@ export default async function AdminHealthPage() {
                   <td className="px-4 py-3 text-zinc-400">{cron.cadence}</td>
                   <td className="px-4 py-3 text-zinc-300">
                     {cron.lastRunAt ? (
-                      <span title={frDateTimeFull(cron.lastRunAt)}>{formatRelative(cron.lastRunAt)}</span>
+                      <span title={parisDateTimeFull(cron.lastRunAt)}>{formatRelative(cron.lastRunAt)}</span>
                     ) : (
                       <span className="text-zinc-500">—</span>
                     )}
@@ -231,11 +231,11 @@ export default async function AdminHealthPage() {
                   <td className="px-4 py-3 tabular-nums text-zinc-300">
                     {cron.unscheduled ? '—' : cron.runs7d}
                     {cron.failedRuns7d > 0 && (
-                      <span className="ml-2 text-xs text-amber-400">{cron.failedRuns7d} avec échecs</span>
+                      <span className="ml-2 text-xs text-amber-400">{cron.failedRuns7d} with failures</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="inline-flex items-center"><Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge><InfoTip label={cron.label} text={<>{help('health.cronState')}<span className="mt-2 block">{cron.lastRunAt ? frDateTimeFull(cron.lastRunAt) : '—'}</span></>} /></span>
+                    <span className="inline-flex items-center"><Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge><InfoTip label={cron.label} text={<>{help('health.cronState')}<span className="mt-2 block">{cron.lastRunAt ? parisDateTimeFull(cron.lastRunAt) : '—'}</span></>} /></span>
                   </td>
                 </tr>
               ))}
@@ -244,10 +244,10 @@ export default async function AdminHealthPage() {
         </TableScroll>
         {failingCrons.length > 0 && (
           <p className="border-t border-white/5 px-4 py-3 text-xs text-amber-300">
-            {failingCrons.length} tâche{failingCrons.length > 1 ? 's' : ''} a tourné mais avec des
-            échecs sur son dernier passage — le détail est dans le{' '}
+            {failingCrons.length === 1 ? 'One job ran' : `${failingCrons.length} jobs ran`} with failures the last
+            time. The details are in the{' '}
             <Link href="/admin/audit-logs?action=cron.run" className="underline">
-              journal d’audit
+              audit log
             </Link>
             .
           </p>
@@ -257,10 +257,10 @@ export default async function AdminHealthPage() {
       <Panel className="mt-6">
         <div className="border-b border-white/5 px-4 py-3">
           <h2 className="text-sm font-semibold text-zinc-100">
-            Canaux
+            Channels
             <InfoTip
-              label="Explication — canaux"
-              text="Chaque ligne est un flux qui doit produire quelque chose en continu. La date du dernier signal est ce qui compte : un canal coupé garde des chiffres flatteurs sur 7 jours pendant un jour ou deux, mais sa date, elle, se fige tout de suite."
+              label="Explanation: channels"
+              text="Each line is a flow that should keep producing something. The date of the last signal is what matters: a channel that was cut keeps a flattering 7-day figure for a day or two, but its date freezes at once."
             />
           </h2>
         </div>
@@ -268,35 +268,35 @@ export default async function AdminHealthPage() {
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-zinc-500">
               <tr>
-                <th className="px-4 py-2 font-medium">Canal</th>
-                <th className="px-4 py-2 font-medium">Sur 7 jours<InfoTip text={help('health.channelVolume')} /></th>
-                <th className="px-4 py-2 font-medium">Dernier signal<InfoTip text={help('health.channelLast')} /></th>
-                <th className="px-4 py-2 font-medium">État</th>
+                <th className="px-4 py-2 font-medium">Channel</th>
+                <th className="px-4 py-2 font-medium">Over 7 days<InfoTip text={help('health.channelVolume')} /></th>
+                <th className="px-4 py-2 font-medium">Last signal<InfoTip text={help('health.channelLast')} /></th>
+                <th className="px-4 py-2 font-medium">State</th>
               </tr>
             </thead>
             <tbody>
               <ChannelRow
                 now={now}
-                name="E-mails envoyés"
-                explanation="Envois confirmés par le fournisseur, comptés depuis le journal d'audit. Si ce chiffre tombe à zéro alors que les tâches d'envoi tournent, c'est le fournisseur qui est en panne, pas le produit."
-                volume={`${emailsSent7d} envoyés`}
+                name="E-mails sent"
+                explanation="Sends accepted by the mail provider, counted from the audit log. If this figure drops to zero while the sending jobs run, the provider is down, not the product."
+                volume={`${emailsSent7d} sent`}
                 lastAt={lastEmailSent?.createdAt ?? null}
                 staleAfterDays={2}
               />
               <ChannelRow
                 now={now}
-                name="E-mails en échec"
-                explanation="Échecs définitifs et mises en file de reprise. Ici, un canal SILENCIEUX est une bonne nouvelle : c'est le seul de la page où l'absence de signal est le résultat souhaité."
-                volume={`${emailsFailed7d} en échec`}
+                name="E-mails failed"
+                explanation="Final failures and e-mails put in the retry queue. Here a SILENT channel is good news: it is the only line of the page where no signal is the wanted result."
+                volume={`${emailsFailed7d} failed`}
                 lastAt={lastEmailFailed?.createdAt ?? null}
                 staleAfterDays={2}
                 silenceIsGood
               />
               <ChannelRow
                 now={now}
-                name="Inscriptions"
-                explanation="Comptes réellement créés dans notre base — le chiffre de référence auquel comparer ce que chaque régie publicitaire prétend avoir vu. C'est l'écart entre les deux qui a révélé le trou Google Ads."
-                volume={`${signups7d} inscrits`}
+                name="Sign-ups"
+                explanation="Accounts really created in our database: the reference to compare with what each ad platform claims to have seen. The gap between the two is what revealed the Google Ads hole."
+                volume={`${signups7d} sign-ups`}
                 lastAt={lastSignup?.createdAt ?? null}
                 staleAfterDays={7}
               />

@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { formatEmailPreviewReason, getEmailPreviewState } from '@/lib/email-audit';
 import { PageHeader, Panel, Badge } from '@/app/admin/_components/ui';
-import { labelForAction } from '@/app/admin/_components/actionLabels';
+import { labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
 import { emailTypeLabel } from '@/lib/admin/user-labels';
 
 function getMetadataString(metadata: unknown, key: string): string | null {
@@ -26,7 +26,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
-  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
+  const help = await getTranslations({ locale: 'en', namespace: 'adminOperationsHelp' });
 
   const { id } = await params;
   const auditLog = await prisma.auditLog.findUnique({
@@ -44,7 +44,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
     notFound();
   }
 
-  // The account may have been erased since: « Ouvrir l'utilisateur » then led
+  // The account may have been erased since: « Open the user » then led
   // to a 404 (review 28/08).
   const targetStillExists = auditLog.userId
     ? (await prisma.user.findUnique({ where: { id: auditLog.userId }, select: { id: true } })) !== null
@@ -66,37 +66,37 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
   return (
     <>
       <PageHeader
-        title={subject ?? 'Contenu d’email'}
-        info="Aperçu tracé du contenu envoyé. Les liens à usage unique sont automatiquement masqués."
+        title={subject ?? 'E-mail content'}
+        info="Preview of what was sent. One-time links are masked automatically."
       />
 
       <div className="mb-4">
         <Link href="/admin/audit-logs" className="text-xs text-zinc-400 hover:text-orange-300">
-          ← Retour au journal d&apos;audit
+          ← Back to the audit log
         </Link>
       </div>
 
       <div className="flex flex-wrap gap-3 mb-6 text-xs text-zinc-400">
-        <Badge tone="info">{labelForAction(auditLog.action)}</Badge>
+        <Badge tone={toneForAction(auditLog.action)}>{labelForAction(auditLog.action)}</Badge>
         <Badge tone={previewState.mode === 'exact' ? 'success' : previewState.mode === 'redacted' ? 'warning' : 'neutral'}>
           {previewState.mode === 'exact'
-            ? 'aperçu exact'
+            ? 'exact preview'
             : previewState.mode === 'redacted'
-              ? 'aperçu masqué'
-              : 'aperçu indisponible'}
+              ? 'masked preview'
+              : 'no preview'}
         </Badge>
         <InfoTip label={help('explanation')} text={help('emailPreview')} />
-        {emailType && <span>Type d’email: {emailTypeLabel(emailType)}</span>}
-        {locale && <span>Langue: {locale}</span>}
-        {status && <span>Statut: {status} <InfoTip label={help('explanation')} text={help('filterStatus')} /></span>}
-        {to && <span>Destinataire: {to}</span>}
+        {emailType && <span>Kind: {emailTypeLabel(emailType)}</span>}
+        {locale && <span>Language: {locale}</span>}
+        {status && <span>Status: {status} <InfoTip label={help('explanation')} text={help('filterStatus')} /></span>}
+        {to && <span>Recipient: {to}</span>}
         {auditLog.userId && targetStillExists && (
           <Link href={`/admin/users/${auditLog.userId}`} className="text-orange-300 hover:text-orange-200">
-            Ouvrir l’utilisateur
+            Open the user
           </Link>
         )}
         {auditLog.userId && !targetStillExists && (
-          <span className="text-zinc-500">compte supprimé depuis</span>
+          <span className="text-zinc-500">account deleted since</span>
         )}
       </div>
 
@@ -115,7 +115,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
       {previewState.html ? (
         <Panel className="overflow-hidden">
           <iframe
-            title={subject ?? 'Aperçu email'}
+            title={subject ?? 'E-mail preview'}
             srcDoc={previewState.html}
             className="w-full min-h-[900px] bg-white"
             sandbox=""
@@ -124,7 +124,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
       ) : (
         <Panel className="p-6">
           <p className="text-sm text-zinc-300">
-            Aucun aperçu HTML exploitable n’a été conservé pour cet email.
+            No HTML preview was kept for this e-mail.
           </p>
         </Panel>
       )}

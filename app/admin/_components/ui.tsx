@@ -32,7 +32,7 @@ export function PageHeader({
       <div className="min-w-0">
         {info ? (
           <h1 className="admin-page-title admin-page-title--compact">
-            {titleContent ?? title} <InfoTip text={info} label={`Explication — ${title}`} />
+            {titleContent ?? title} <InfoTip text={info} label={`Explanation: ${title}`} />
           </h1>
         ) : (
           <h1 className="admin-page-title">{titleContent ?? title}</h1>

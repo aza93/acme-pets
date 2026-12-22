@@ -1,0 +1,13 @@
+{
+  "health": {
+    "summary": "State of the jobs, the retry queue and the channels.",
+    "broken": "Jobs concerned",
+    "cronState": "Read from the job's last trace. Never ran: no trace at all. Stopped: silent for longer than its tolerance, or an hourly run is missing. Failing: it ran, but its last run reported failures. OK: a recent run without failure. Off: left out of the schedule on purpose.",
+    "cronCadence": "Expected frequency, from the job registry. A test compares that registry with the deployment schedule, in both directions. It says nothing about a run: the last run comes from the audit log.",
+    "cronRuns": "Traces left over the last 7 days. The small figure counts the runs that reported a failure, not the items concerned.",
+    "lastRun": "Last trace found in the log, even older than 7 days. Point at it for the exact Paris time.",
+    "channelState": "Computed from the date of the last signal, in whole days. The limit for this channel is {days} days. Past it, the channel reads silent; without any data it stays neutral. For failed e-mails the rule is reversed: silence is the good news.",
+    "channelVolume": "Events of the last 7 days: e-mails from the audit log, sign-ups from the accounts that count in the statistics.",
+    "channelLast": "Date of the last event of this channel, without the 7-day limit. Silence alone does not prove a breakdown: there may simply have been no activity."
+  }
+}

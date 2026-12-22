@@ -1,0 +1,12 @@
+{
+  "loading": "Loading…",
+  "openNavigation": "Open the navigation",
+  "closeNavigation": "Close the navigation",
+  "navigation": "Main navigation",
+  "table": "Data table",
+  "tableScroll": "Scroll to see every column",
+  "explanation": "Explanation: {label}",
+  "explanationDefault": "Explanation",
+  "close": "Close",
+  "notifications": "Notifications"
+}

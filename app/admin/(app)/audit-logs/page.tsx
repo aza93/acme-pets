@@ -93,7 +93,7 @@ export default async function AdminAuditLogsPage({
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
-  const help = await getTranslations({ locale: 'fr', namespace: 'adminOperationsHelp' });
+  const help = await getTranslations({ locale: 'en', namespace: 'adminOperationsHelp' });
 
   const params = await searchParams;
   const action = (params.action ?? '').trim();
@@ -239,9 +239,9 @@ export default async function AdminAuditLogsPage({
   return (
     <>
       <PageHeader
-        title="Journal d'audit"
-        description={`${total.toLocaleString('fr-FR')} ${total > 1 ? 'événements' : 'événement'}`}
-        info="Filtre par action, email, nom, source, langue, méthode de connexion, type d'email ou période."
+        title="Audit log"
+        description={`${total.toLocaleString('en-GB')} ${total === 1 ? 'event' : 'events'}`}
+        info="Filter by action, e-mail, name, source, language, sign-in method, kind of e-mail or period."
       />
 
       <AuditLogFilters
@@ -256,24 +256,24 @@ export default async function AdminAuditLogsPage({
         <p className="mb-4 text-xs text-zinc-500">
           {showTechnical ? (
             <>
-              Les passages techniques (tâches planifiées, consultations d’espace en vue admin) sont affichés.{' '}
+              Technical rows (scheduled jobs, admin views of a customer space) are shown.{' '}
               <Link
                 // Keeps the active filters: the toggle used to reset the whole
                 // view (review 28/08).
                 href={{ pathname: '/admin/audit-logs', query: { ...params, technical: undefined } }}
                 className="text-orange-300 hover:text-orange-200"
               >
-                Les masquer
+                Hide them
               </Link>
             </>
           ) : (
             <>
-              Les passages techniques (tâches planifiées, consultations d’espace en vue admin) sont masqués.{' '}
+              Technical rows (scheduled jobs, admin views of a customer space) are hidden.{' '}
               <Link
                 href={{ pathname: '/admin/audit-logs', query: { ...params, technical: '1' } }}
                 className="text-orange-300 hover:text-orange-200"
               >
-                Les afficher
+                Show them
               </Link>
             </>
           )}
@@ -282,16 +282,16 @@ export default async function AdminAuditLogsPage({
 
       <Panel>
         {logs.length === 0 ? (
-          <EmptyState title="Aucun événement pour ces filtres" />
+          <EmptyState title="No event matches these filters" />
         ) : (
           <TableScroll>
             <table className="admin-audit-table w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="text-[11px] uppercase tracking-wider text-zinc-500 border-b border-white/5">
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Horodatage</th>
+                  <th className="text-left font-medium px-3 py-3 sm:px-5">Date</th>
                   <th className="text-left font-medium px-3 py-3 sm:px-5">Action</th>
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Utilisateur <InfoTip label={help('explanation')} text={help('auditUser')} /></th>
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Détails <InfoTip label={help('explanation')} text={help('auditDetails')} /></th>
+                  <th className="text-left font-medium px-3 py-3 sm:px-5">User <InfoTip label={help('explanation')} text={help('auditUser')} /></th>
+                  <th className="text-left font-medium px-3 py-3 sm:px-5">Details <InfoTip label={help('explanation')} text={help('auditDetails')} /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -301,7 +301,7 @@ export default async function AdminAuditLogsPage({
                       {formatDate(log.createdAt)}
                     </td>
                     <td className="px-3 py-3 sm:px-5">
-                      <div className="flex flex-col gap-0.5">
+                      <div className="flex flex-col items-start gap-0.5">
                         <Badge tone={toneForAction(log.action)}>{labelForAction(log.action)}</Badge>
                         {labelForAction(log.action) !== log.action && <code className="text-[10px] leading-3 text-zinc-600 font-mono break-all">{log.action}</code>}
                       </div>
@@ -322,7 +322,7 @@ export default async function AdminAuditLogsPage({
                               // Deleted account: /admin/users/[id] would 404,
                               // so render plain text instead of a link.
                               <span className="text-sm text-zinc-200 break-words block">
-                                Utilisateur supprimé
+                                Deleted account
                               </span>
                             )}
                             <p className="text-[11px] text-zinc-500 break-words">
@@ -334,7 +334,7 @@ export default async function AdminAuditLogsPage({
                         // No account behind the row — but an e-mail row still
                         // has a RECIPIENT (calculator leads, refusal reminders:
                         // addresses without an account). Showing metadata.to
-                        // answers "envoyé à qui ?" without opening the detail;
+                        // answers "sent to whom?" without opening the detail;
                         // a bare em dash read as "sent to nobody".
                         const meta = (log.metadata ?? {}) as Record<string, unknown>;
                         // Account erased at its owner's request: the row is kept
@@ -354,10 +354,10 @@ export default async function AdminAuditLogsPage({
                                 }}
                                 className="block break-words text-sm text-zinc-200 hover:text-orange-300"
                               >
-                                Compte supprimé
+                                Deleted account
                               </Link>
                               <p className="text-[11px] text-zinc-500 break-words">
-                                effacé à sa demande · {formerUserId.slice(0, 8)}
+                                erased on request, {formerUserId.slice(0, 8)}
                               </p>
                             </div>
                           );
@@ -366,7 +366,7 @@ export default async function AdminAuditLogsPage({
                         return to ? (
                           <div className="min-w-0 max-w-[160px] sm:max-w-none">
                             <span className="block break-words text-sm text-zinc-200">{to}</span>
-                            <p className="text-[11px] text-zinc-500">sans compte (email seul)</p>
+                            <p className="text-[11px] text-zinc-500">no account (e-mail only)</p>
                           </div>
                         ) : (
                           <span className="text-zinc-600 text-xs">—</span>
@@ -382,7 +382,7 @@ export default async function AdminAuditLogsPage({
                           href={`/admin/audit-logs/${log.id}`}
                           className="inline-flex text-xs text-zinc-400 hover:text-orange-300"
                         >
-                          {log.metadata ? 'Détails →' : 'Fiche →'}
+                          Details →
                         </Link>
                         {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
                           hasEmailPreview(log.metadata) && (
@@ -390,7 +390,7 @@ export default async function AdminAuditLogsPage({
                               href={`/admin/audit-logs/${log.id}/email`}
                               className="inline-flex text-xs text-orange-300 hover:text-orange-200"
                             >
-                              Aperçu email
+                              E-mail preview
                             </Link>
                           )}
                       </div>
@@ -406,7 +406,7 @@ export default async function AdminAuditLogsPage({
       {totalPages > 1 && (
         <div className="mt-6 flex items-center justify-between text-sm">
           <p className="text-zinc-500 text-xs">
-            Page {page} sur {totalPages}
+            Page {page} of {totalPages}
           </p>
           <div className="flex gap-2">
             {page > 1 && (
@@ -417,7 +417,7 @@ export default async function AdminAuditLogsPage({
                 }}
                 className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-200"
               >
-                Précédent
+                Previous
               </Link>
             )}
             {page < totalPages && (
@@ -428,7 +428,7 @@ export default async function AdminAuditLogsPage({
                 }}
                 className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-200"
               >
-                Suivant
+                Next
               </Link>
             )}
           </div>

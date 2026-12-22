@@ -2,9 +2,6 @@
 
 import { useAdminOverlay } from '@/app/admin/_components/useAdminOverlay';
 
-// Admin UI is intentionally French-only — internal back-office, not customer
-// facing. Hardcoded FR strings here are by design; do not move to next-intl.
-
 import { useEffect, useRef, useState } from 'react';
 
 // User-filter combobox shared by the admin filter bars (audit journal, bug

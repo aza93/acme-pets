@@ -73,7 +73,7 @@ function queue(overrides: Partial<Queue> = {}): Queue {
         Object.assign(rows.find((r) => r.id === id)!, data);
       },
       markLost: async (before) => {
-        for (const r of rows) if (r.status === 'sending' && r.claimedAt && r.claimedAt < before) Object.assign(r, { status: 'lost', error: 'Lot interrompu avant confirmation' });
+        for (const r of rows) if (r.status === 'sending' && r.claimedAt && r.claimedAt < before) Object.assign(r, { status: 'lost', error: 'Batch interrupted before it confirmed' });
       },
       handBack: async (batchId, exceptId) => {
         for (const r of rows) if (r.batchId === batchId && r.status === 'sending' && r.id !== exceptId) Object.assign(r, { status: 'pending', batchId: null, claimedAt: null });
@@ -123,7 +123,7 @@ describe('a batch', () => {
     expect(await runQueueBatch(queue({ send }), { onSendFailure })).toMatchObject({
       status: 'done', failedCount: 1, suppressedCount: 0, pendingCount: 0,
     });
-    expect(rows[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('Pause de rebond temporaire') });
+    expect(rows[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('Temporary bounce pause') });
     expect(onSendFailure).not.toHaveBeenCalled();
     await runQueueBatch(queue({ send }));
     expect(send).toHaveBeenCalledOnce();
@@ -237,7 +237,7 @@ describe("the day's quota", () => {
     const progress = await runQueueBatch(queue());
     expect(progress).toMatchObject({ status: 'sending', quotaReached: true, sentCount: 1, failedCount: 1, pendingCount: 3 });
     expect(rows.slice(2).every((r) => r.status === 'pending')).toBe(true);
-    // The next driver — a click on « Reprendre », the hourly cron — claims
+    // The next driver — a click on « Resume », the hourly cron — claims
     // nothing more today instead of dead-lettering one recipient per knock.
     const again = await runQueueBatch(queue());
     expect(again).toMatchObject({ quotaReached: true, claimedCount: 0, sentCount: 1, pendingCount: 3 });
