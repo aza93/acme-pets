@@ -229,8 +229,8 @@ export const logger = {
     }
     pinoLogger!.warn({ module, ...safeContext }, safeMessage);
     // Belt-and-braces: scrub each tag value locally before sending, so we
-    // never rely solely on the global `beforeSend` hook (`lib/sentry-scrub.ts`)
-    // to redact a future caller's tag payload.
+    // never rely solely on the product's global `beforeSend` hook to redact a
+    // future caller's tag payload.
     const safeTags = tags
       ? Object.fromEntries(Object.entries(tags).map(([k, v]) => [k, scrubLogMessage(String(v))]))
       : undefined;

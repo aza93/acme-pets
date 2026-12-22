@@ -26,8 +26,6 @@ type SearchParams = Promise<{
   page?: string;
 }>;
 
-const formatDate = (date: Date) => formatAdminDate(date);
-
 // The admin types calendar days and reads the table in Paris time
 // (formatAdminDate), so the filter window must cover the PARIS day, not the
 // UTC one. During summer time both offsets map back to the same Paris day, so
@@ -164,8 +162,8 @@ export default async function AdminAuditLogsPage({
 
   const where: Prisma.AuditLogWhereInput = {
     // Filter on the action ASKED FOR, labelled or not: an unknown value used
-    // to fall through and render the whole journal, which reads as « the
-    // filter does nothing » (review 28/08). The shape check keeps it a
+    // to fall through and render the whole journal, which reads as "the
+    // filter does nothing" (review 28/08). The shape check keeps it a
     // well-formed action name.
     ...(action && /^[a-z0-9][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(action)
       ? { action }
@@ -298,7 +296,7 @@ export default async function AdminAuditLogsPage({
                 {logs.map((log) => (
                   <tr key={log.id} className="hover:bg-white/[0.02]">
                     <td className="px-3 py-3 text-zinc-400 tabular-nums text-xs font-mono sm:px-5">
-                      {formatDate(log.createdAt)}
+                      {formatAdminDate(log.createdAt)}
                     </td>
                     <td className="px-3 py-3 sm:px-5">
                       <div className="flex flex-col items-start gap-0.5">
@@ -332,14 +330,14 @@ export default async function AdminAuditLogsPage({
                         );
                       })() : (() => {
                         // No account behind the row — but an e-mail row still
-                        // has a RECIPIENT (calculator leads, refusal reminders:
-                        // addresses without an account). Showing metadata.to
+                        // has a RECIPIENT (leads and visitors: addresses
+                        // without an account). Showing metadata.to
                         // answers "sent to whom?" without opening the detail;
                         // a bare em dash read as "sent to nobody".
                         const meta = (log.metadata ?? {}) as Record<string, unknown>;
                         // Account erased at its owner's request: the row is kept
                         // but stripped of everything identifying, so the column
-                        // used to read « — » or « [purged-on-erasure] » and the
+                        // used to read "—" or "[purged-on-erasure]" and the
                         // whole episode was unreadable. Say what it is, and let
                         // one click gather the account's remaining trail.
                         const formerUserId =

@@ -125,8 +125,8 @@ function redactTrackedContent(content: string, values: string[] | undefined): st
   }
 
   // The body carries the value HTML-escaped (free text from a user) or
-  // URL-encoded (a token in a query string): a raw-only match left « O'Brien
-  // & co » in clear inside an « masked preview » (review 28/08).
+  // URL-encoded (a token in a query string): a raw-only match left "O'Brien
+  // & co" in clear inside an "masked preview" (review 28/08).
   const forms = values
     .filter((value) => value.length > 0)
     .flatMap((value) => [value, escapeHtml(value), encodeURIComponent(value)]);

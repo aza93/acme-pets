@@ -15,9 +15,6 @@ import { BugReportSeenMarker } from './BugReportSeenMarker';
 
 type Params = Promise<{ id: string }>;
 
-
-const formatDate = (date: Date | null) => formatAdminDate(date, { withTzSuffix: true });
-
 function TextBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
@@ -80,7 +77,7 @@ export default async function AdminBugReportDetailPage({
 
       <PageHeader
         title={report.title}
-        description={`${reference}, reported on ${formatDate(report.createdAt)}`}
+        description={`${reference}, reported on ${formatAdminDate(report.createdAt)}`}
         action={
           <div className="flex items-center gap-2">
             <Badge tone={statusTone(report.status)}>{STATUS_LABELS[report.status]}</Badge>
@@ -174,10 +171,10 @@ export default async function AdminBugReportDetailPage({
           <Panel className="p-5">
             <h2 className="mb-4 text-sm font-semibold text-zinc-100">Timeline <InfoTip label={help('explanation')} text={help('bugCycle')} /></h2>
             <div className="grid gap-4">
-              <Field label="Created" value={formatDate(report.createdAt)} />
-              <Field label="Triaged" value={formatDate(report.triagedAt)} />
-              <Field label="Resolved" value={formatDate(report.resolvedAt)} />
-              <Field label="Last change" value={formatDate(report.updatedAt)} />
+              <Field label="Created" value={formatAdminDate(report.createdAt)} />
+              <Field label="Triaged" value={formatAdminDate(report.triagedAt)} />
+              <Field label="Resolved" value={formatAdminDate(report.resolvedAt)} />
+              <Field label="Last change" value={formatAdminDate(report.updatedAt)} />
             </div>
           </Panel>
         </div>

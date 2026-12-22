@@ -4,9 +4,8 @@
  * theoretical timing oracle when comparing secrets (basic auth password,
  * cron bearer token, webhook signature).
  *
- * Lives in lib/ rather than proxy.ts so non-edge runtimes (cron handlers,
- * webhook routes) can reuse the same implementation without pulling the
- * middleware module into their bundle.
+ * No Node-only import, so the edge code, the cron handlers and the webhook
+ * routes all share this one implementation.
  */
 export function secureStringCompare(left: string, right: string): boolean {
   const encoder = new TextEncoder();

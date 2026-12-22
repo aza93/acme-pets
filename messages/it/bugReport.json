@@ -78,9 +78,5 @@
     "formError": "Correggi i campi indicati.",
     "rateLimited": "Troppe segnalazioni inviate. Riprova tra {minutes} min.",
     "defaultReference": "BUG"
-  },
-  "launcher": {
-    "label": "Segnala un bug",
-    "ariaLabel": "Segnala un bug al team Product"
   }
 }

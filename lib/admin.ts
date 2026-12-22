@@ -25,8 +25,8 @@ function isAdminByEnvFallback(email: string | null | undefined): boolean {
  * Returns true when the given user is recognised as an admin.
  *
  * Lookup order:
- *   1. AdminMembership table (primary source of truth, updated through the
- *      /admin/team UI).
+ *   1. AdminMembership table (primary source of truth; the product's team
+ *      screen updates it).
  *   2. ADMIN_EMAILS env var (break-glass — emits a warning when used).
  *
  * Async because the table lookup hits the database. Callers in a tight loop
@@ -89,12 +89,10 @@ export async function requireAdmin(): Promise<AdminSession | null> {
  * Higher-order wrapper for /api/admin/* routes. Returns 403 on non-admin so
  * the route never leaks existence of data behind it.
  *
- * Also enforces the mandatory-2FA policy at the API layer. The admin UI
- * already redirects to /admin/setup-2fa via app/admin/(app)/layout.tsx but
- * that guard only covers HTML requests — a stolen session cookie could call
- * /api/admin/* directly with curl and bypass the interstitial. Mirroring the
- * check here closes that hole, with a dedicated error code so the front-end
- * can route the user to the enrolment page instead of a flat 403.
+ * Also enforces the mandatory-2FA policy at the API layer. The pages check it
+ * too (lib/admin-page-guard.ts), but a stolen session cookie could call
+ * /api/admin/* directly with curl. The dedicated error code lets the front end
+ * send the admin to the enrolment page instead of showing a flat 403.
  */
 export function withAdmin<TContext = unknown>(
   handler: (

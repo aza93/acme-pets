@@ -14,15 +14,14 @@ import { prisma } from '@/lib/prisma';
  * authorization ITSELF, as the first await in its component body, BEFORE any
  * data read.
  *
- * On refusal it calls notFound() — never redirect(). A redirect lets the page
- * keep rendering (that is the whole bug); notFound() throws immediately, so
- * no query below it ever runs and the response carries no admin data.
+ * What protects is the place of the call: nothing below a refusal ever runs.
+ * notFound() and redirect() both stop the page; notFound() is used because it
+ * says nothing about what is behind the address.
  *
  * Same two checks as withAdmin() for /api/admin/* (lib/admin.ts): admin
  * membership AND a verified 2FA secret. The session is returned for the pages
  * that need the admin identity. The (app) layout keeps its own redirect() so
- * a legitimate admin still lands on /admin/login or /admin/setup-2fa instead
- * of a bare 404.
+ * an admin who is signed out still lands on /admin/login instead of a bare 404.
  */
 export async function requireAdminPage(): Promise<AdminSession> {
   const session = await requireAdmin();

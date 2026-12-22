@@ -44,7 +44,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
     notFound();
   }
 
-  // The account may have been erased since: « Open the user » then led
+  // The account may have been erased since: "Open the user" then led
   // to a 404 (review 28/08).
   const targetStillExists = auditLog.userId
     ? (await prisma.user.findUnique({ where: { id: auditLog.userId }, select: { id: true } })) !== null

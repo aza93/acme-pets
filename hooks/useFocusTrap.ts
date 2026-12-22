@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 export function useFocusTrap(isActive: boolean, onEscape?: () => void) {
   const containerRef = useRef<HTMLDivElement>(null);
   // Hold onEscape in a ref so an unstable/inline callback (or one keyed on
-  // changing state, e.g. AccountDangerZone's isDeleting) doesn't re-run the
+  // changing state, e.g. a loading flag) doesn't re-run the
   // trap effect and yank focus back to the first element mid-interaction.
   const onEscapeRef = useRef(onEscape);
   useEffect(() => {

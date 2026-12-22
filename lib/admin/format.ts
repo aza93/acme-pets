@@ -5,14 +5,9 @@
 const ADMIN_TZ = 'Europe/Paris';
 
 // Format a date as "YYYY-MM-DD HH:MM:SS" in Paris local time. Used across admin
-// tables. `sv-SE` yields the ISO-like shape while honouring `timeZone`. The
-// `withTzSuffix` option is kept for call-site compatibility but no longer
-// appends "UTC" now that the value is local Paris time.
-export function formatAdminDate(
-  date: Date | null,
-  options?: { withTzSuffix?: boolean; nullPlaceholder?: string },
-): string {
-  if (!date) return options?.nullPlaceholder ?? '-';
+// tables. `sv-SE` yields the ISO-like shape while honouring `timeZone`.
+export function formatAdminDate(date: Date | null): string {
+  if (!date) return '-';
   return date.toLocaleString('sv-SE', {
     timeZone: ADMIN_TZ,
     year: 'numeric',

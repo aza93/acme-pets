@@ -2,14 +2,14 @@ import { logger } from '@/lib/logger';
 
 // Bounded retry for Postgres serialization failures.
 //
-// Every quota we enforce against a concurrent double-submit (pets limit,
-// caregiver seats, last-admin protection) does its counting INSIDE a
+// Every quota we enforce against a concurrent double-submit (items of a plan,
+// invited seats, last-admin protection) does its counting INSIDE a
 // Serializable transaction. That is the right call — it is what makes the
 // ceiling hold — but Serializable answers a lost race with an ABORT, which
 // Prisma surfaces as P2034 "write conflict or deadlock, please retry". The
 // database is telling us to retry; nobody was. The loser of the race got a
 // generic 500 while its quota slot was still free (hunt 25/08: two
-// simultaneous pet creations on two free slots, 3 rounds out of 3).
+// simultaneous creations on two free slots, 3 rounds out of 3).
 //
 // This helper is deliberately prisma-agnostic: it takes the thunk that runs
 // the transaction, so each call site keeps its own fully-typed `tx` callback
@@ -23,7 +23,7 @@ export const WRITE_CONFLICT_PRISMA_CODE = 'P2034';
 // the pg driver adapter rethrows it as `DriverAdapterError:
 // TransactionWriteConflict` with the raw SQLSTATE on `cause`, and a detector
 // that only knew P2034 let exactly those through as a 500 (observed live on
-// the caregiver invite race, 25/08).
+// a double invitation, 25/08).
 const SERIALIZATION_SQLSTATES = new Set([
   '40001', // serialization_failure
   '40P01', // deadlock_detected

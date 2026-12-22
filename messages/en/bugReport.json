@@ -78,9 +78,5 @@
     "formError": "Fix the highlighted fields.",
     "rateLimited": "Too many reports sent. Try again in {minutes} min.",
     "defaultReference": "BUG"
-  },
-  "launcher": {
-    "label": "Report a bug",
-    "ariaLabel": "Report a bug to the Product team"
   }
 }

@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 
 // SMTP transporter configuration. Single instance, lazy-resolved per env at
 // module load. `tls.rejectUnauthorized=false` is restricted to non-production
-// so MailHog/dev SMTP keeps working without a self-signed cert.
+// so a local mail catcher keeps working without a self-signed cert.
 export const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'localhost',
   port: parseInt(process.env.SMTP_PORT || '1025'),

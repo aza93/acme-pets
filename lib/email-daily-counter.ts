@@ -7,8 +7,8 @@ import { logger } from '@/lib/logger';
 //
 // Two sources, the first one authoritative when it exists:
 //   - a Redis counter bumped by the mailer on EVERY accepted send, including
-//     the few emails deliberately sent without an audit trail (calculator
-//     results, deliveries: their address must not be journaled);
+//     the few emails deliberately sent without an audit trail (their address
+//     must not be journaled);
 //   - the `email.sent` audit rows, the fallback when Redis is unavailable —
 //     they miss those untracked emails, which is why the runner keeps a
 //     reserve on top.

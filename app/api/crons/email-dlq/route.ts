@@ -26,6 +26,8 @@ const BACKOFF_MINUTES = [15, 60, 240, 720, 1440];
 // Longer than a run can last (300 s), so no other run takes a row while it is
 // being sent. Short enough that a run killed before the send only delays the
 // mail to the next one: at 60 days, that mail was lost and nothing said so.
+// A campaign makes the opposite choice (lib/email-queue.ts): a news mail missed
+// matters less than one received twice. Here it may be a failed payment.
 const PROCESSING_LEASE_MS = 60 * 60 * 1000;
 // Where a mail goes when it left but could not be removed from the queue: out
 // of reach of the next runs, until the purge deletes it.

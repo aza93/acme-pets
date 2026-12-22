@@ -78,9 +78,5 @@
     "formError": "Corrigez les champs indiqués.",
     "rateLimited": "Trop de signalements envoyés. Réessayez dans {minutes} min.",
     "defaultReference": "BUG"
-  },
-  "launcher": {
-    "label": "Signaler un bug",
-    "ariaLabel": "Signaler un bug à l’équipe Product"
   }
 }

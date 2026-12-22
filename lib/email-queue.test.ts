@@ -237,7 +237,7 @@ describe("the day's quota", () => {
     const progress = await runQueueBatch(queue());
     expect(progress).toMatchObject({ status: 'sending', quotaReached: true, sentCount: 1, failedCount: 1, pendingCount: 3 });
     expect(rows.slice(2).every((r) => r.status === 'pending')).toBe(true);
-    // The next driver — a click on « Resume », the hourly cron — claims
+    // The next driver — a click on "Resume", the hourly cron — claims
     // nothing more today instead of dead-lettering one recipient per knock.
     const again = await runQueueBatch(queue());
     expect(again).toMatchObject({ quotaReached: true, claimedCount: 0, sentCount: 1, pendingCount: 3 });

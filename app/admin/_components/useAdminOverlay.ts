@@ -86,7 +86,7 @@ export function useAdminOverlay({
     // document listener, registered earlier. Closing in the capture phase
     // unmounted a panel's <Link> before its onClick could run, so every bell
     // line fell back to a full page reload, and that reload could render the
-    // bell before the line's « seen » request landed.
+    // bell before the line's "seen" request landed.
     document.addEventListener('click', navigation);
     window.addEventListener('popstate', close);
     return () => {

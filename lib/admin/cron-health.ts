@@ -12,10 +12,9 @@ import { Prisma } from '@/lib/generated/prisma/client';
 // and forgotten in the other fails the test suite instead of quietly never
 // appearing on the health page.
 
-// Tolerance before a silent job is called late. Daily and slower jobs are
-// judged generously — Vercel schedules drift by minutes, and a single missed
-// daily run is not worth a false alarm; two consecutive ones are. An hourly
-// job gets one interval plus a margin: a run killed by the platform at 300 s
+// Tolerance before a silent job is called late: one interval plus a margin,
+// because Vercel schedules drift by minutes. A daily job gets two hours, so a
+// single missed run already shows. For the hourly ones: a run killed at 300 s
 // leaves no trace, and three hours of tolerance hid 14 such runs in six days
 // because the next run always wrote one. Its missed runs are also
 // counted one by one below (missedRuns24h).
@@ -51,7 +50,7 @@ export interface CronDefinition {
   unscheduled?: true;
 }
 
-// The product declares 37 jobs; the extract keeps three of them.
+// The product schedules 36 jobs; the extract keeps three of them.
 export const CRON_REGISTRY: readonly CronDefinition[] = [
   { slug: 'data-purge', label: 'GDPR purge', schedule: '0 3 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },
   { slug: 'keepalive', label: 'Database ping', schedule: '0 6 * * *', cadence: 'Every day', maxSilenceHours: DAILY_TOLERANCE_H },

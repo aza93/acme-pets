@@ -3,12 +3,11 @@ import { emailsSentToday, providerQuotaHitToday, rememberProviderQuotaHit } from
 import { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS } from '@/lib/email-queue-limits';
 import adminHelp from '@/messages/en/adminOperationsHelp.json';
 
-// The batch runner behind every admin email campaign (« free e-mail » and the
+// The batch runner behind every admin email campaign ("free e-mail" and the
 // product announcements). A campaign is a QUEUE of recipient rows; a
 // driver asks for one batch at a time and gets the progress back. The main
-// driver is the server itself: each batch request posts the next one
-// (lib/email-campaign-chain), so a campaign keeps going once its page is
-// closed. The page, the 15-minute cron and the hourly cron of scheduled
+// driver is the server itself: each batch request posts the next one, so a
+// campaign keeps going once its page is closed. The page, the 15-minute cron and the hourly cron of scheduled
 // announcements are drivers too — they re-arm a chain that stopped.
 //
 // Why a queue: one request used to mail the whole audience in sequence — 114
@@ -24,7 +23,7 @@ import adminHelp from '@/messages/en/adminOperationsHelp.json';
 //
 // Campaign statuses: sending → done, with `paused` in between when the admin
 // pauses it: the queue stays open (and blocks a new campaign) but no batch
-// starts until « Resume » sets `sending` again. A batch already running
+// starts until "Resume" sets `sending` again. A batch already running
 // when the pause lands finishes its few recipients.
 
 export { CAMPAIGN_BATCH_SIZE, LOST_BATCH_AFTER_MS };
@@ -80,9 +79,9 @@ export async function campaignQuotaRemaining(inFlight = 0, now: Date = new Date(
 
 /**
  * A reader's progress (the page's poll, the composer's first render) says
- * « quota » like the batch that hit it: a sending queue the day's allowance
+ * "quota" like the batch that hit it: a sending queue the day's allowance
  * stopped (provider refusal, or EMAIL_DAILY_QUOTA spent) would otherwise read
- * « stopped for more than 10 minutes » and offer a « Resume » that cannot
+ * "stopped for more than 10 minutes" and offer a "Resume" that cannot
  * mail anything before tomorrow.
  */
 export async function withQuotaState<P extends QueueProgress>(progress: P, now: Date = new Date()): Promise<P> {
@@ -93,7 +92,7 @@ export async function withQuotaState<P extends QueueProgress>(progress: P, now: 
 }
 
 /** The provider refusing for the day's VOLUME, as seen through nodemailer's
- *  error. Transient throttles (« too many connections », « rate limit »)
+ *  error. Transient throttles ("too many connections", "rate limit")
  *  are deliberately NOT matched: a batch retried later is the right answer
  *  to those, not a campaign frozen until tomorrow. */
 export function looksLikeQuotaError(error: unknown): boolean {
@@ -124,7 +123,7 @@ export interface QueueProgress {
    *  queue was built when none ever did): how the screen tells a chain that
    *  stopped from one that is just between two batches. Null: empty queue. */
   idleSeconds: number | null;
-  /** Recipients THIS batch request took — 0 means « nothing to claim now ». */
+  /** Recipients THIS batch request took — 0 means "nothing to claim now". */
   claimedCount: number;
   /** The day's allowance is spent: the queue resumes tomorrow. */
   quotaReached: boolean;
@@ -294,8 +293,8 @@ export async function runQueueBatch<R extends QueueRecipient>(
         continue;
       }
       // Written OUTSIDE the catch above: the email is out, so a failing status
-      // write must not turn the row into a « failed, retried later » — it stays
-      // in flight and is counted lost, the honest word for « unknown ».
+      // write must not turn the row into a "failed, retried later" — it stays
+      // in flight and is counted lost, the honest word for "unknown".
       await queue.store.update(
         row.id,
         outcome.sent

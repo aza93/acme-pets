@@ -78,9 +78,5 @@
     "formError": "Corrige los campos indicados.",
     "rateLimited": "Has enviado demasiados informes. Vuelve a intentarlo en {minutes} min.",
     "defaultReference": "BUG"
-  },
-  "launcher": {
-    "label": "Informar de un error",
-    "ariaLabel": "Informar de un error al equipo de Product"
   }
 }

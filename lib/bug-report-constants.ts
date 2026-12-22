@@ -19,7 +19,7 @@ export const BUG_REPORT_LIMITS = {
 // Strict shape for BugReport.metadata. Prisma column is `Json?` (open) but the
 // codebase only ever writes this object — never raw query strings, headers,
 // or referrer data. Adding a key here requires a privacy review (any new
-// value type must be declared in messages/*/legal.json section 6).
+// value type must be declared in the privacy policy).
 export type BugReportMetadata = {
   source: 'in_app';
   contextConsent: boolean;

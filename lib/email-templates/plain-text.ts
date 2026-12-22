@@ -14,7 +14,7 @@ export function htmlToPlainText(html: string): string {
     // the reader has just read.
     .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
-    // A cell boundary is a space, not a paragraph: « Total | 210 EUR » must
+    // A cell boundary is a space, not a paragraph: "Total | 210 EUR" must
     // stay on one line (review 28/08).
     .replace(/\s*<\/td>\s*/gi, ' ')
     .replace(/<\/(?:p|h[1-6]|tr|li|div)>/gi, '\n')
@@ -26,7 +26,7 @@ export function htmlToPlainText(html: string): string {
     // when the label is the URL itself. Anchors (#) and mailto: keep label-only.
     .replace(/<a\s[^>]*href=(["'])(https?:[^"']+)\1[^>]*>([\s\S]*?)<\/a>/gi, (_, _q: string, href: string, label: string) => {
       const text = label.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-      // Neutral separator: « label : url » is French punctuation, and this
+      // Neutral separator: "label : url" is French punctuation, and this
       // runs for all five locales.
       return !text || text === href ? href : `${text} — ${href}`;
     })
