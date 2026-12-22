@@ -1,4 +1,45 @@
 {
   "privacyTitle": "Politique de confidentialité",
-  "privacyText": "La politique du produit se trouve ici."
+  "intro": "Ce que ce site garde sur vous, et combien de temps.",
+  "demo": "Cette copie tourne sur votre propre ordinateur. Rien de ce que vous tapez ici n’en sort, et ses emails arrivent dans une boîte locale.",
+  "kept": {
+    "account": {
+      "what": "Votre compte",
+      "text": "Votre adresse, votre langue et votre formule. Votre mot de passe est stocké brouillé : personne ne peut le relire.",
+      "until": "Tant que vous avez le compte"
+    },
+    "signUp": {
+      "what": "Une inscription non terminée",
+      "text": "L’adresse tapée dans le formulaire.",
+      "until": "{days} jours"
+    },
+    "report": {
+      "what": "Un problème que vous signalez",
+      "text": "Votre message, votre nom et votre adresse. Aussi la page, le navigateur, la taille de la fenêtre, le thème, la langue, le fuseau horaire et votre offre, sauf si vous désactivez l’option.",
+      "until": "{closed} jours après sa clôture, ou {forgotten} jours sans nouvelles"
+    },
+    "mails": {
+      "what": "Les emails que nous vous envoyons",
+      "text": "Une copie, pour vous aider quand il en manque un. Les liens qui ouvrent un compte en sont retirés.",
+      "until": "{days} jours"
+    },
+    "signIns": {
+      "what": "Vos connexions",
+      "text": "La date, le résultat et, quand une connexion est refusée, seulement le début de l’adresse réseau.",
+      "until": "{days} jours"
+    },
+    "trace": {
+      "what": "Une trace de ce que vous avez fait ici",
+      "text": "Que vous avez ouvert un compte ou signalé un problème, quand, et le début de l’adresse réseau. Jamais ce que vous avez écrit.",
+      "until": "{years} ans"
+    }
+  },
+  "cookies": {
+    "title": "Cookies",
+    "text": "Seulement ce dont le site a besoin : votre session et votre langue. Aucun traceur, donc aucun bandeau. Le calcul des croquettes n’est pas enregistré : vos réponses restent dans l’onglet du navigateur."
+  },
+  "rights": {
+    "title": "Vos droits",
+    "text": "Pour voir, corriger ou supprimer ce que nous avons sur vous, écrivez à {email}."
+  }
 }

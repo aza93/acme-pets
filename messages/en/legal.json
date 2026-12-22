@@ -1,4 +1,45 @@
 {
   "privacyTitle": "Privacy policy",
-  "privacyText": "The product's policy goes here."
+  "intro": "What this site keeps about you, and for how long.",
+  "demo": "This copy runs on your own computer. Nothing you type here leaves it, and its emails go to a local mailbox.",
+  "kept": {
+    "account": {
+      "what": "Your account",
+      "text": "Your address, your language and your plan. Your password is only stored scrambled: nobody can read it back.",
+      "until": "As long as you have the account"
+    },
+    "signUp": {
+      "what": "A sign-up you did not finish",
+      "text": "The address typed in the form.",
+      "until": "{days} days"
+    },
+    "report": {
+      "what": "A problem you report",
+      "text": "Your message, your name and your address. Also the page, the browser, the size of the window, the theme, the language, the time zone and your plan, unless you turn the option off.",
+      "until": "{closed} days after it is closed, or {forgotten} days without news"
+    },
+    "mails": {
+      "what": "The emails we send you",
+      "text": "A copy, to help you when one is missing. The links that open an account are taken out of it.",
+      "until": "{days} days"
+    },
+    "signIns": {
+      "what": "Your sign-ins",
+      "text": "The date, the outcome, and only the beginning of the network address when one is refused.",
+      "until": "{days} days"
+    },
+    "trace": {
+      "what": "A trace of what you did here",
+      "text": "That you opened an account or reported a problem, when, and the beginning of the network address. Never what you wrote.",
+      "until": "{years} years"
+    }
+  },
+  "cookies": {
+    "title": "Cookies",
+    "text": "Only what the site needs: your session and your language. No tracker, so no banner. The kibble check is not stored: your answers stay in the browser tab."
+  },
+  "rights": {
+    "title": "Your rights",
+    "text": "To see, correct or delete what we hold about you, write to {email}."
+  }
 }

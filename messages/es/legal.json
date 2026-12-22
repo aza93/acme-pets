@@ -1,4 +1,45 @@
 {
   "privacyTitle": "Política de privacidad",
-  "privacyText": "Aquí va la política del producto."
+  "intro": "Qué guarda este sitio sobre ti y durante cuánto tiempo.",
+  "demo": "Esta copia funciona en tu propio ordenador. Nada de lo que escribes aquí sale de él y sus correos llegan a un buzón local.",
+  "kept": {
+    "account": {
+      "what": "Tu cuenta",
+      "text": "Tu dirección, tu idioma y tu plan. Tu contraseña se guarda cifrada de forma irreversible: nadie puede volver a leerla.",
+      "until": "Mientras tengas la cuenta"
+    },
+    "signUp": {
+      "what": "Un registro sin terminar",
+      "text": "La dirección escrita en el formulario.",
+      "until": "{days} días"
+    },
+    "report": {
+      "what": "Un problema que nos comunicas",
+      "text": "Tu mensaje, tu nombre y tu dirección. También la página, el navegador, el tamaño de la ventana, el tema, el idioma, la zona horaria y tu plan, salvo que desactives la opción.",
+      "until": "{closed} días después de cerrarse, o {forgotten} días sin novedades"
+    },
+    "mails": {
+      "what": "Los correos que te enviamos",
+      "text": "Una copia, para ayudarte cuando falta alguno. Se quitan los enlaces que abren una cuenta.",
+      "until": "{days} días"
+    },
+    "signIns": {
+      "what": "Tus inicios de sesión",
+      "text": "La fecha, el resultado y, cuando se rechaza uno, solo el comienzo de la dirección de red.",
+      "until": "{days} días"
+    },
+    "trace": {
+      "what": "Un rastro de lo que hiciste aquí",
+      "text": "Que abriste una cuenta o comunicaste un problema, cuándo y el comienzo de la dirección de red. Nunca lo que escribiste.",
+      "until": "{years} años"
+    }
+  },
+  "cookies": {
+    "title": "Cookies",
+    "text": "Solo lo que el sitio necesita: tu sesión y tu idioma. Ningún rastreador, así que ningún aviso. El cálculo del pienso no se guarda: tus respuestas se quedan en la pestaña del navegador."
+  },
+  "rights": {
+    "title": "Tus derechos",
+    "text": "Para ver, corregir o eliminar lo que tenemos sobre ti, escribe a {email}."
+  }
 }

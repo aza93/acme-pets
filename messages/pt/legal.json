@@ -1,4 +1,45 @@
 {
   "privacyTitle": "Política de privacidade",
-  "privacyText": "A política do produto fica aqui."
+  "intro": "O que este site guarda sobre si, e durante quanto tempo.",
+  "demo": "Esta cópia corre no seu próprio computador. Nada do que escreve aqui sai dele, e os seus emails chegam a uma caixa local.",
+  "kept": {
+    "account": {
+      "what": "A sua conta",
+      "text": "O seu endereço, o seu idioma e o seu plano. A palavra-passe é guardada de forma irreversível: ninguém a pode voltar a ler.",
+      "until": "Enquanto tiver a conta"
+    },
+    "signUp": {
+      "what": "Um registo por terminar",
+      "text": "O endereço escrito no formulário.",
+      "until": "{days} dias"
+    },
+    "report": {
+      "what": "Um problema que comunica",
+      "text": "A sua mensagem, o seu nome e o seu endereço. Também a página, o navegador, o tamanho da janela, o tema, o idioma, o fuso horário e o seu plano, a menos que desative a opção.",
+      "until": "{closed} dias após o fecho, ou {forgotten} dias sem novidades"
+    },
+    "mails": {
+      "what": "Os emails que lhe enviamos",
+      "text": "Uma cópia, para o ajudar quando falta algum. As ligações que abrem uma conta são retiradas.",
+      "until": "{days} dias"
+    },
+    "signIns": {
+      "what": "Os seus inícios de sessão",
+      "text": "A data, o resultado e, quando um é recusado, apenas o início do endereço de rede.",
+      "until": "{days} dias"
+    },
+    "trace": {
+      "what": "Um registo do que fez aqui",
+      "text": "Que abriu uma conta ou comunicou um problema, quando, e o início do endereço de rede. Nunca o que escreveu.",
+      "until": "{years} anos"
+    }
+  },
+  "cookies": {
+    "title": "Cookies",
+    "text": "Só o que o site precisa: a sua sessão e o seu idioma. Nenhum rastreador, por isso nenhum aviso. O cálculo da ração não é guardado: as suas respostas ficam no separador do navegador."
+  },
+  "rights": {
+    "title": "Os seus direitos",
+    "text": "Para ver, corrigir ou eliminar o que temos sobre si, escreva para {email}."
+  }
 }

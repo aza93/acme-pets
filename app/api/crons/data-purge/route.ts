@@ -9,17 +9,9 @@ import { startCronRun } from '@/lib/cron-run';
 import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
 import { prisma } from '@/lib/prisma';
 import { logger } from '@/lib/logger';
+import { RETENTION_DAYS } from '@/lib/retention';
 
 export const dynamic = 'force-dynamic';
-
-const DLQ_ABANDONED_RETENTION_DAYS = 30;
-const DLQ_ORPHAN_MAX_DAYS = 60;
-const EMAIL_AUDIT_RETENTION_DAYS = 90;
-const CRON_RUN_RETENTION_DAYS = 90;
-const SECURITY_AUDIT_RETENTION_DAYS = 365;
-const GDPR_AUDIT_RETENTION_DAYS = 5 * 365;
-const BUG_REPORT_RETENTION_DAYS_AFTER_CLOSE = 90;
-const BUG_REPORT_STALE_OPEN_DAYS = 365;
 
 export async function GET(request: NextRequest) {
   const authError = verifyCronSecret(request);
@@ -37,15 +29,15 @@ export async function GET(request: NextRequest) {
     const emailDeadLetters = await prisma.emailDeadLetter.deleteMany({
       where: {
         OR: [
-          { updatedAt: { lt: daysAgo(DLQ_ABANDONED_RETENTION_DAYS) }, attempts: { gte: EMAIL_DLQ_MAX_ATTEMPTS } },
-          { updatedAt: { lt: daysAgo(DLQ_ORPHAN_MAX_DAYS) } },
+          { updatedAt: { lt: daysAgo(RETENTION_DAYS.abandonedMail) }, attempts: { gte: EMAIL_DLQ_MAX_ATTEMPTS } },
+          { updatedAt: { lt: daysAgo(RETENTION_DAYS.queuedMail) } },
         ],
       },
     });
 
     // Email-tracking audit rows carry the full rendered email body (recipient,
     // subject, previewHtml/Text). They are delivery telemetry, not GDPR consent
-    // proof, so they get a 90-day window rather than the 5-year consent statute;
+    // proof, so they get 90 days rather than the 5 years kept for a proof;
     // otherwise bodies with personal data sit in JSONB for 5 years.
     // email.suppressed is NOT telemetry: it is the suppression list itself
     // (hard bounces, spam complaints — lib/email/audit.ts reads it on every
@@ -54,42 +46,35 @@ export async function GET(request: NextRequest) {
     const emailAuditLogs = await prisma.auditLog.deleteMany({
       where: {
         action: { startsWith: 'email.', not: 'email.suppressed' },
-        createdAt: { lt: daysAgo(EMAIL_AUDIT_RETENTION_DAYS) },
+        createdAt: { lt: daysAgo(RETENTION_DAYS.sentMail) },
       },
     });
 
     // Scheduled-job traces (lib/cron-run.ts) are pure operational telemetry:
-    // a cron slug, counters, a duration. No personal data, so no consent
-    // statute applies — but hourly jobs pile up under the 5-year catch-all
-    // below. 90 days is far more than the "has this job stopped running?"
+    // a cron slug, counters, a duration. No personal data in them, but hourly
+    // jobs would pile up for the 5 years of the catch-all below. 90 days is far more than the "has this job stopped running?"
     // question needs.
     const cronRunLogs = await prisma.auditLog.deleteMany({
       where: {
         action: { startsWith: 'cron.' },
-        createdAt: { lt: daysAgo(CRON_RUN_RETENTION_DAYS) },
+        createdAt: { lt: daysAgo(RETENTION_DAYS.jobRun) },
       },
     });
 
-    // Security logs (authentication, 2FA and password events) are capped at 12
-    // months by the privacy policy. Purge them at 365 days, separately from the
-    // consent/legal-proof trail below which needs the 5-year statute window.
-    // Runs before the catch-all purge so these rows never reach 5 years.
+    // Sign-ins, accepted or refused, are capped at 12 months by the privacy
+    // policy. Runs before the catch-all below, which keeps the rest 5 years.
     const securityAuditLogs = await prisma.auditLog.deleteMany({
       where: {
-        createdAt: { lt: daysAgo(SECURITY_AUDIT_RETENTION_DAYS) },
-        OR: [
-          { action: { startsWith: '2fa.' } },
-          { action: { in: ['account.logged_in', 'account.login_failed', 'password.reset.requested'] } },
-        ],
+        createdAt: { lt: daysAgo(RETENTION_DAYS.security) },
+        action: { in: ['account.logged_in', 'account.login_failed'] },
       },
     });
 
-    // Consent / legal-proof trail (cgu.accepted, gdpr.*, subscription.*,
-    // admin.*, account lifecycle): 5 years, the consent-proof statute (art.
-    // 2224 of the French civil code). Security rows are already gone, so this
-    // only catches the longer-lived legal-proof rows.
+    // What is left is the proof trail (an account opened, a report received,
+    // who changed it): 5 years, the limitation period of article 2224 of the
+    // French civil code.
     const gdprAuditLogs = await prisma.auditLog.deleteMany({
-      where: { createdAt: { lt: daysAgo(GDPR_AUDIT_RETENTION_DAYS) } },
+      where: { createdAt: { lt: daysAgo(RETENTION_DAYS.legalProof) } },
     });
 
     // Purge bug reports older than 90 days after they reached a terminal status
@@ -98,7 +83,7 @@ export async function GET(request: NextRequest) {
     const bugReports = await prisma.bugReport.deleteMany({
       where: {
         status: { in: ['closed', 'fixed', 'duplicate'] },
-        resolvedAt: { lt: daysAgo(BUG_REPORT_RETENTION_DAYS_AFTER_CLOSE), not: null },
+        resolvedAt: { lt: daysAgo(RETENTION_DAYS.closedReport), not: null },
       },
     });
 
@@ -110,7 +95,7 @@ export async function GET(request: NextRequest) {
     const staleBugReports = await prisma.bugReport.deleteMany({
       where: {
         status: { in: ['new', 'triaged', 'in_progress', 'waiting_user'] },
-        updatedAt: { lt: daysAgo(BUG_REPORT_STALE_OPEN_DAYS) },
+        updatedAt: { lt: daysAgo(RETENTION_DAYS.forgottenReport) },
       },
     });
 

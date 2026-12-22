@@ -1,4 +1,45 @@
 {
   "privacyTitle": "Informativa sulla privacy",
-  "privacyText": "Qui va l’informativa del prodotto."
+  "intro": "Che cosa conserva questo sito su di te, e per quanto tempo.",
+  "demo": "Questa copia gira sul tuo computer. Nulla di ciò che scrivi qui ne esce, e le sue email arrivano in una casella locale.",
+  "kept": {
+    "account": {
+      "what": "Il tuo account",
+      "text": "Il tuo indirizzo, la tua lingua e il tuo piano. La password è conservata in forma irreversibile: nessuno può rileggerla.",
+      "until": "Finché hai l’account"
+    },
+    "signUp": {
+      "what": "Una registrazione non completata",
+      "text": "L’indirizzo scritto nel modulo.",
+      "until": "{days} giorni"
+    },
+    "report": {
+      "what": "Un problema che segnali",
+      "text": "Il tuo messaggio, il tuo nome e il tuo indirizzo. Anche la pagina, il browser, la dimensione della finestra, il tema, la lingua, il fuso orario e il tuo piano, a meno che tu non disattivi l’opzione.",
+      "until": "{closed} giorni dopo la chiusura, o {forgotten} giorni senza novità"
+    },
+    "mails": {
+      "what": "Le email che ti inviamo",
+      "text": "Una copia, per aiutarti quando ne manca una. I link che aprono un account vengono tolti.",
+      "until": "{days} giorni"
+    },
+    "signIns": {
+      "what": "I tuoi accessi",
+      "text": "La data, l’esito e, quando un accesso è rifiutato, solo l’inizio dell’indirizzo di rete.",
+      "until": "{days} giorni"
+    },
+    "trace": {
+      "what": "Una traccia di ciò che hai fatto qui",
+      "text": "Che hai aperto un account o segnalato un problema, quando, e l’inizio dell’indirizzo di rete. Mai ciò che hai scritto.",
+      "until": "{years} anni"
+    }
+  },
+  "cookies": {
+    "title": "Cookie",
+    "text": "Solo ciò che serve al sito: la tua sessione e la tua lingua. Nessun tracciatore, quindi nessun banner. Il calcolo delle crocchette non viene salvato: le tue risposte restano nella scheda del browser."
+  },
+  "rights": {
+    "title": "I tuoi diritti",
+    "text": "Per vedere, correggere o cancellare ciò che abbiamo su di te, scrivi a {email}."
+  }
 }
