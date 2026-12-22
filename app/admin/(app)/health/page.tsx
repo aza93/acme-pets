@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { PageHeader, Panel, StatCard, Badge, TableScroll } from '@/app/admin/_components/ui';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
-import { parisDateTimeFull, formatRelative } from '@/app/admin/_components/format';
+import { formatAdminDate, formatRelative } from '@/lib/admin/format';
 import { getCronHealth, type CronHealthStatus } from '@/lib/admin/cron-health';
 import { COUNTED_USER } from '@/lib/admin/stats-scope';
 import { EMAIL_DLQ_MAX_ATTEMPTS } from '@/lib/email/types';
+import { RETENTION_DAYS } from '@/lib/retention';
 
 // "A dead channel shows at a glance, without reading a log."
 //
@@ -75,7 +76,7 @@ function ChannelRow({
   staleAfterDays: number;
   /** Channels whose signal is BAD news (failures): silence is the good state
    *  and a recent event is the alarm. Without it the failure row went GREEN
-   *  precisely when emails were failing (review 28/08). */
+   *  precisely when emails were failing. */
   silenceIsGood?: boolean;
 }) {
   const help = useTranslations('adminControlHelp');
@@ -92,22 +93,22 @@ function ChannelRow({
         ? 'danger'
         : 'success';
   return (
-    <tr className="border-t border-white/5">
-      <td className="px-4 py-3">
+    <tr>
+      <td>
         <p className="font-medium text-zinc-100">
           {name}
           <InfoTip text={<>{explanation}<span className="mt-3 block">{help('health.channelVolume')}</span><span className="mt-3 block">{help('health.channelState', { days: staleAfterDays })}</span></>} label={`Explanation: ${name}`} />
         </p>
       </td>
-      <td className="px-4 py-3 text-zinc-300">{volume}</td>
-      <td className="px-4 py-3 text-zinc-400">
+      <td data-label="Over 7 days" className="text-zinc-300">{volume}</td>
+      <td data-label="Last signal" className="text-zinc-400">
         {lastAt ? (
-          <span title={parisDateTimeFull(lastAt)}>{formatRelative(lastAt)}</span>
+          <span title={formatAdminDate(lastAt)}>{formatRelative(lastAt)}</span>
         ) : (
           <span className="text-zinc-500">never</span>
         )}
       </td>
-      <td className="px-4 py-3">
+      <td data-label="State">
         <Badge tone={tone}>
           {silenceIsGood
             ? days === null || days > staleAfterDays
@@ -155,8 +156,7 @@ export default async function AdminHealthPage() {
     prisma.auditLog.findFirst({ where: { action: { in: ['email.failed', 'email.queued_dlq'] } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.auditLog.count({ where: { action: { in: ['email.failed', 'email.queued_dlq'] }, createdAt: { gte: since } } }),
     // Same scope as every other admin figure: counting WITHOUT the statistics
-    // exclusion made this page contradict two other screens by a handful of
-    // signups (review 28/08).
+    // exclusion made this page contradict two other screens by a few sign-ups.
     prisma.user.findFirst({ where: COUNTED_USER, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.user.count({ where: { createdAt: { gte: since }, ...COUNTED_USER } }),
   ]);
@@ -182,8 +182,7 @@ export default async function AdminHealthPage() {
         <StatCard
           label="Stopped jobs"
           value={brokenCrons.length}
-          hint={brokenCrons.length ? undefined : 'Every scheduled job ran on time'}
-          footer={brokenCrons.length > 0 ? <details className="admin-disclosure"><summary>{help('health.broken')}</summary><ul className="admin-disclosure-content space-y-2">{brokenCrons.map((cron) => <li key={cron.slug}>{cron.label}</li>)}</ul></details> : undefined}
+          hint={brokenCrons.map((cron) => cron.label).join(', ') || 'Every scheduled job ran on time'}
           info="A job is called stopped when it left NO trace for longer than its tolerance (1.5 hours for an hourly job, 26 hours for a daily one, 8 days for a weekly one). It is the only way to notice a job that no longer runs at all: it raises no error, it simply stops producing anything."
         />
         <StatCard
@@ -195,7 +194,7 @@ export default async function AdminHealthPage() {
               : 'Nothing to send again'
           }
           footer={emailDlqGivenUp > 0 ? `${emailDlqGivenUp} given up after ${EMAIL_DLQ_MAX_ATTEMPTS} tries` : undefined}
-          info={operationsHelp('emailDlqRetryHelp')}
+          info={operationsHelp('emailDlqRetryHelp', { tries: EMAIL_DLQ_MAX_ATTEMPTS, days: RETENTION_DAYS.abandonedMail })}
         />
       </div>
 
@@ -210,40 +209,42 @@ export default async function AdminHealthPage() {
           </h2>
           <p className="text-xs text-zinc-500">{crons.length} jobs over 7 days</p>
         </div>
-        <TableScroll>
-          <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-zinc-500">
+        <TableScroll label="Scheduled jobs">
+          <table>
+            <thead>
               <tr>
-                <th className="px-4 py-2 font-medium">Job</th>
-                <th className="px-4 py-2 font-medium">Frequency<InfoTip text={help('health.cronCadence')} /></th>
-                <th className="px-4 py-2 font-medium">Last run<InfoTip text={help('health.lastRun')} /></th>
-                <th className="px-4 py-2 font-medium">Runs (7 d)<InfoTip text={help('health.cronRuns')} /></th>
-                <th className="px-4 py-2 font-medium">State</th>
+                <th>Job</th>
+                <th>Frequency</th>
+                <th>Last run</th>
+                <th>Runs (7 d)</th>
+                <th>State</th>
               </tr>
             </thead>
             <tbody>
               {crons.map((cron) => (
-                <tr key={cron.slug} className="border-t border-white/5">
-                  <td className="px-4 py-3">
+                <tr key={cron.slug}>
+                  <td>
                     <p className="font-medium text-zinc-100">{cron.label}</p>
                     <p className="text-xs text-zinc-500">{cron.slug}</p>
                   </td>
-                  <td className="px-4 py-3 text-zinc-400">{cron.cadence}</td>
-                  <td className="px-4 py-3 text-zinc-300">
+                  <td data-label="Frequency" className="text-zinc-400">{cron.cadence}</td>
+                  <td data-label="Last run" className="text-zinc-300">
                     {cron.lastRunAt ? (
-                      <span title={parisDateTimeFull(cron.lastRunAt)}>{formatRelative(cron.lastRunAt)}</span>
+                      <span title={formatAdminDate(cron.lastRunAt)}>{formatRelative(cron.lastRunAt)}</span>
                     ) : (
                       <span className="text-zinc-500">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 tabular-nums text-zinc-300">
-                    {cron.unscheduled ? '—' : cron.runs7d}
-                    {cron.failedRuns7d > 0 && (
-                      <span className="ml-2 text-xs text-amber-400">{cron.failedRuns7d} with failures</span>
-                    )}
+                  <td data-label="Runs (7 d)" className="text-zinc-300">
+                    <span>
+                      {cron.unscheduled ? '—' : cron.runs7d}
+                      {cron.failedRuns7d > 0 && (
+                        <span className="ml-2 text-xs text-amber-400">{cron.failedRuns7d} with failures</span>
+                      )}
+                    </span>
                   </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex items-center"><Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge><InfoTip label={cron.label} text={<>{help('health.cronState')}<span className="mt-2 block">{cron.lastRunAt ? parisDateTimeFull(cron.lastRunAt) : '—'}</span></>} /></span>
+                  <td data-label="State">
+                    <span className="inline-flex items-center"><Badge tone={STATUS_TONE[cron.status]}>{STATUS_LABEL[cron.status]}</Badge><InfoTip label={cron.label} text={<>{help('health.cronState')}<span className="mt-2 block">{cron.lastRunAt ? formatAdminDate(cron.lastRunAt) : '—'}</span></>} /></span>
                   </td>
                 </tr>
               ))}
@@ -272,14 +273,14 @@ export default async function AdminHealthPage() {
             />
           </h2>
         </div>
-        <TableScroll>
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-zinc-500">
+        <TableScroll label="Channels">
+          <table>
+            <thead>
               <tr>
-                <th className="px-4 py-2 font-medium">Channel</th>
-                <th className="px-4 py-2 font-medium">Over 7 days<InfoTip text={help('health.channelVolume')} /></th>
-                <th className="px-4 py-2 font-medium">Last signal<InfoTip text={help('health.channelLast')} /></th>
-                <th className="px-4 py-2 font-medium">State</th>
+                <th>Channel</th>
+                <th>Over 7 days</th>
+                <th>Last signal</th>
+                <th>State</th>
               </tr>
             </thead>
             <tbody>

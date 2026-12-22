@@ -1,7 +1,7 @@
-// Cron (vercel.json): "30 7 * * *" — daily inside the Paris send window.
-// Retries queued failed emails. `nextRetryAt` keeps the fine-grained backoff
-// schedule so higher-frequency plans can pick it up sooner, but on Hobby the
-// actual polling cadence is once per day.
+// Cron (vercel.json): "30 7 * * *" — every morning, at an hour when a mail may
+// arrive. Retries the e-mails that failed. `nextRetryAt` is finer than the job,
+// which the hosting plan starts once a day: started more often, it would pick
+// them up sooner with no change here.
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { verifyCronSecret } from '@/lib/api/withCron';
@@ -16,13 +16,11 @@ import { EMAIL_DLQ_MAX_ATTEMPTS, EMAIL_DLQ_TRANSIENT_BACKOFF_DEFER_MS } from '@/
 
 export const dynamic = 'force-dynamic';
 
-// How many DLQ rows we try per run. The cron is daily on Hobby, so keep the
-// batch bounded while still draining a moderate backlog.
+// How many rows one run tries: it has to end before the platform stops it.
 const BATCH_SIZE = 50;
 
-// Exponential backoff schedule between retries (minutes): 15m, 1h, 4h, 12h, 24h.
-// The timestamps remain precise even if the Hobby cron only polls daily.
-const BACKOFF_MINUTES = [15, 60, 240, 720, 1440];
+// Minutes before the next try. The fifth failure has none: the mail is given up.
+const BACKOFF_MINUTES = [15, 60, 240, 720];
 // Longer than a run can last (300 s), so no other run takes a row while it is
 // being sent. Short enough that a run killed before the send only delays the
 // mail to the next one: at 60 days, that mail was lost and nothing said so.
@@ -191,7 +189,7 @@ export async function GET(request: NextRequest) {
         }
         // The row is dropped either way — a permanently bounced address will
         // never take this message, and keeping it would burn a retry slot every
-        // run until maxAttempts. But it is NOT a resend, so it stays out of the
+        // run until the last one. But it is NOT a resend, so it stays out of the
         // `sent` figure the health panel reads.
         if (!outcome.sent) {
           suppressed++;
@@ -207,7 +205,7 @@ export async function GET(request: NextRequest) {
         const nextAttempts = entry.attempts + 1;
         const errMessage = error instanceof Error ? error.message : String(error);
 
-        if (nextAttempts >= entry.maxAttempts) {
+        if (nextAttempts >= EMAIL_DLQ_MAX_ATTEMPTS) {
           await prisma.emailDeadLetter.updateMany({
             where,
             data: {
@@ -235,7 +233,7 @@ export async function GET(request: NextRequest) {
             },
           });
           failed++;
-          logger.warn('CRON:email-dlq', `Retry ${nextAttempts}/${entry.maxAttempts} failed for ${entry.id}, next at ${nextRetryAt.toISOString()}`);
+          logger.warn('CRON:email-dlq', `Retry ${nextAttempts}/${EMAIL_DLQ_MAX_ATTEMPTS} failed for ${entry.id}, next at ${nextRetryAt.toISOString()}`);
         }
       }
     }

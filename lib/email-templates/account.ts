@@ -1,6 +1,6 @@
 import { PRODUCT_NAME } from '@/constants/brand';
 import type { AppLocale } from '@/lib/locales';
-import { EMAIL_FONT_STACK, EMAIL_FOOTER, renderEmailCta, renderEmailShell } from './layout';
+import { EMAIL_FONT_STACK, emailFooter, emailHeading, renderEmailCta, renderEmailShell } from './layout';
 
 interface MailCopy {
   subject: string;
@@ -105,7 +105,8 @@ const ACCOUNT_EXISTS: Record<AppLocale, MailCopy> = {
   },
 };
 
-// The button does not work in every mail client: the same link again, plain.
+// The button does not work in every mail client, and this mail is the only way
+// to open the account: the same link again, plain.
 const PLAIN_LINK: Record<AppLocale, string> = {
   fr: 'Ouvrir le lien dans votre navigateur',
   en: 'Open the link in your browser',
@@ -114,8 +115,8 @@ const PLAIN_LINK: Record<AppLocale, string> = {
   pt: 'Abrir a ligação no navegador',
 };
 
-function render(copy: MailCopy, lang: AppLocale, url: string, days: number): { subject: string; html: string } {
-  const fill = (text: string) => text.replaceAll('{product}', PRODUCT_NAME).replaceAll('{days}', String(days));
+function render(copy: MailCopy, lang: AppLocale, url: string, options: { days?: number; plainLink?: string } = {}): { subject: string; html: string } {
+  const fill = (text: string) => text.replaceAll('{product}', PRODUCT_NAME).replaceAll('{days}', String(options.days));
   const quiet = `color: #6b7280; font-family: ${EMAIL_FONT_STACK}; font-size: 13px; line-height: 1.6;`;
   return {
     subject: fill(copy.subject),
@@ -123,21 +124,16 @@ function render(copy: MailCopy, lang: AppLocale, url: string, days: number): { s
       lang,
       title: fill(copy.title),
       bodyHtml: `
-              <h1 style="margin: 0 0 12px 0; color: #16181d; font-family: ${EMAIL_FONT_STACK}; font-size: 21px; font-weight: 650; letter-spacing: -0.2px;">
-                ${fill(copy.title)}
-              </h1>
+              ${emailHeading(fill(copy.title))}
               ${copy.paragraphs.map((text) => `
               <p style="margin: 0 0 10px 0; color: #5b6069; font-family: ${EMAIL_FONT_STACK}; font-size: 14.5px; line-height: 1.7;">${fill(text)}</p>`).join('')}
               ${renderEmailCta(url, copy.cta)}
               <p style="margin: 18px 0 0 0; ${quiet}">${fill(copy.note)}</p>`,
-      smallPrintHtml: `<a href="${url}" style="${quiet} text-decoration: underline;">${PLAIN_LINK[lang]}</a>`,
-      footerLines: [
-        `${EMAIL_FOOTER[lang].sentBy} <strong style="color: #6b7280;">${PRODUCT_NAME}</strong>`,
-        EMAIL_FOOTER[lang].rights,
-      ],
+      smallPrintHtml: options.plainLink && `<a href="${url}" style="${quiet} text-decoration: underline;">${options.plainLink}</a>`,
+      footerLines: emailFooter(lang),
     }),
   };
 }
 
-export const renderVerificationMail = (lang: AppLocale, url: string, days: number) => render(VERIFICATION[lang], lang, url, days);
-export const renderAccountExistsMail = (lang: AppLocale, url: string) => render(ACCOUNT_EXISTS[lang], lang, url, 0);
+export const renderVerificationMail = (lang: AppLocale, url: string, days: number) => render(VERIFICATION[lang], lang, url, { days, plainLink: PLAIN_LINK[lang] });
+export const renderAccountExistsMail = (lang: AppLocale, url: string) => render(ACCOUNT_EXISTS[lang], lang, url);

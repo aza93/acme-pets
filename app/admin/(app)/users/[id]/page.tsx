@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Field } from '@/app/admin/_components/recordFormat';
 import { Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
 import { formatAdminDate } from '@/lib/admin/format';
+import { languageLabel, planLabel } from '@/lib/admin/user-labels';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import { prisma } from '@/lib/prisma';
 
@@ -34,8 +35,8 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
       <PageHeader title={user.name ?? user.email} description={user.email} />
       <Panel className="p-5">
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Field label="Language" value={user.locale} />
-          <Field label="Plan" value={user.subscription ? `${user.subscription.plan}, ${user.subscription.status}` : null} />
+          <Field label="Language" value={languageLabel(user.locale)} />
+          <Field label="Plan" value={planLabel(user.subscription?.plan, user.subscription?.status)} />
           <Field label="Signed up" value={formatAdminDate(user.createdAt)} />
           <Field label="Last seen" value={formatAdminDate(user.lastSeenAt)} />
           <Field

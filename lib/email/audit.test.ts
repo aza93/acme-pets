@@ -61,7 +61,7 @@ describe('what the audit log keeps of a mail', () => {
   const TOKEN = 'a+b&c';
   const track = (contentMode: 'exact' | 'redacted' | 'hidden') =>
     trackEmailEvent({
-      tracking: { emailType: 'password_reset', userId: 'user-1', contentMode, redactValues: [TOKEN] },
+      tracking: { emailType: 'verification', userId: 'user-1', contentMode, redactValues: [TOKEN] },
       to: 'emma@example.com',
       subject: 'Reset',
       html: `<a href="https://www.example.com/reset?token=${encodeURIComponent(TOKEN)}">a+b&amp;c</a>`,

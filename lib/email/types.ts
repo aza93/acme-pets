@@ -6,10 +6,7 @@ export type EmailTrackingContext = {
   emailType:
     | 'verification'
     | 'account_exists'
-    | 'password_reset'
-    | 'welcome'
     | 'trial_ending'
-    | 'payment_failed'
     | 'bug_report'
     | 'bug_report_received'
     | 'reminders'
@@ -26,8 +23,7 @@ export type EmailTrackingContext = {
   contentRedactionReason?: string;
 };
 
-// Retries of a failed email before it is given up. Same value as the default of
-// EmailDeadLetter.maxAttempts in prisma/schema.prisma.
+// Retries of a failed email before it is given up.
 export const EMAIL_DLQ_MAX_ATTEMPTS = 5;
 
 // How long a pausable email waits when its mailbox keeps bouncing.

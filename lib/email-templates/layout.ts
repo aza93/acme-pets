@@ -12,14 +12,37 @@ export const EMAIL_FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 
 
 const ACCENT = '#ea580c';
 
-/** The two lines at the foot of every customer mail. */
-export const EMAIL_FOOTER = {
+const FOOTER = {
   fr: { sentBy: 'Cet email a été envoyé par', rights: 'Tous droits réservés.' },
   en: { sentBy: 'This email was sent by', rights: 'All rights reserved.' },
   es: { sentBy: 'Este correo ha sido enviado por', rights: 'Todos los derechos reservados.' },
   it: { sentBy: 'Questa email è stata inviata da', rights: 'Tutti i diritti riservati.' },
   pt: { sentBy: 'Este email foi enviado por', rights: 'Todos os direitos reservados.' },
 } as const;
+
+/** The two lines at the foot of every mail. */
+export function emailFooter(lang: keyof typeof FOOTER): string[] {
+  return [
+    `${FOOTER[lang].sentBy} <strong style="color: #6b7280;">${PRODUCT_NAME}</strong>`,
+    `© ${new Date().getFullYear()} ${PRODUCT_NAME}. ${FOOTER[lang].rights}`,
+  ];
+}
+
+/** A title, as every mail shows it. */
+export const emailHeading = (html: string) => `
+              <h1 style="margin: 0 0 12px 0; color: #16181d; font-family: ${EMAIL_FONT_STACK}; font-size: 21px; font-weight: 650; letter-spacing: -0.2px;">
+                ${html}
+              </h1>`;
+
+/** A box of details, aligned left under the centered text. */
+export const emailBox = (html: string) => `
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 20px; background-color: #faf9f6; border: 1px solid #eeece7; border-radius: 12px;">
+                <tr>
+                  <td align="left" style="padding: 16px 20px; text-align: left; color: #16181d; font-family: ${EMAIL_FONT_STACK}; font-size: 14px; line-height: 1.7; word-break: break-word;">
+                    ${html}
+                  </td>
+                </tr>
+              </table>`;
 
 // Email clients disagree far more on CSS margins and text alignment than on
 // padding and the equivalent presentational HTML attributes. Templates keep
@@ -71,7 +94,7 @@ function replaceMarginWithPadding(attributes: string): string {
 /** Bulletproof CTA button (VML fallback for Outlook desktop). */
 export function renderEmailCta(href: string, label: string): string {
   // Attribute context: a quote or & in an admin-pasted URL must not leave
-  // the href (review 28/08). Callers pass the RAW url.
+  // the href. Callers pass the RAW url.
   const safeHref = escapeHtml(href);
   return `
               <table role="presentation" cellpadding="0" cellspacing="0" width="100%">

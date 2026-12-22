@@ -1,13 +1,13 @@
 import { getTranslations } from 'next-intl/server';
-import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
-import { formatEmailPreviewReason, getEmailPreviewState } from '@/lib/email-audit';
-import { PageHeader, Panel, Badge } from '@/app/admin/_components/ui';
+import { getEmailPreview } from '@/lib/email-audit';
+import { BackLink, Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
 import { labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
-import { emailTypeLabel } from '@/lib/admin/user-labels';
+import { ownLabel } from '@/lib/admin/labels';
+import { EMAIL_STATUS_LABELS, emailTypeLabel, languageLabel } from '@/lib/admin/user-labels';
 
 function getMetadataString(metadata: unknown, key: string): string | null {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
@@ -44,8 +44,7 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
     notFound();
   }
 
-  // The account may have been erased since: "Open the user" then led
-  // to a 404 (review 28/08).
+  // The account may have been erased since: "Open the user" then led to a 404.
   const targetStillExists = auditLog.userId
     ? (await prisma.user.findUnique({ where: { id: auditLog.userId }, select: { id: true } })) !== null
     : false;
@@ -56,39 +55,25 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
   const status = getMetadataString(auditLog.metadata, 'status');
   const to = getMetadataString(auditLog.metadata, 'to');
   const error = getMetadataString(auditLog.metadata, 'error');
-  const previewState = getEmailPreviewState(auditLog.metadata);
-  const previewReason = formatEmailPreviewReason(previewState.reason);
+  const preview = getEmailPreview(auditLog.metadata);
 
-  if (!previewState.html && !previewReason && !error) {
+  if (!preview.html && !preview.reason && !error) {
     notFound();
   }
 
   return (
     <>
+      <BackLink href="/admin/audit-logs">Back to the audit log</BackLink>
       <PageHeader
         title={subject ?? 'E-mail content'}
-        info="Preview of what was sent. One-time links are masked automatically."
+        info={help('emailPreview')}
       />
 
-      <div className="mb-4">
-        <Link href="/admin/audit-logs" className="text-xs text-zinc-400 hover:text-orange-300">
-          ← Back to the audit log
-        </Link>
-      </div>
-
-      <div className="flex flex-wrap gap-3 mb-6 text-xs text-zinc-400">
+      <div className="mb-6 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
         <Badge tone={toneForAction(auditLog.action)}>{labelForAction(auditLog.action)}</Badge>
-        <Badge tone={previewState.mode === 'exact' ? 'success' : previewState.mode === 'redacted' ? 'warning' : 'neutral'}>
-          {previewState.mode === 'exact'
-            ? 'exact preview'
-            : previewState.mode === 'redacted'
-              ? 'masked preview'
-              : 'no preview'}
-        </Badge>
-        <InfoTip label={help('explanation')} text={help('emailPreview')} />
-        {emailType && <span>Kind: {emailTypeLabel(emailType)}</span>}
-        {locale && <span>Language: {locale}</span>}
-        {status && <span>Status: {status} <InfoTip label={help('explanation')} text={help('filterStatus')} /></span>}
+        {emailType && <span>{emailTypeLabel(emailType)}</span>}
+        {locale && <span>Language: {languageLabel(locale)}</span>}
+        {status && <span>State: {ownLabel(EMAIL_STATUS_LABELS, status, status)}</span>}
         {to && <span>Recipient: {to}</span>}
         {auditLog.userId && targetStillExists && (
           <Link href={`/admin/users/${auditLog.userId}`} className="text-orange-300 hover:text-orange-200">
@@ -106,18 +91,18 @@ export default async function AdminEmailPreviewPage({ params }: Props) {
         </Panel>
       )}
 
-      {previewReason && (
+      {preview.reason && (
         <Panel className="p-4 mb-4">
-          <p className="text-sm text-amber-200">{previewReason}</p>
+          <p className="text-sm text-amber-200">{preview.reason}</p>
         </Panel>
       )}
 
-      {previewState.html ? (
+      {preview.html ? (
         <Panel className="overflow-hidden">
           <iframe
             title={subject ?? 'E-mail preview'}
-            srcDoc={previewState.html}
-            className="w-full min-h-[900px] bg-white"
+            srcDoc={preview.html}
+            className="w-full min-h-[640px] bg-white"
             sandbox=""
           />
         </Panel>

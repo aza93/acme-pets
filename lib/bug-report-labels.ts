@@ -1,6 +1,6 @@
 // Labels and badge tones for bug reports. The Prisma enum value stays
-// the canonical one in the database — this mapping only drives what operators
-// see in the admin, exactly like ACTION_LABELS does for audit actions.
+// the canonical one in the database: this mapping only drives what the team
+// reads, in the admin and in the e-mail that announces a report.
 //
 // Both the list (/admin/bug-reports) and the detail (/admin/bug-reports/[id])
 // render the same two badges for the same report. They used to carry their own

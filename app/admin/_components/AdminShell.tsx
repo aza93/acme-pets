@@ -61,6 +61,7 @@ export function AdminShell({
                   {href === '/admin/bug-reports' && unseenBugReportsCount > 0 && (
                     <span
                       aria-label={`${unseenBugReportsCount} not opened yet`}
+                      title={`${unseenBugReportsCount} not opened yet`}
                       className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-300/10 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-amber-200 ring-1 ring-amber-300/30"
                     >
                       {unseenBugReportsCount}
@@ -94,6 +95,7 @@ export function AdminShell({
             >
               <Menu aria-hidden="true" className="h-5 w-5" />
             </button>
+            <p className="ml-auto text-xs text-zinc-500">Paris time</p>
             <Link href="/en" className="text-sm text-zinc-400 hover:text-zinc-100">
               Open the site
             </Link>

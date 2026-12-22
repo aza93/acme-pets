@@ -99,6 +99,33 @@ describe('the mails of an account', () => {
   });
 });
 
+describe('the notification to the team', () => {
+  const sent = () => mocks.send.mock.calls[0][0] as { to: string; replyTo: string; html: string };
+
+  it('is answered to the customer, not to ourselves', async () => {
+    await notifyTeam();
+    expect(sent()).toMatchObject({ to: 'support@example.com', replyTo: 'emma@example.com' });
+    expect(sent().html).toContain('http://localhost:4610/admin/bug-reports/abcdef12-0000-4000-8000-000000000000');
+  });
+
+  it('is still answered to them when it leaves from the queue', async () => {
+    mocks.send.mockRejectedValue(new Error('Connection timeout'));
+    const result = expect(notifyTeam()).rejects.toThrow('Connection timeout');
+    await vi.advanceTimersByTimeAsync(4_000);
+    await result;
+    expect(mocks.enqueue.mock.calls[0][0].data).toMatchObject({ replyTo: 'emma@example.com' });
+  });
+
+  it('uses the words of the back office, and shows what the customer typed as text', async () => {
+    await sendBugReportEmail({ ...REPORT, title: '<b>Blank</b>', description: 'Line 1\nLine 2 <img>', severity: 'critical', userEmail: 'emma@example.com', plan: 'premium', subscriptionStatus: 'trialing', locale: 'it' });
+    expect(sent().html).toContain('<strong>Severity:</strong> blocking');
+    expect(sent().html).toContain('<strong>Plan:</strong> Premium, trialing');
+    expect(sent().html).toContain('<strong>Language:</strong> Italian');
+    expect(sent().html).toContain('&lt;b&gt;Blank&lt;/b&gt;');
+    expect(sent().html).toContain('Line 1<br>Line 2 &lt;img&gt;');
+  });
+});
+
 describe('the receipt', () => {
   const sentHtml = () => mocks.send.mock.calls[0][0].html as string;
 

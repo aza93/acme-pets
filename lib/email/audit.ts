@@ -44,16 +44,16 @@ export async function getSuppressionState(
       // A TRANSIENT bounce (full mailbox, temporary provider block) must
       // never block an address for good: the journal keeps the entry for
       // visibility, but only permanent bounces, complaints and provider
-      // suppressions stop future sends. Seen live 08/08: one full Gmail
+      // suppressions stop future sends. Seen live: one full Gmail
       // mailbox on the welcome email would have silently cut a real,
       // Google-signed-in customer off every future email.
       // 'Undetermined' too: Resend could not classify the bounce, so it is
       // not a proof the address is dead — treating it as permanent cut a
-      // customer off every e-mail with no way back (review 28/08).
+      // customer off every e-mail with no way back.
       NOT: NON_BLOCKING_BOUNCE_REASONS.map((reason) => ({ metadata: { path: ['reason'], equals: reason } })),
       // The ADDRESS that bounced, not the whole account: after an e-mail
       // change the new address starts clean, and the old address's hard
-      // bounce must not follow the account (review 28/08).
+      // bounce must not follow the account.
       metadata: { path: ['to'], equals: normalizedTo },
     },
     select: { id: true },
@@ -126,7 +126,7 @@ function redactTrackedContent(content: string, values: string[] | undefined): st
 
   // The body carries the value HTML-escaped (free text from a user) or
   // URL-encoded (a token in a query string): a raw-only match left "O'Brien
-  // & co" in clear inside an "masked preview" (review 28/08).
+  // & co" in clear inside a "masked preview".
   const forms = values
     .filter((value) => value.length > 0)
     .flatMap((value) => [value, escapeHtml(value), encodeURIComponent(value)]);

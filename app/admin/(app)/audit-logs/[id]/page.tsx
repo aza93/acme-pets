@@ -5,13 +5,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { prisma } from '@/lib/prisma';
-import { PageHeader, Panel, Badge } from '@/app/admin/_components/ui';
+import { BackLink, Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
 import { labelForAction, hintForAction, toneForAction } from '@/app/admin/_components/actionLabels';
-import { parisDateTimeFull } from '@/app/admin/_components/format';
-import { SEVERITY_LABELS, STATUS_LABELS } from '@/app/admin/_components/bugReportLabels';
+import { formatAdminDate } from '@/lib/admin/format';
+import { EMAIL_STATUS_LABELS, SIGN_IN_LABELS, emailTypeLabel } from '@/lib/admin/user-labels';
+import { ownLabel } from '@/lib/admin/labels';
+import { SEVERITY_LABELS, STATUS_LABELS } from '@/lib/bug-report-labels';
 import { stringifyMetadata } from '@/app/admin/_components/recordFormat';
 import type { BugReportChanges } from '@/lib/bug-report-constants';
-import { hasEmailPreview } from '@/lib/email-audit';
+import { getEmailPreview } from '@/lib/email-audit';
 
 export const metadata = { title: 'Audit log entry - Admin' };
 
@@ -59,22 +61,36 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
     : null;
 
   const hint = hintForAction(log.action);
-  const details = (log.metadata ?? {}) as { adminEmail?: string; changedFields?: BugReportChanges };
+  const details = (log.metadata ?? {}) as {
+    adminEmail?: string;
+    changedFields?: BugReportChanges;
+    provider?: string;
+    emailType?: string;
+    status?: string;
+    to?: string;
+    subject?: string;
+    error?: string;
+  };
+  const preview = getEmailPreview(log.metadata);
+  // The common fields, in words. The rest is in the metadata below.
+  const facts = ([
+    ['Method', details.provider && ownLabel(SIGN_IN_LABELS, details.provider, details.provider)],
+    ['Subject', details.subject],
+    ['Kind of e-mail', emailTypeLabel(details.emailType)],
+    ['Recipient', details.to],
+    ['State', details.status && ownLabel(EMAIL_STATUS_LABELS, details.status, details.status)],
+    ['Error', details.error],
+  ] satisfies Array<[string, string | null | undefined]>).filter(([, value]) => value);
 
   return (
     <>
+      <BackLink href="/admin/audit-logs">Back to the audit log</BackLink>
       <PageHeader title={labelForAction(log.action)} info={hint ?? 'One entry of the audit log.'} />
-
-      <div className="mb-4">
-        <Link href="/admin/audit-logs" className="text-xs text-zinc-400 hover:text-orange-300">
-          ← Back to the audit log
-        </Link>
-      </div>
 
       <Panel>
         <ul className="divide-y divide-white/5 text-sm">
           <Row label="Date">
-            <span className="font-mono text-xs text-zinc-200">{parisDateTimeFull(log.createdAt)}</span>
+            <span className="text-zinc-200">{formatAdminDate(log.createdAt)}</span>
           </Row>
           <Row label="Action">
             <span className="flex flex-wrap items-center gap-2">
@@ -88,6 +104,11 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
             </Row>
           )}
           {details.changedFields && <ReportChanges {...details.changedFields} />}
+          {facts.map(([label, value]) => (
+            <Row key={label} label={label}>
+              <span className="text-zinc-200 [overflow-wrap:anywhere] sm:text-right">{value}</span>
+            </Row>
+          ))}
           <Row label="User">
             {user ? (
               <Link href={`/admin/users/${user.id}`} className="text-zinc-200 hover:text-orange-300">
@@ -95,36 +116,39 @@ export default async function AuditLogDetailPage({ params }: { params: Promise<{
                 {user.name && <span className="ml-1.5 text-xs text-zinc-500">({user.name})</span>}
               </Link>
             ) : (
-              <span className="text-zinc-600">None (system event or deleted account)</span>
+              <span className="text-zinc-600">{log.userId ? 'Deleted account' : 'No account'}</span>
             )}
           </Row>
-          {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-            hasEmailPreview(log.metadata) && (
-              <Row label="E-mail content">
+          {(preview.html || preview.reason) && (
+            <Row label="E-mail content">
+              {preview.html ? (
                 <Link href={`/admin/audit-logs/${log.id}/email`} className="text-orange-300 hover:text-orange-200">
                   Open the preview →
                 </Link>
-              </Row>
-            )}
+              ) : (
+                <span className="text-zinc-400 sm:text-right">{preview.reason}</span>
+              )}
+            </Row>
+          )}
         </ul>
       </Panel>
 
       <div className="mt-4">
         <Panel>
           <details>
-          <summary className="min-h-11 cursor-pointer px-5 py-4 text-sm font-semibold text-zinc-100">
-            Metadata
-          </summary>
-          <div className="px-5">
-            <InfoTip label={help('explanation')} text={help('auditMetadata')} />
-          </div>
-          {log.metadata ? (
-            <pre className="whitespace-pre-wrap break-all px-5 py-4 font-mono text-[11px] leading-relaxed text-zinc-400">
-              {stringifyMetadata(log.metadata)}
-            </pre>
-          ) : (
-            <p className="px-5 py-4 text-xs text-zinc-600">No metadata on this entry.</p>
-          )}
+            <summary className="min-h-11 cursor-pointer px-5 py-4 text-sm font-semibold text-zinc-100">
+              Metadata
+            </summary>
+            <div className="px-5">
+              <InfoTip label="Explanation: metadata" text={help('auditMetadata')} />
+            </div>
+            {log.metadata ? (
+              <pre className="whitespace-pre-wrap break-all px-5 py-4 font-mono text-[11px] leading-relaxed text-zinc-400">
+                {stringifyMetadata(log.metadata)}
+              </pre>
+            ) : (
+              <p className="px-5 py-4 text-xs text-zinc-600">No metadata on this entry.</p>
+            )}
           </details>
         </Panel>
       </div>

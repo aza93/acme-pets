@@ -15,7 +15,7 @@ export function htmlToPlainText(html: string): string {
     .replace(/<title[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     // A cell boundary is a space, not a paragraph: "Total | 210 EUR" must
-    // stay on one line (review 28/08).
+    // stay on one line.
     .replace(/\s*<\/td>\s*/gi, ' ')
     .replace(/<\/(?:p|h[1-6]|tr|li|div)>/gi, '\n')
     .replace(/<li[^>]*>/gi, '  • ')

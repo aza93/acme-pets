@@ -1,17 +1,19 @@
 import type nodemailer from 'nodemailer';
 import * as Sentry from '@sentry/nextjs';
-import { PRODUCT_NAME } from '@/constants/brand';
 import { buildAdminUrl } from './admin-url';
+import { languageLabel, planLabel } from './admin/user-labels';
 import { auditLog } from './audit';
+import { SEVERITY_LABELS } from './bug-report-labels';
 import { CONTACT_EMAIL_FALLBACK } from './constants';
 import { recordEmailSent } from './email-daily-counter';
 import { renderAccountExistsMail, renderVerificationMail } from './email-templates/account';
 import { escapeHtml } from './email-templates/escape-html';
-import { EMAIL_FONT_STACK, EMAIL_FOOTER, renderEmailShell } from './email-templates/layout';
+import { EMAIL_FONT_STACK, emailBox, emailFooter, emailHeading, renderEmailCta, renderEmailShell } from './email-templates/layout';
 import { htmlToPlainText } from './email-templates/plain-text';
 import { getSuppressionState, isInTransientBounceBackoff, isTransientPausableEmailType, trackEmailEvent } from './email/audit';
 import { transporter } from './email/transport';
 import type { EmailTrackingContext } from './email/types';
+import type { BugReportSeverity } from './generated/prisma/client';
 import { normalizeAppLocale } from './locales';
 import { logger, maskEmail } from './logger';
 import { prisma } from './prisma';
@@ -29,7 +31,6 @@ const SECURITY_EMAIL_TYPES = new Set<EmailTrackingContext['emailType']>([
   // Sent in its place when the address already has an account: if one of the two
   // were held back, "Check your email" would be true for the other only.
   'account_exists',
-  'password_reset',
 ]);
 
 // `skipDlq` opts out of the dead-letter queue when the caller performs its own
@@ -39,10 +40,9 @@ async function sendEmail(to: string, subject: string, html: string, options?: { 
   const text = options?.text || htmlToPlainText(html);
   const tracking = options?.tracking;
 
-  // Security mail (address proof, password reset) is the account owner's only
-  // way back in: a spam complaint on a newsletter must not lock them out of
-  // their own account for good. Marketing and product mail keep honouring the
-  // list.
+  // Security mail is the account owner's only way in: a spam complaint on a
+  // newsletter must not lock them out of their own account for good. Marketing
+  // and product mail keep honouring the list.
   const securityMail = tracking !== undefined && SECURITY_EMAIL_TYPES.has(tracking.emailType);
   const suppression = await getSuppressionState(to);
   if (suppression.suppressed && !securityMail) {
@@ -269,11 +269,12 @@ export async function sendAccountExistsEmail({ to, locale, userId }: { to: strin
   });
 }
 
+/** To the team, in English whatever the language of the customer. */
 export async function sendBugReportEmail(data: {
   id: string;
   title: string;
   description: string;
-  severity: string;
+  severity: BugReportSeverity;
   userEmail: string;
   userName?: string | null;
   pageUrl?: string | null;
@@ -284,37 +285,41 @@ export async function sendBugReportEmail(data: {
   userId?: string | null;
 }) {
   const esc = escapeHtml;
-  const reportUrl = buildAdminUrl(`/admin/bug-reports/${data.id}`);
   const reference = `BUG-${data.id.slice(0, 8).toUpperCase()}`;
   const safeSubjectTitle = data.title.replace(/[\r\n]+/g, ' ').slice(0, 140);
-  const supportEmail = process.env.CONTACT_EMAIL || CONTACT_EMAIL_FALLBACK;
 
-  const html = `
-    <h2>New bug report</h2>
-    <p><strong>Reference:</strong> ${reference}</p>
-    <p><strong>Severity:</strong> ${esc(data.severity)}</p>
-    <p><strong>Customer:</strong> ${esc(data.userEmail)}${data.userName ? ` (${esc(data.userName)})` : ''}</p>
-    <p><strong>Plan:</strong> ${esc(data.plan ?? 'n/a')} · ${esc(data.subscriptionStatus ?? 'n/a')}</p>
-    <p><strong>Language:</strong> ${esc(data.locale ?? 'n/a')}</p>
-    <p><strong>Page:</strong> ${esc(data.pathname ?? data.pageUrl ?? 'n/a')}</p>
-    <p><strong>Title:</strong> ${esc(data.title)}</p>
-    <p><strong>Description:</strong></p>
-    <p>${esc(data.description).replace(/\n/g, '<br>')}</p>
-    <p><em>This form never carries an attachment. To answer, write to the customer's address above or use the back office.</em></p>
-    <p><a href="${esc(reportUrl)}">Open in the back office</a></p>
-  `;
+  // The words of the form and of the back office, never the codes.
+  const details = [
+    ['Severity', SEVERITY_LABELS[data.severity]],
+    ['From', data.userName ? `${data.userName}, ${data.userEmail}` : data.userEmail],
+    ['Plan', planLabel(data.plan, data.subscriptionStatus)],
+    ['Language', languageLabel(data.locale)],
+    ['Page', data.pathname ?? data.pageUrl],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
+
+  const html = renderEmailShell({
+    lang: 'en',
+    title: reference,
+    bodyHtml: `
+              ${emailHeading(esc(data.title))}
+              ${emailBox(details.map(([label, value]) => `<strong>${label}:</strong> ${esc(value)}`).join('<br>'))}
+              ${emailBox(esc(data.description).replace(/\n/g, '<br>'))}
+              ${renderEmailCta(buildAdminUrl(`/admin/bug-reports/${data.id}`), 'Open the report')}
+              <p style="margin: 18px 0 0 0; color: #6b7280; font-family: ${EMAIL_FONT_STACK}; font-size: 13px; line-height: 1.6;">To write to the customer, answer this email.</p>`,
+    footerLines: emailFooter('en'),
+  });
 
   return sendEmail(
-    supportEmail,
+    process.env.CONTACT_EMAIL || CONTACT_EMAIL_FALLBACK,
     `[Bug] ${reference} - ${safeSubjectTitle}`,
     html,
     {
-      replyTo: process.env.EMAIL_REPLY_TO || supportEmail,
+      replyTo: data.userEmail,
       // No skipDlq: when the mail server is down the reporter gets nothing
       // either, so a lost notification would leave the report unread.
       tracking: {
         emailType: 'bug_report',
-        locale: data.locale ?? undefined,
+        locale: 'en',
         userId: data.userId,
         contentMode: 'hidden',
         contentRedactionReason: 'bug_report_contains_user_free_text',
@@ -354,7 +359,7 @@ export async function sendBugReportReceivedEmail(data: {
     en: {
       greeting: name ? `Hello ${name},` : 'Hello,',
       subject: `Report received — ${reference}`,
-      intro: `We received your bug report and thank you for taking the time to describe it.`,
+      intro: `We received your report and thank you for taking the time to describe it.`,
       refLabel: 'Reference:',
       titleLabel: 'Title:',
       followUp: `Our team will get back to you as soon as possible. If you have additional details to share, simply reply to this email and mention the reference ${reference}.`,
@@ -362,8 +367,8 @@ export async function sendBugReportReceivedEmail(data: {
     },
     es: {
       greeting: name ? `Hola ${name},` : 'Hola,',
-      subject: `Informe recibido — ${reference}`,
-      intro: `Hemos recibido tu informe y te agradecemos el tiempo dedicado a describirlo.`,
+      subject: `Mensaje recibido — ${reference}`,
+      intro: `Hemos recibido tu mensaje y te agradecemos el tiempo dedicado a describir el problema.`,
       refLabel: 'Referencia:',
       titleLabel: 'Título:',
       followUp: `Nuestro equipo se pondrá en contacto contigo lo antes posible. Si tienes más detalles que compartir, responde a este correo indicando la referencia ${reference}.`,
@@ -380,8 +385,8 @@ export async function sendBugReportReceivedEmail(data: {
     },
     pt: {
       greeting: name ? `Olá ${name},` : 'Olá,',
-      subject: `Relatório recebido — ${reference}`,
-      intro: `Recebemos o seu relatório e agradecemos o tempo dedicado a descrevê-lo.`,
+      subject: `Mensagem recebida — ${reference}`,
+      intro: `Recebemos a sua mensagem e agradecemos o tempo dedicado a descrever o problema.`,
       refLabel: 'Referência:',
       titleLabel: 'Título:',
       followUp: `A nossa equipa entrará em contacto consigo o mais rapidamente possível. Se tiver mais detalhes para partilhar, basta responder a este email indicando a referência ${reference}.`,
@@ -395,25 +400,13 @@ export async function sendBugReportReceivedEmail(data: {
     lang,
     title: esc(subject),
     bodyHtml: `
-              <h1 style="margin: 0 0 12px 0; color: #16181d; font-family: ${EMAIL_FONT_STACK}; font-size: 21px; font-weight: 650; letter-spacing: -0.2px;">
-                ${esc(subject)}
-              </h1>
+              ${emailHeading(esc(subject))}
               <p style="margin: 0 0 12px 0; color: #5b6069; font-family: ${EMAIL_FONT_STACK}; font-size: 14.5px; line-height: 1.7;">${greeting}</p>
               <p style="margin: 0; color: #5b6069; font-family: ${EMAIL_FONT_STACK}; font-size: 14.5px; line-height: 1.7;">${intro}</p>
-              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 20px; background-color: #faf9f6; border: 1px solid #eeece7; border-radius: 12px;">
-                <tr>
-                  <td align="left" style="padding: 16px 20px; text-align: left; color: #16181d; font-family: ${EMAIL_FONT_STACK}; font-size: 14px; line-height: 1.7;">
-                    <strong>${refLabel}</strong> ${reference}${safeTitle ? `<br>
-                    <strong>${titleLabel}</strong> ${esc(safeTitle)}` : ''}
-                  </td>
-                </tr>
-              </table>
+              ${emailBox(`<strong>${refLabel}</strong> ${reference}${safeTitle ? `<br><strong>${titleLabel}</strong> ${esc(safeTitle)}` : ''}`)}
               <p style="margin: 20px 0 0 0; color: #5b6069; font-family: ${EMAIL_FONT_STACK}; font-size: 14.5px; line-height: 1.7;">${followUp}</p>
               <p style="margin: 14px 0 0 0; color: #6b7280; font-family: ${EMAIL_FONT_STACK}; font-size: 13px; line-height: 1.6;">${noTrack}</p>`,
-    footerLines: [
-      `${EMAIL_FOOTER[lang].sentBy} <strong style="color: #6b7280;">${PRODUCT_NAME}</strong>`,
-      EMAIL_FOOTER[lang].rights,
-    ],
+    footerLines: emailFooter(lang),
   });
 
   return sendEmail(
@@ -428,9 +421,9 @@ export async function sendBugReportReceivedEmail(data: {
       tracking: {
         emailType: 'bug_report_received',
         locale: data.locale ?? undefined,
-        contentMode: 'redacted',
-        redactValues: [reference, safeTitle],
-        contentRedactionReason: 'bug_report_metadata_only',
+        // Their title is in it, and leaves the log before the report does
+        // (lib/retention.ts).
+        contentMode: 'exact',
       },
     },
   );

@@ -26,7 +26,7 @@ const SHEET_MAX_WIDTH_PX = 640;
  *   backdrop or Escape — never by scrolling. The floating variant was
  *   unusable on phones for content-sized details: iOS routes a drag started
  *   on the bubble to the page behind often enough that "close on scroll"
- *   kept eating the gesture (founder 13/08, third report).
+ *   kept eating the gesture.
  */
 export function InfoTip({ text, label: customLabel }: { text: ReactNode; label?: string }) {
   const t = useTranslations('adminUi');

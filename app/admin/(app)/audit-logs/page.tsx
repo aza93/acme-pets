@@ -1,14 +1,16 @@
-import { getTranslations } from 'next-intl/server';
-import { InfoTip } from '@/app/admin/_components/InfoTip';
-import { requireAdminPage } from '@/lib/admin-page-guard';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
-import { Prisma } from '@/lib/generated/prisma/client';
-import { hasEmailPreview } from '@/lib/email-audit';
-import { PageHeader, TableScroll, Panel, Badge, EmptyState } from '@/app/admin/_components/ui';
-import { ACTION_LABELS, labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
-import { formatAdminDate } from '@/lib/admin/format';
 import { AuditLogFilters } from './AuditLogFilters';
+import { ACTION_LABELS, labelForAction, toneForAction } from '@/app/admin/_components/actionLabels';
+import { Badge, EmptyState, PageHeader, Panel, TableScroll } from '@/app/admin/_components/ui';
+import { requireAdminPage } from '@/lib/admin-page-guard';
+import { formatAdminDate } from '@/lib/admin/format';
+import { pageWithin } from '@/lib/admin/pagination';
+import { EMAIL_STATUS_LABELS, EMAIL_TYPE_LABELS, SIGN_IN_LABELS, languageLabel } from '@/lib/admin/user-labels';
+import { getEmailPreview } from '@/lib/email-audit';
+import type { Prisma } from '@/lib/generated/prisma/client';
+import { APP_LOCALES } from '@/lib/locales';
+import { prisma } from '@/lib/prisma';
 
 const PAGE_SIZE = 50;
 
@@ -16,7 +18,6 @@ type SearchParams = Promise<{
   action?: string;
   technical?: string;
   userId?: string;
-  source?: string;
   locale?: string;
   provider?: string;
   emailType?: string;
@@ -58,7 +59,6 @@ function buildFilterQuery(params: {
   action?: string;
   technical?: string;
   userId?: string;
-  source?: string;
   locale?: string;
   provider?: string;
   emailType?: string;
@@ -71,7 +71,6 @@ function buildFilterQuery(params: {
     ...(params.action ? { action: params.action } : {}),
     ...(params.technical ? { technical: params.technical } : {}),
     ...(params.userId ? { userId: params.userId } : {}),
-    ...(params.source ? { source: params.source } : {}),
     ...(params.locale ? { locale: params.locale } : {}),
     ...(params.provider ? { provider: params.provider } : {}),
     ...(params.emailType ? { emailType: params.emailType } : {}),
@@ -82,6 +81,28 @@ function buildFilterQuery(params: {
   };
 }
 
+const EMAIL_ACTIONS = ['email.sent', 'email.failed', 'email.queued_dlq'];
+
+const asOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+type Details = { to?: string; adminEmail?: string; reporterType?: string };
+
+function User({ account, user, details }: { account: string | null; user?: { email: string; name: string | null }; details: Details }): ReactNode {
+  if (user) {
+    return (
+      <>
+        <Link href={`/admin/users/${account}`} className="text-zinc-200 hover:text-orange-300">{user.email}</Link>
+        {user.name && <p className="text-[11px] text-zinc-500">{user.name}</p>}
+      </>
+    );
+  }
+  if (account) return <span className="text-zinc-400">Deleted account</span>;
+  // "Sent to whom?" is answered without opening the row, account or not.
+  const visitor = details.to ?? (details.reporterType === 'public' ? 'A visitor' : null);
+  if (visitor) return <><span className="text-zinc-200">{visitor}</span><p className="text-[11px] text-zinc-500">no account</p></>;
+  return <span className="text-zinc-600">-</span>;
+}
+
 export default async function AdminAuditLogsPage({
   searchParams,
 }: {
@@ -90,20 +111,15 @@ export default async function AdminAuditLogsPage({
   // Page-level authorization: fail before any Prisma read (the (app)
   // layout redirect renders in parallel and does not stop these queries).
   await requireAdminPage();
-  const help = await getTranslations({ locale: 'en', namespace: 'adminOperationsHelp' });
 
   const params = await searchParams;
   const action = (params.action ?? '').trim();
-  // cron.run rows are the heartbeat trail the health page reads — written on
-  // every pass, so they flood this table (a 15-min sweep alone is ~100
-  // rows/day). admin.space_view joined them (founder 27/08): the founder's
-  // own read-only visits filled the first screen of the journal. Hidden by
-  // default; ?technical=1 or filtering on the action itself brings them
-  // back. The rows are always WRITTEN — only the view filters.
-  const TECHNICAL_ACTIONS = ['cron.run', 'admin.space_view'];
+  // One row per run of a scheduled job, which the health page reads: a job that
+  // runs every 15 minutes writes a hundred of them a day. They are always
+  // written; only this list leaves them out, until asked.
+  const TECHNICAL_ACTIONS = ['cron.run'];
   const showTechnical = params.technical === '1' || TECHNICAL_ACTIONS.includes(action);
   const userId = (params.userId ?? '').trim();
-  const source = (params.source ?? '').trim();
   const locale = (params.locale ?? '').trim();
   const provider = (params.provider ?? '').trim();
   const emailType = (params.emailType ?? '').trim();
@@ -117,7 +133,6 @@ export default async function AdminAuditLogsPage({
   const rawDateTo = (params.dateTo ?? '').trim();
   const dateFrom = isIsoDay(rawDateFrom) ? rawDateFrom : '';
   const dateTo = isIsoDay(rawDateTo) ? rawDateTo : '';
-  const page = Math.max(1, Number.parseInt(params.page ?? '1', 10) || 1);
 
   const matchingUsers = userId
     ? await prisma.user.findMany({
@@ -129,26 +144,15 @@ export default async function AdminAuditLogsPage({
           ],
         },
         select: { id: true },
-        // 200, and the count below says when it was truncated: at 50 the
-        // journal quietly dropped matching accounts and printed a total that
-        // did not match what it showed (review 28/08).
+        // A search that finds more accounts than this is too wide to read.
         take: 200,
       })
     : [];
   const matchingUserIds = matchingUsers.map((user) => user.id);
 
   const andFilters: Prisma.AuditLogWhereInput[] = [];
-  if (source) {
-    andFilters.push({ metadata: { path: ['source'], equals: source } });
-  }
   if (locale) {
-    andFilters.push({
-      OR: [
-        { metadata: { path: ['locale'], equals: locale } },
-        { metadata: { path: ['displayedLocale'], equals: locale } },
-        { metadata: { path: ['signupLocale'], equals: locale } },
-      ],
-    });
+    andFilters.push({ metadata: { path: ['locale'], equals: locale } });
   }
   if (provider) {
     andFilters.push({ metadata: { path: ['provider'], equals: provider } });
@@ -163,8 +167,7 @@ export default async function AdminAuditLogsPage({
   const where: Prisma.AuditLogWhereInput = {
     // Filter on the action ASKED FOR, labelled or not: an unknown value used
     // to fall through and render the whole journal, which reads as "the
-    // filter does nothing" (review 28/08). The shape check keeps it a
-    // well-formed action name.
+    // filter does nothing". The shape check keeps it a well-formed action name.
     ...(action && /^[a-z0-9][a-z0-9_]*(\.[a-z0-9_]+)+$/.test(action)
       ? { action }
       : showTechnical
@@ -175,11 +178,6 @@ export default async function AdminAuditLogsPage({
           OR: [
             { userId },
             ...(matchingUserIds.length > 0 ? [{ userId: { in: matchingUserIds } }] : []),
-            // An erased account keeps its trail, with `userId` nulled and only
-            // `formerUserId` left in the metadata. Without this clause, the one
-            // filter that could gather those rows back into a readable story
-            // returned nothing at all.
-            { metadata: { path: ['formerUserId'], equals: userId } },
           ],
         }
       : {}),
@@ -201,27 +199,18 @@ export default async function AdminAuditLogsPage({
   // and it is the surface support reads to answer "did that email actually go
   // out?".
   //
-  // The header count could technically filter on excludedUserIds() +
-  // `userId: { notIn }`, and that is exactly the trap. AuditLog.userId has no
-  // stable meaning: it is the TARGET on 'admin.note.added' or
-  // 'admin.erasure.triggered', the ACTOR on 'admin.invited' or
-  // 'admin.product_news_sent', and it is null on every event fired before the
-  // account existed or after it was erased. So `notIn` would silently mix
-  // "events about an excluded account" with "events performed BY an admin" —
-  // i.e. delete most of the admin trail — while the null rows would survive
-  // untouched. There is no just filter to write here, and a figure that looks
-  // filtered but is not would be worse than a raw one: the count is the number
-  // of rows the table shows, nothing else.
-  const [logs, total] = await Promise.all([
-    prisma.auditLog.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      select: { id: true, action: true, userId: true, metadata: true, createdAt: true },
-    }),
-    prisma.auditLog.count({ where }),
-  ]);
+  // Nor is there a fair way to filter the count: userId is the author of a
+  // sign-in, the target of an admin's change, and empty on what happened
+  // before the account existed.
+  const total = await prisma.auditLog.count({ where });
+  const { page, totalPages } = pageWithin(params.page, total, PAGE_SIZE);
+  const logs = await prisma.auditLog.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+    skip: (page - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+    select: { id: true, action: true, userId: true, metadata: true, createdAt: true },
+  });
   const logUserIds = Array.from(new Set(logs.map((log) => log.userId).filter((value): value is string => !!value)));
   const users = logUserIds.length > 0
     ? await prisma.user.findMany({
@@ -231,33 +220,38 @@ export default async function AdminAuditLogsPage({
     : [];
   const userMap = new Map(users.map((user) => [user.id, user]));
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-
   return (
     <>
       <PageHeader
         title="Audit log"
         description={`${total.toLocaleString('en-GB')} ${total === 1 ? 'event' : 'events'}`}
-        info="Filter by action, e-mail, name, source, language, sign-in method, kind of e-mail or period."
+        info={
+          <>
+            <span className="block">Every event of the app, newest first: a sign-in, an e-mail, a change made by the team.</span>
+            <span className="mt-2 block">The user is the account the event is about, not always the one who acted: a change made by the team names its author under the customer.</span>
+          </>
+        }
       />
 
       <AuditLogFilters
-        initialValues={{ action, userId, source, locale, provider, emailType, status, dateFrom, dateTo }}
+        initialValues={{ action, userId, emailType, status, locale, provider, dateFrom, dateTo }}
         showTechnical={params.technical === '1'}
-        actionOptions={Object.entries(ACTION_LABELS).map(([value, entry]) => ({
-          value,
-          label: entry.label,
-        }))}
+        options={{
+          action: Object.entries(ACTION_LABELS).map(([value, { label }]) => ({ value, label })),
+          emailType: asOptions(EMAIL_TYPE_LABELS),
+          status: asOptions(EMAIL_STATUS_LABELS),
+          locale: APP_LOCALES.map((value) => ({ value, label: languageLabel(value)! })),
+          provider: asOptions(SIGN_IN_LABELS),
+        }}
       />
 
       {!action && (
         <p className="mb-4 text-xs text-zinc-500">
           {showTechnical ? (
             <>
-              Technical rows (scheduled jobs, admin views of a customer space) are shown.{' '}
+              The runs of the scheduled jobs are shown.{' '}
               <Link
-                // Keeps the active filters: the toggle used to reset the whole
-                // view (review 28/08).
+                // Keeps the active filters: this link used to reset the view.
                 href={{ pathname: '/admin/audit-logs', query: { ...params, technical: undefined } }}
                 className="text-orange-300 hover:text-orange-200"
               >
@@ -266,7 +260,7 @@ export default async function AdminAuditLogsPage({
             </>
           ) : (
             <>
-              Technical rows (scheduled jobs, admin views of a customer space) are hidden.{' '}
+              The runs of the scheduled jobs are hidden.{' '}
               <Link
                 href={{ pathname: '/admin/audit-logs', query: { ...params, technical: '1' } }}
                 className="text-orange-300 hover:text-orange-200"
@@ -282,119 +276,46 @@ export default async function AdminAuditLogsPage({
         {logs.length === 0 ? (
           <EmptyState title="No event matches these filters" />
         ) : (
-          <TableScroll>
-            <table className="admin-audit-table w-full min-w-[860px] text-sm">
+          <TableScroll label="Audit log">
+            <table>
               <thead>
-                <tr className="text-[11px] uppercase tracking-wider text-zinc-500 border-b border-white/5">
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Date</th>
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Action</th>
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">User <InfoTip label={help('explanation')} text={help('auditUser')} /></th>
-                  <th className="text-left font-medium px-3 py-3 sm:px-5">Details <InfoTip label={help('explanation')} text={help('auditDetails')} /></th>
+                <tr>
+                  <th>Date</th>
+                  <th>Action</th>
+                  <th>User</th>
+                  <th><span className="sr-only">Preview</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
-                {logs.map((log) => (
-                  <tr key={log.id} className="hover:bg-white/[0.02]">
-                    <td className="px-3 py-3 text-zinc-400 tabular-nums text-xs font-mono sm:px-5">
-                      {formatAdminDate(log.createdAt)}
-                    </td>
-                    <td className="px-3 py-3 sm:px-5">
-                      <div className="flex flex-col items-start gap-0.5">
-                        <Badge tone={toneForAction(log.action)}>{labelForAction(log.action)}</Badge>
-                        {labelForAction(log.action) !== log.action && <code className="text-[10px] leading-3 text-zinc-600 font-mono break-all">{log.action}</code>}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 sm:px-5">
-                      {log.userId ? (() => {
-                        const user = userMap.get(log.userId);
-                        return (
-                          <div className="min-w-0 max-w-[160px] sm:max-w-none">
-                            {user ? (
-                              <Link
-                                href={`/admin/users/${log.userId}`}
-                                className="text-sm text-zinc-200 hover:text-orange-300 break-words block"
-                              >
-                                {user.email}
-                              </Link>
-                            ) : (
-                              // Deleted account: /admin/users/[id] would 404,
-                              // so render plain text instead of a link.
-                              <span className="text-sm text-zinc-200 break-words block">
-                                Deleted account
-                              </span>
-                            )}
-                            <p className="text-[11px] text-zinc-500 break-words">
-                              {user?.name ?? log.userId}
-                            </p>
-                          </div>
-                        );
-                      })() : (() => {
-                        // No account behind the row — but an e-mail row still
-                        // has a RECIPIENT (leads and visitors: addresses
-                        // without an account). Showing metadata.to
-                        // answers "sent to whom?" without opening the detail;
-                        // a bare em dash read as "sent to nobody".
-                        const meta = (log.metadata ?? {}) as Record<string, unknown>;
-                        // Account erased at its owner's request: the row is kept
-                        // but stripped of everything identifying, so the column
-                        // used to read "—" or "[purged-on-erasure]" and the
-                        // whole episode was unreadable. Say what it is, and let
-                        // one click gather the account's remaining trail.
-                        const formerUserId =
-                          typeof meta.formerUserId === 'string' ? meta.formerUserId : null;
-                        if (formerUserId) {
-                          return (
-                            <div className="min-w-0 max-w-[160px] sm:max-w-none">
-                              <Link
-                                href={{
-                                  pathname: '/admin/audit-logs',
-                                  query: buildFilterQuery({ userId: formerUserId }),
-                                }}
-                                className="block break-words text-sm text-zinc-200 hover:text-orange-300"
-                              >
-                                Deleted account
-                              </Link>
-                              <p className="text-[11px] text-zinc-500 break-words">
-                                erased on request, {formerUserId.slice(0, 8)}
-                              </p>
-                            </div>
-                          );
-                        }
-                        const to = typeof meta.to === 'string' ? meta.to : null;
-                        return to ? (
-                          <div className="min-w-0 max-w-[160px] sm:max-w-none">
-                            <span className="block break-words text-sm text-zinc-200">{to}</span>
-                            <p className="text-[11px] text-zinc-500">no account (e-mail only)</p>
-                          </div>
-                        ) : (
-                          <span className="text-zinc-600 text-xs">—</span>
-                        );
-                      })()}
-                    </td>
-                    {/* Raw metadata JSON is deliberately NOT shown in the list
-                        (it dwarfed every other column) — the detail page
-                        renders it in full. */}
-                    <td className="px-3 py-3 sm:px-5">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                          href={`/admin/audit-logs/${log.id}`}
-                          className="inline-flex text-xs text-zinc-400 hover:text-orange-300"
-                        >
-                          Details →
+              <tbody>
+                {logs.map((log) => {
+                  const user = log.userId ? userMap.get(log.userId) : undefined;
+                  const details = (log.metadata ?? {}) as Details;
+                  return (
+                    <tr key={log.id} className="admin-row-link">
+                      <td data-label="Date" className="whitespace-nowrap text-xs text-zinc-400">
+                        {formatAdminDate(log.createdAt)}
+                      </td>
+                      <td data-label="Action">
+                        <Link href={`/admin/audit-logs/${log.id}`} className="admin-row-target">
+                          <Badge tone={toneForAction(log.action)}>{labelForAction(log.action)}</Badge>
                         </Link>
-                        {(log.action === 'email.sent' || log.action === 'email.failed' || log.action === 'email.queued_dlq') &&
-                          hasEmailPreview(log.metadata) && (
-                            <Link
-                              href={`/admin/audit-logs/${log.id}/email`}
-                              className="inline-flex text-xs text-orange-300 hover:text-orange-200"
-                            >
-                              E-mail preview
-                            </Link>
-                          )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td data-label="User">
+                        <User account={log.userId} user={user} details={details} />
+                        {details.adminEmail && <p className="text-[11px] text-zinc-500">by {details.adminEmail}</p>}
+                      </td>
+                      {EMAIL_ACTIONS.includes(log.action) && getEmailPreview(log.metadata).html ? (
+                        <td data-label="E-mail">
+                          <Link href={`/admin/audit-logs/${log.id}/email`} className="whitespace-nowrap text-xs text-orange-300 hover:text-orange-200">
+                            E-mail preview
+                          </Link>
+                        </td>
+                      ) : (
+                        <td />
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </TableScroll>
@@ -411,7 +332,7 @@ export default async function AdminAuditLogsPage({
               <Link
                 href={{
                   pathname: '/admin/audit-logs',
-                  query: buildFilterQuery({ action, technical: showTechnical ? '1' : undefined, userId, source, locale, provider, emailType, status, dateFrom, dateTo, page: page - 1 }),
+                  query: buildFilterQuery({ action, technical: showTechnical ? '1' : undefined, userId, locale, provider, emailType, status, dateFrom, dateTo, page: page - 1 }),
                 }}
                 className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-200"
               >
@@ -422,7 +343,7 @@ export default async function AdminAuditLogsPage({
               <Link
                 href={{
                   pathname: '/admin/audit-logs',
-                  query: buildFilterQuery({ action, technical: showTechnical ? '1' : undefined, userId, source, locale, provider, emailType, status, dateFrom, dateTo, page: page + 1 }),
+                  query: buildFilterQuery({ action, technical: showTechnical ? '1' : undefined, userId, locale, provider, emailType, status, dateFrom, dateTo, page: page + 1 }),
                 }}
                 className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-xs text-zinc-200"
               >

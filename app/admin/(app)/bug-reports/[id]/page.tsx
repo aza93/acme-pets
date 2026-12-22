@@ -1,32 +1,29 @@
+import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { InfoTip } from '@/app/admin/_components/InfoTip';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Prisma } from '@/lib/generated/prisma/client';
-import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
+import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/lib/bug-report-labels';
+import { languageLabel, planLabel } from '@/lib/admin/user-labels';
 import { Field } from '@/app/admin/_components/recordFormat';
-import { ChevronLeft, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { prisma } from '@/lib/prisma';
-import { Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
+import { BackLink, Badge, PageHeader, Panel } from '@/app/admin/_components/ui';
 import { formatAdminDate } from '@/lib/admin/format';
+import { RETENTION_DAYS } from '@/lib/retention';
 import { BugReportActions } from './BugReportActions';
 import { BugReportSeenMarker } from './BugReportSeenMarker';
 
 type Params = Promise<{ id: string }>;
 
-function TextBlock({ title, children }: { title: string; children: React.ReactNode }) {
+function TextBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-white/5 bg-white/[0.02] p-4">
       <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-zinc-500">{title}</p>
       <div className="whitespace-pre-wrap break-words text-sm leading-6 text-zinc-200">{children || '-'}</div>
     </div>
   );
-}
-
-function formatMetadata(metadata: Prisma.JsonValue | null): string {
-  if (!metadata) return '-';
-  return JSON.stringify(metadata, null, 2);
 }
 
 export default async function AdminBugReportDetailPage({
@@ -47,7 +44,6 @@ export default async function AdminBugReportDetailPage({
         select: {
           id: true,
           email: true,
-          name: true,
           locale: true,
           subscription: {
             select: {
@@ -65,16 +61,28 @@ export default async function AdminBugReportDetailPage({
   }
 
   const reference = `BUG-${report.id.slice(0, 8).toUpperCase()}`;
+  const context = ([
+    ['Page', report.pageUrl ? (
+      // Anyone can send any address: the link shows the one it opens.
+      <a key="page" href={report.pageUrl} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 break-all text-orange-300 hover:text-orange-200">
+        {report.pageUrl}
+        <ExternalLink aria-hidden="true" className="h-3 w-3 shrink-0" />
+      </a>
+    ) : report.pathname],
+    ['Browser', report.userAgent],
+    ['Window size', report.viewportWidth && report.viewportHeight ? `${report.viewportWidth} × ${report.viewportHeight}` : null],
+    ['Theme', report.colorScheme],
+    ['Language', languageLabel(report.locale)],
+    ['Time zone', report.timezone],
+    ['Plan at that moment', planLabel(report.planSnapshot, report.subscriptionStatusSnapshot)],
+    ['App version', report.appVersion],
+  ] satisfies Array<[string, ReactNode]>).filter(([, value]) => value);
 
   return (
     <>
       <BugReportSeenMarker reportId={report.id} alreadySeen={!!report.adminSeenAt} />
 
-      <Link href="/admin/bug-reports" className="mb-6 inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-zinc-100">
-        <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-        Back to bug reports
-      </Link>
-
+      <BackLink href="/admin/bug-reports">Back to bug reports</BackLink>
       <PageHeader
         title={report.title}
         description={`${reference}, reported on ${formatAdminDate(report.createdAt)}`}
@@ -86,97 +94,75 @@ export default async function AdminBugReportDetailPage({
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-4">
-          <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">What the customer wrote</h2>
-            <div className="space-y-3">
-              <TextBlock title="Description">{report.description}</TextBlock>
-              <TextBlock title="Steps to reproduce">{report.stepsToReproduce}</TextBlock>
+      {/* On a phone the triage comes right after the message; on a computer it
+          stands beside the whole report. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:grid-rows-[auto_1fr]">
+        <Panel className="p-5">
+          <h2 className="mb-4 text-sm font-semibold text-zinc-100">What the customer wrote</h2>
+          <div className="space-y-3">
+            <TextBlock title="Description">{report.description}</TextBlock>
+            {report.stepsToReproduce && <TextBlock title="Steps to reproduce">{report.stepsToReproduce}</TextBlock>}
+            {(report.expectedBehavior || report.actualBehavior) && (
               <div className="grid gap-3 md:grid-cols-2">
                 <TextBlock title="Expected result">{report.expectedBehavior}</TextBlock>
                 <TextBlock title="Actual result">{report.actualBehavior}</TextBlock>
               </div>
-            </div>
-          </Panel>
+            )}
+          </div>
+        </Panel>
 
-          <Panel className="px-5 py-2">
-            <details>
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-zinc-100">Technical context</summary>
-            <InfoTip label={help('explanation')} text={help('bugTechnical')} />
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field
-                label="Page"
-                value={report.pageUrl ? (
-                  // Anyone can send any address: the link shows the one it opens.
-                  <a href={report.pageUrl} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 break-all text-orange-300 hover:text-orange-200">
-                    {report.pageUrl}
-                    <ExternalLink aria-hidden="true" className="h-3 w-3 shrink-0" />
-                  </a>
-                ) : report.pathname}
-              />
-              <Field label="Context included" value={report.contextIncluded ? 'yes' : 'no'} />
-              <Field label="Attachments" value="not accepted by the API" />
-              <Field label="Language" value={report.locale} />
-              <Field label="Theme" value={report.colorScheme} />
-              <Field label="Window size" value={report.viewportWidth && report.viewportHeight ? `${report.viewportWidth} × ${report.viewportHeight}` : null} />
-              <Field label="Time zone" value={report.timezone} />
-              <Field label="Browser" value={report.userAgent} />
-              <Field label="App version" value={report.appVersion} />
-              <Field label="Sentry event" value={report.sentryEventId} />
-              <Field label="Plan at that moment" value={[report.planSnapshot, report.subscriptionStatusSnapshot].filter(Boolean).join(' · ')} />
-            </div>
-
-            <div className="mt-4">
-              <p className="mb-1 text-[10px] uppercase tracking-wider text-zinc-500">Metadata</p>
-              <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-white/5 bg-zinc-950/60 p-3 text-[11px] leading-5 text-zinc-400">
-                {formatMetadata(report.metadata)}
-              </pre>
-            </div>
-            </details>
-          </Panel>
-        </div>
+        <Panel className="p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <h2 className="mb-4 text-sm font-semibold text-zinc-100">Triage <InfoTip label="Explanation: triage" text={<><span className="block">{help('bugStatus')}</span><span className="mt-2 block">{help('bugSeverity')}</span></>} /></h2>
+          <BugReportActions
+            reportId={report.id}
+            initialStatus={report.status}
+            initialSeverity={report.severity}
+            initialAdminNote={report.adminNote ?? ''}
+          />
+        </Panel>
 
         <div className="space-y-4">
           <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Triage <InfoTip label={help('explanation')} text={help('bugStatus') + ' ' + help('bugSeverity')} /></h2>
-            <BugReportActions
-              reportId={report.id}
-              initialStatus={report.status}
-              initialSeverity={report.severity}
-              initialAdminNote={report.adminNote ?? ''}
-            />
+            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Technical context <InfoTip label="Explanation: technical context" text={help('bugTechnical')} /></h2>
+            {report.contextIncluded ? (
+              <div className="grid gap-4 md:grid-cols-2">
+                {context.map(([label, value]) => <Field key={label} label={label} value={value} />)}
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-400">The customer chose to send the message only.</p>
+            )}
           </Panel>
 
-          <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">User</h2>
-            <div className="space-y-4">
-              <Field
-                label="Account"
-                value={report.userId ? (
-                  <Link href={`/admin/users/${report.userId}`} className="text-orange-300 hover:text-orange-200">
-                    {report.emailSnapshot}
-                  </Link>
-                ) : (
-                  `${report.emailSnapshot} (no account)`
-                )}
-              />
-              <Field label="Name in the report" value={report.nameSnapshot} />
-              <Field label="Name today" value={report.user ? report.user.name : null} />
-              <Field label="Language today" value={report.user?.locale} />
-              <Field label="Plan today" value={report.user ? [report.user.subscription?.plan, report.user.subscription?.status].filter(Boolean).join(' · ') : null} />
-            </div>
-          </Panel>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Panel className="p-5">
+              <h2 className="mb-4 text-sm font-semibold text-zinc-100">User</h2>
+              <div className="space-y-4">
+                <Field
+                  label="Account"
+                  value={report.userId ? (
+                    <Link href={`/admin/users/${report.userId}`} className="text-orange-300 hover:text-orange-200">
+                      {report.emailSnapshot}
+                    </Link>
+                  ) : (
+                    `${report.emailSnapshot} (no account)`
+                  )}
+                />
+                {report.nameSnapshot && <Field label="Name" value={report.nameSnapshot} />}
+                {report.user && <Field label="Language today" value={languageLabel(report.user.locale)} />}
+                {report.user && <Field label="Plan today" value={planLabel(report.user.subscription?.plan, report.user.subscription?.status) ?? 'none'} />}
+              </div>
+            </Panel>
 
-          <Panel className="p-5">
-            <h2 className="mb-4 text-sm font-semibold text-zinc-100">Timeline <InfoTip label={help('explanation')} text={help('bugCycle')} /></h2>
-            <div className="grid gap-4">
-              <Field label="Created" value={formatAdminDate(report.createdAt)} />
-              <Field label="Triaged" value={formatAdminDate(report.triagedAt)} />
-              <Field label="Resolved" value={formatAdminDate(report.resolvedAt)} />
-              <Field label="Last change" value={formatAdminDate(report.updatedAt)} />
-            </div>
-          </Panel>
+            <Panel className="p-5">
+              <h2 className="mb-4 text-sm font-semibold text-zinc-100">Timeline <InfoTip label="Explanation: timeline" text={help('bugCycle', { days: RETENTION_DAYS.closedReport })} /></h2>
+              <div className="grid gap-4">
+                <Field label="Created" value={formatAdminDate(report.createdAt)} />
+                {report.adminSeenAt && <Field label="First opened" value={formatAdminDate(report.adminSeenAt)} />}
+                {report.triagedAt && <Field label="Triaged" value={formatAdminDate(report.triagedAt)} />}
+                {report.resolvedAt && <Field label="Resolved" value={formatAdminDate(report.resolvedAt)} />}
+              </div>
+            </Panel>
+          </div>
         </div>
       </div>
     </>

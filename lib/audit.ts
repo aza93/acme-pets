@@ -9,11 +9,12 @@ export type AuditAction =
   | 'account.activated'
   | 'account.logged_in'
   | 'account.login_failed'
-  | 'password.reset.requested'
   | 'email.sent'
   | 'email.failed'
   | 'email.queued_dlq'
   | 'email.retry_skipped'
+  // Written by the webhook of the mail provider, which stayed in the product.
+  // Here it is only read, before every send.
   | 'email.suppressed'
   | 'email.skipped_suppressed'
   // Pausable email skipped during a repeated-transient-bounce backoff window.
@@ -23,30 +24,9 @@ export type AuditAction =
   // so the ABSENCE of a run is visible: a cron dropped from vercel.json throws
   // no error anywhere, it simply stops leaving marks. Read by /admin/health.
   | 'cron.run'
-  | 'stripe.webhook.processed'
-  // A Stripe event that answered 200 WITHOUT doing the expected work, and
-  // whose replay cannot fix it (the payload would be identical). Money or
-  // access is affected, so it must not live in a log line: the row is written
-  // INSIDE the webhook transaction and shows up in /admin/audit-logs.
-  | 'stripe.webhook.attention'
-  // Triggered when the user changes plan from the settings (upgrade /
-  // downgrade / billing interval swap). Stripe keeps its own ledger, but the
-  // app-level audit log captures intent + actor IP so a dispute ("I never
-  // asked for this plan") can be traced to the exact UI action.
-  | 'subscription.plan_changed'
-  | 'cgu.accepted'
-  | 'gdpr.export.requested'
-  | 'gdpr.erasure.completed'
   | 'bug_report.created'
-  // Backoffice actions (subject = target user, actor = admin via metadata.adminUserId)
-  | 'admin.bug_report.updated'
-  // Read-only space view of a customer: who looked at whose space, stamped at
-  // intent time.
-  | 'admin.space_view'
-  // 2FA lifecycle. Challenge failures let us spot brute-force attempts before
-  // the rate-limiter trips.
-  | '2fa.enabled'
-  | '2fa.challenge_failed';
+  // The subject is the customer; who did it is in metadata.adminEmail.
+  | 'admin.bug_report.updated';
 
 // Persist a GDPR-relevant action. Best-effort: failures are logged but never
 // propagated because an audit-log write must never break the business

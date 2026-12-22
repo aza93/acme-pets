@@ -18,7 +18,6 @@ export const ACTION_LABELS: Record<AuditAction, { label: string; hint: string }>
     label: 'Sign-in failed',
     hint: 'A sign-in was refused (password, e-mail not verified, etc.).',
   },
-  'password.reset.requested': { label: 'Password reset requested', hint: 'A request to reset the password was recorded.' },
   'email.sent': {
     label: 'E-mail sent',
     hint: 'E-mail accepted by the provider. A preview is kept for support, with one-time links masked.',
@@ -45,32 +44,11 @@ export const ACTION_LABELS: Record<AuditAction, { label: string; hint: string }>
     label: 'Scheduled job ran',
     hint: 'Trace of one run: counters, duration and failures. It is what shows a job that no longer runs.',
   },
-  'stripe.webhook.processed': { label: 'Stripe webhook processed', hint: 'A Stripe event was applied to the account.' },
-  'stripe.webhook.attention': {
-    label: 'Stripe webhook to look at',
-    hint: 'Stripe got an OK but the expected work did not happen. Stripe will not send it again, so someone has to act. The code field says which case it is.',
-  },
-  'subscription.plan_changed': { label: 'Plan changed', hint: 'The subscription moved from one plan to another.' },
-  'cgu.accepted': { label: 'Terms accepted', hint: 'The user accepted the terms of service.' },
-  'gdpr.export.requested': {
-    label: 'GDPR export requested',
-    hint: 'The user downloaded a copy of their data (article 20).',
-  },
-  'gdpr.erasure.completed': {
-    label: 'GDPR erasure completed',
-    hint: 'The account and the data attached to it were deleted.',
-  },
   'bug_report.created': { label: 'Bug reported', hint: 'A customer sent a bug report from the app.' },
   'admin.bug_report.updated': {
     label: 'Bug report updated',
     hint: 'An admin changed the status, the severity or the internal note of a report.',
   },
-  'admin.space_view': {
-    label: 'Customer space viewed (admin)',
-    hint: "An admin opened this customer's space in read-only mode. It shows all of their data, so it leaves a trace.",
-  },
-  '2fa.enabled': { label: '2FA enabled', hint: 'The user turned two-factor authentication on.' },
-  '2fa.challenge_failed': { label: '2FA code refused', hint: 'A wrong two-factor code was typed.' },
 };
 
 export function labelForAction(action: string): string {
@@ -95,44 +73,16 @@ export function hintForAction(action: string): string | null {
  * families (`email.`), otherwise a failure would read as routine.
  */
 export function toneForAction(action: string): 'danger' | 'warning' | 'info' | 'success' | 'neutral' {
-  if (
-    action.startsWith('gdpr.erasure') ||
-    action === 'email.failed' ||
-    // Money that came in without its counterpart going out. Tested before the
-    // families below so it never reads as routine.
-    action === 'stripe.webhook.attention'
-  ) {
-    return 'danger';
-  }
+  if (action === 'email.failed') return 'danger';
   if (
     action === 'email.queued_dlq' ||
     action === 'account.login_failed' ||
-    // A rejected 2FA code is a failed authentication attempt, same family as a
-    // failed login. It used to fall into the neutral fallback, so a refused
-    // code and an accepted one rendered in the same grey — a security signal
-    // made invisible.
-    action === '2fa.challenge_failed' ||
     action.startsWith('bug_report.') ||
     action.startsWith('admin.')
   ) {
     return 'warning';
   }
-  if (
-    action.startsWith('email.') ||
-    action.startsWith('gdpr.export') ||
-    action === 'password.reset.requested' ||
-    action === 'stripe.webhook.processed' ||
-    action === 'cron.run'
-  ) {
-    return 'info';
-  }
-  if (
-    action === 'account.activated' ||
-    action === 'account.logged_in' ||
-    action === 'cgu.accepted' ||
-    action === '2fa.enabled'
-  ) {
-    return 'success';
-  }
+  if (action.startsWith('email.') || action === 'cron.run') return 'info';
+  if (action.startsWith('account.')) return 'success';
   return 'neutral';
 }

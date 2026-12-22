@@ -78,7 +78,7 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
     <div className="mb-6 space-y-3">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_180px_auto]">
         <div className="relative">
-          <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-search">Search <InfoTip label={help('explanation')} text={<><span className="block">{help('bugSearch')}</span><span className="mt-2 block">Filters apply by themselves while you type.</span></>} /></label>
+          <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-search">Search <InfoTip label="Explanation: search" text={<><span className="block">{help('bugSearch')}</span><span className="mt-2 block">Filters apply by themselves while you type.</span></>} /></label>
           <Search aria-hidden="true" className="pointer-events-none absolute bottom-3.5 left-3 z-10 h-4 w-4 text-zinc-500" />
           {/* The field also matches BUG refs, titles and pages — the user
               dropdown is one of its uses, not a constraint: free text keeps
@@ -93,7 +93,7 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
         </div>
 
         <div>
-        <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-status">Status <InfoTip label={help('explanation')} text={help('bugStatus')} /></label>
+        <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-status">Status <InfoTip label="Explanation: status" text={help('bugStatus')} /></label>
         <select
           id="bug-report-status"
           value={filters.status}
@@ -108,7 +108,7 @@ export function BugReportFilters({ initialValues, statusOptions, severityOptions
         </div>
 
         <div>
-        <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-severity">Severity <InfoTip label={help('explanation')} text={help('bugSeverity')} /></label>
+        <label className="flex items-center text-xs text-zinc-400" htmlFor="bug-report-severity">Severity <InfoTip label="Explanation: severity" text={help('bugSeverity')} /></label>
         <select
           id="bug-report-severity"
           value={filters.severity}

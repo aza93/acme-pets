@@ -2,11 +2,12 @@ import { getTranslations } from 'next-intl/server';
 import { requireAdminPage } from '@/lib/admin-page-guard';
 import Link from 'next/link';
 import { BugReportSeverity, BugReportStatus, Prisma } from '@/lib/generated/prisma/client';
-import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/app/admin/_components/bugReportLabels';
 import { prisma } from '@/lib/prisma';
 import { COUNTED_VIA_OPTIONAL_USER, excludedUserIds } from '@/lib/admin/stats-scope';
 import { Badge, EmptyState, PageHeader, TableScroll, Panel, StatCard } from '@/app/admin/_components/ui';
 import { formatAdminDate } from '@/lib/admin/format';
+import { pageWithin } from '@/lib/admin/pagination';
+import { STATUS_LABELS, SEVERITY_LABELS, statusTone, severityTone } from '@/lib/bug-report-labels';
 import { BugReportFilters } from './BugReportFilters';
 
 const PAGE_SIZE = 30;
@@ -20,7 +21,6 @@ type SearchParams = Promise<{
 
 const OPEN_STATUSES: BugReportStatus[] = ['new', 'triaged', 'in_progress', 'waiting_user'];
 
-
 function isBugReportStatus(value: string): value is BugReportStatus {
   return Object.values(BugReportStatus).includes(value as BugReportStatus);
 }
@@ -28,7 +28,6 @@ function isBugReportStatus(value: string): value is BugReportStatus {
 function isBugReportSeverity(value: string): value is BugReportSeverity {
   return Object.values(BugReportSeverity).includes(value as BugReportSeverity);
 }
-
 
 function normalizeBugReference(value: string): string {
   return value.replace(/^bug[-_\s]?/i, '').trim();
@@ -64,7 +63,6 @@ export default async function AdminBugReportsPage({
   const rawSeverity = (params.severity ?? '').trim();
   const status = isBugReportStatus(rawStatus) ? rawStatus : '';
   const severity = isBugReportSeverity(rawSeverity) ? rawSeverity : '';
-  const page = Math.max(1, Number.parseInt(params.page ?? '1', 10) || 1);
   const normalizedReference = normalizeBugReference(q);
   const idQueries = Array.from(new Set([q, normalizedReference].filter(Boolean)));
 
@@ -87,13 +85,25 @@ export default async function AdminBugReportsPage({
 
   // Split on purpose. The three cards are FIGURES: they answer "how much noise
   // is the product really making", so they drop the ops team and the marked
-  // accounts. COUNTED_VIA_OPTIONAL_USER (not COUNTED_VIA_USER) because
+  // accounts, and say how many they dropped. COUNTED_VIA_OPTIONAL_USER because
   // BugReport.userId is nullable — a report filed by a logged-out visitor has
   // no account and must keep counting.
   // The table below is a WORKLOAD queue and stays complete: a bug is a bug even
-  // when a tester found it, and hiding it would lose the fix. `excludedIds`
-  // only badges those rows so the gap with the cards reads as intended.
-  const [reports, total, newCount, openHighCount, totalOpenCount, excludedIds] = await Promise.all([
+  // when a tester found it, and hiding it would lose the fix.
+  const figure = async (which: Prisma.BugReportWhereInput) => {
+    const [all, counted] = await Promise.all([
+      prisma.bugReport.count({ where: which }),
+      prisma.bugReport.count({ where: { ...which, ...COUNTED_VIA_OPTIONAL_USER } }),
+    ]);
+    return {
+      value: counted.toLocaleString('en-GB'),
+      hint: all > counted ? `+ ${all - counted} from the team or a tester` : undefined,
+    };
+  };
+
+  const total = await prisma.bugReport.count({ where });
+  const { page, totalPages } = pageWithin(params.page, total, PAGE_SIZE);
+  const [reports, fresh, open, openHigh, excludedIds] = await Promise.all([
     prisma.bugReport.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -111,21 +121,13 @@ export default async function AdminBugReportsPage({
         userId: true,
       },
     }),
-    prisma.bugReport.count({ where }),
-    prisma.bugReport.count({ where: { status: 'new', ...COUNTED_VIA_OPTIONAL_USER } }),
-    prisma.bugReport.count({
-      where: {
-        status: { in: OPEN_STATUSES },
-        severity: { in: ['high', 'critical'] },
-        ...COUNTED_VIA_OPTIONAL_USER,
-      },
-    }),
-    prisma.bugReport.count({ where: { status: { in: OPEN_STATUSES }, ...COUNTED_VIA_OPTIONAL_USER } }),
+    figure({ status: 'new' }),
+    figure({ status: { in: OPEN_STATUSES } }),
+    figure({ status: { in: OPEN_STATUSES }, severity: { in: ['high', 'critical'] } }),
     excludedUserIds(),
   ]);
 
   const excludedUsers = new Set(excludedIds);
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
@@ -134,16 +136,16 @@ export default async function AdminBugReportsPage({
         description={`${total.toLocaleString('en-GB')} ${total === 1 ? 'report' : 'reports'}`}
         info={
           <>
-            <span className="block">{help('bugOverview', { count: total.toLocaleString('en-GB') })}</span>
-            <span className="mt-2 block">{help('bugOverviewHelp')}</span>
+            <span className="block">{help('bugOverviewHelp')}</span>
+            <span className="mt-2 block">{help('bugNotCounted')}</span>
           </>
         }
       />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <StatCard info={help('bugNew')} label="New" value={newCount.toLocaleString('en-GB')} />
-        <StatCard info={help('bugOpen')} label="Open" value={totalOpenCount.toLocaleString('en-GB')} />
-        <StatCard info={help('bugHigh')} label="High impact" value={openHighCount.toLocaleString('en-GB')} />
+        <StatCard info={help('bugNew')} label="New" {...fresh} />
+        <StatCard info={help('bugOpen')} label="Open" {...open} />
+        <StatCard info={help('bugHigh')} label="High impact" {...openHigh} />
       </div>
 
       <BugReportFilters
@@ -159,65 +161,49 @@ export default async function AdminBugReportsPage({
             description="New reports from customers appear here with their technical context."
           />
         ) : (
-          <TableScroll>
-            <table className="w-full min-w-[860px] text-sm">
+          <TableScroll label="Bug reports">
+            <table>
               <thead>
-                <tr className="border-b border-white/5 text-[11px] uppercase tracking-wider text-zinc-500">
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Report</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">User</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Status</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Severity</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Page</th>
-                  <th className="px-3 py-3 text-left font-medium sm:px-5">Created</th>
+                <tr>
+                  <th>Report</th>
+                  <th>User</th>
+                  <th>Status</th>
+                  <th>Severity</th>
+                  <th>Page</th>
+                  <th>Created</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody>
                 {reports.map((report) => (
-                  <tr key={report.id} className="group hover:bg-white/[0.02]">
-                    <td className="whitespace-nowrap px-3 py-3 sm:px-5">
-                      <Link
-                        href={`/admin/bug-reports/${report.id}`}
-                        className="block whitespace-nowrap font-medium text-zinc-100 hover:text-orange-300"
-                      >
+                  <tr key={report.id} className="admin-row-link">
+                    <td className="min-w-48">
+                      <Link href={`/admin/bug-reports/${report.id}`} className="admin-row-target font-medium text-zinc-100">
                         {report.title}
                       </Link>
-                      <p className="mt-0.5 font-mono text-[10px] text-zinc-600">
-                        BUG-{report.id.slice(0, 8).toUpperCase()}
+                      <p className="mt-0.5 font-mono text-[10px] text-zinc-600">BUG-{report.id.slice(0, 8).toUpperCase()}</p>
+                    </td>
+                    <td data-label="User" className="min-w-52">
+                      {report.userId ? (
+                        <Link href={`/admin/users/${report.userId}`} className="text-zinc-200 hover:text-orange-300">{report.emailSnapshot}</Link>
+                      ) : (
+                        <span className="text-zinc-200">{report.emailSnapshot}</span>
+                      )}
+                      <p className="text-[11px] text-zinc-500">
+                        {report.nameSnapshot}
+                        {/* Why this row is in the list but not in the cards. */}
+                        {report.userId && excludedUsers.has(report.userId) && (
+                          <span className="ml-2 inline-flex" title={help('bugNotCounted')}><Badge tone="neutral">not counted</Badge></span>
+                        )}
                       </p>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 sm:px-5">
-                      {report.userId ? (
-                        <Link
-                          href={`/admin/users/${report.userId}`}
-                          className="block whitespace-nowrap text-zinc-200 hover:text-orange-300"
-                        >
-                          {report.emailSnapshot}
-                        </Link>
-                      ) : (
-                        <span className="block whitespace-nowrap text-zinc-200">{report.emailSnapshot}</span>
-                      )}
-                      {report.nameSnapshot && <span className="mr-2 text-[11px] text-zinc-500">{report.nameSnapshot}</span>}
-                      {/* Why this row is in the list but not in the cards. */}
-                      {report.userId && excludedUsers.has(report.userId) && (
-                        <span className="inline-flex">
-                          <Badge tone="neutral">not counted</Badge>
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 sm:px-5">
+                    <td data-label="Status">
                       <Badge tone={statusTone(report.status)}>{STATUS_LABELS[report.status]}</Badge>
                     </td>
-                    <td className="px-3 py-3 sm:px-5">
+                    <td data-label="Severity">
                       <Badge tone={severityTone(report.severity)}>{SEVERITY_LABELS[report.severity]}</Badge>
                     </td>
-                    <td className="max-w-[220px] px-3 py-3 text-xs text-zinc-500 sm:px-5">
-                      <span className="block break-words" title={report.pathname ?? undefined}>
-                        {report.pathname ?? '—'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-xs tabular-nums text-zinc-400 sm:px-5">
-                      {formatAdminDate(report.createdAt)}
-                    </td>
+                    <td data-label="Page" className="text-xs text-zinc-500">{report.pathname ?? '-'}</td>
+                    <td data-label="Created" className="whitespace-nowrap text-xs text-zinc-400">{formatAdminDate(report.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

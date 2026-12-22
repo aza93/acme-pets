@@ -1,7 +1,8 @@
 import { ReactNode } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { ChevronLeft } from 'lucide-react';
 import { PageHeaderFrame } from './AdminSurface';
-export { TableScroll } from './AdminSurface';
 import { InfoTip } from './InfoTip';
 
 // Thin, stateless primitives used across the admin. Kept co-located with the
@@ -19,8 +20,7 @@ export function PageHeader({
   /** What the h1 shows instead of the bare `title` (e.g. BreakableEmail);
    *  `title` still names the page for the InfoTip. */
   titleContent?: ReactNode;
-  /** ReactNode so a long description can fold its detail into an InfoTip
-      (founder 17/08: long paragraphs weighed the admin down). */
+  /** ReactNode so a long description can fold its detail into an InfoTip. */
   description?: ReactNode;
   /** Compact header: smaller title, the explanation lives in an InfoTip. */
   info?: ReactNode;
@@ -40,6 +40,28 @@ export function PageHeader({
       </div>
       {action ? <div className="admin-page-action">{action}</div> : null}
     </PageHeaderFrame>
+  );
+}
+
+/** Above the title of a page opened from a list. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="mb-4 inline-flex min-h-11 items-center gap-2 text-sm text-zinc-400 hover:text-zinc-100">
+      <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+      {children}
+    </Link>
+  );
+}
+
+/** On a computer a long table scrolls inside its panel, column names in sight.
+ *  Too narrow for its columns, it becomes a list of cards (admin.css). */
+export function TableScroll({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="admin-table-frame">
+      <div role="region" tabIndex={0} aria-label={label} className="admin-table-scroll">
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -63,19 +85,15 @@ export function StatCard({
   label,
   value,
   hint,
-  hintClassName = '',
   info,
-  trend,
   footer,
 }: {
   label: string;
   value: string | number;
   hint?: string;
-  hintClassName?: string;
   /** Methodology explanation, folded behind a tap-to-open tooltip — data goes
    *  in `hint` (always visible), caveats go here (visible on demand). */
   info?: string;
-  trend?: { value: string; positive?: boolean };
   /** Optional trailing element — typically a link to the detail screen. */
   footer?: ReactNode;
 }) {
@@ -86,19 +104,8 @@ export function StatCard({
         {label}
         {info && <InfoTip text={info} label={t('explanation', { label })} />}
       </p>
-      <div className="admin-stat-reading">
-        <p className="admin-stat-value">{value}</p>
-        {trend && (
-          <span
-            className={`admin-stat-trend ${
-              trend.positive === false ? 'admin-trend-down' : 'admin-trend-up'
-            }`}
-          >
-            {trend.value}
-          </span>
-        )}
-      </div>
-      {hint && <p className={`admin-stat-hint ${hintClassName}`}>{hint}</p>}
+      <p className="admin-stat-value">{value}</p>
+      {hint && <p className="admin-stat-hint">{hint}</p>}
       {footer && <div className="admin-stat-footer">{footer}</div>}
     </Panel>
   );

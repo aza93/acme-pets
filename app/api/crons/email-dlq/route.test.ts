@@ -18,7 +18,6 @@ function entry(overrides: Record<string, unknown> = {}) {
     createdAt: new Date(Date.now() - DAY),
     nextRetryAt: new Date(Date.now() - MINUTE),
     attempts: 1,
-    maxAttempts: 5,
     lastError: 'SMTP unavailable',
     ...overrides,
   };
@@ -204,7 +203,7 @@ describe('a mail that must not leave', () => {
 describe('what never holds a mail back', () => {
   it('a full mailbox, when the mail decides something', async () => {
     mocks.backoff.mockResolvedValue(true);
-    enqueue(entry({ emailType: 'payment_failed' }));
+    enqueue(entry({ emailType: 'trial_ending' }));
     expect(await runCron()).toMatchObject({ sent: 1, deferredBackoff: 0 });
   });
 
