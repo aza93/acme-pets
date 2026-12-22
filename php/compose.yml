@@ -1,0 +1,27 @@
+# The queue in plain PHP, on its own: nothing here is needed by the app.
+name: acme-pets-php
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: queue
+      MARIADB_USER: queue
+      MARIADB_PASSWORD: queue
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  test:
+    build: .
+    command: php test.php
+    depends_on:
+      mariadb:
+        condition: service_healthy
