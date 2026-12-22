@@ -1,6 +1,6 @@
 // Edge-safe client IP extraction. Lives in its own file (no Node-only deps)
-// so both `proxy.ts` (Edge runtime) and server-side helpers in `lib/rate-limit`
-// can import it without dragging in Redis/ioredis.
+// so that edge code and the helpers of `lib/rate-limit` can both import it
+// without dragging in Redis/ioredis.
 //
 // Security: a remote client can prepend arbitrary values to `x-forwarded-for`
 // (Vercel passes the client-supplied header through), so the FIRST entry is

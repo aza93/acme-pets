@@ -1,5 +1,6 @@
 import pino from 'pino';
 import * as Sentry from '@sentry/nextjs';
+import { truncateIp } from './ip';
 
 // Determine if we're in development or running on client
 const isDev = process.env.NODE_ENV !== 'production';
@@ -30,24 +31,9 @@ function scrubLogMessage(message: string): string {
     .replace(LOG_IPV6_RE, '[redacted-ip]');
 }
 
-function truncateIpForLog(ip: string): string | null {
-  const trimmed = ip.trim();
-  if (!trimmed) return null;
-  if (trimmed.includes('.')) {
-    const parts = trimmed.split('.');
-    if (parts.length !== 4) return null;
-    return `${parts[0]}.${parts[1]}.${parts[2]}.0`;
-  }
-  if (trimmed.includes(':')) {
-    const parts = trimmed.split(':');
-    return parts.slice(0, 3).join(':') + '::';
-  }
-  return null;
-}
-
 function sanitizeLogValue(value: unknown, key?: string): unknown {
   if (key && IP_CONTEXT_KEY_RE.test(key)) {
-    return typeof value === 'string' ? truncateIpForLog(value) ?? '[redacted-ip]' : '[redacted-ip]';
+    return typeof value === 'string' ? truncateIp(value) ?? '[redacted-ip]' : '[redacted-ip]';
   }
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeLogValue(item));

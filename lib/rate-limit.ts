@@ -82,7 +82,7 @@ function failClosed(
 }
 
 /**
- * Redis-based rate limiter using sliding window counter.
+ * Redis-based rate limiter: a counter that expires at the end of a fixed window.
  * Fails closed in production when Redis is unavailable (503 + Sentry alert);
  * uses in-memory fallback only in development.
  */
@@ -174,11 +174,7 @@ export const RATE_LIMIT_PROFILES = {
 } as const;
 
 /**
- * Extract client IP from request headers.
- * Works in both Edge and Node.js runtimes.
- *
- * Re-exported from `lib/client-ip` so server-side rate-limit helpers and the
- * Edge-runtime `proxy.ts` share the exact same trust order without each
- * dragging the Redis client into the Edge bundle.
+ * Extract client IP from request headers. It lives in `lib/client-ip`, without
+ * the Redis client, because the product's edge code imports it too.
  */
 export { getClientIpFromRequest } from './client-ip';

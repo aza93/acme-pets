@@ -1,6 +1,7 @@
 import { Prisma } from '@/lib/generated/prisma/client';
 import { prisma } from './prisma';
 import { logger } from './logger';
+import { truncateIp } from './ip';
 
 // Canonical action codes. Adding a new code = new line here so we get a
 // grep-friendly view of every auditable event in the app.
@@ -47,31 +48,10 @@ export type AuditAction =
   | '2fa.enabled'
   | '2fa.challenge_failed';
 
-// Truncate IP to /24 (IPv4) or /48 (IPv6) before persisting.
-// CNIL treats full IP as personal data (CJUE Breyer 2016). Storing a network
-// prefix is enough for forensic grouping (same subnet / ISP) without exposing
-// the individual device. IPv4 zeroes the last octet; IPv6 keeps the first
-// three hextets (= /48, the smallest ISP allocation per RFC 6177).
-export function truncateIp(ip: string | null | undefined): string | null {
-  if (!ip) return null;
-  const trimmed = ip.trim();
-  if (!trimmed) return null;
-  if (trimmed.includes('.')) {
-    const parts = trimmed.split('.');
-    if (parts.length !== 4) return null;
-    return `${parts[0]}.${parts[1]}.${parts[2]}.0`;
-  }
-  if (trimmed.includes(':')) {
-    const parts = trimmed.split(':');
-    return parts.slice(0, 3).join(':') + '::';
-  }
-  return null;
-}
-
 // Persist a GDPR-relevant action. Best-effort: failures are logged but never
 // propagated because an audit-log write must never break the business
-// operation it is observing (RGPD rights-of-the-data-subject take priority
-// over instrumentation).
+// operation it is observing (the rights of the data subject take priority over
+// instrumentation).
 //
 // Any `metadata.ip` field is truncated automatically before storage so the
 // caller does not have to remember. This is enforced here (not at the edge)

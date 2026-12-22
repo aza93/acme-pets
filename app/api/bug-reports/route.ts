@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { auditLog } from '@/lib/audit';
 import { sendBugReportEmail, sendBugReportReceivedEmail } from '@/lib/email';
 import { normalizeAppLocale } from '@/lib/locales';
+import { rateLimitAddress } from '@/lib/ip';
 import { logger } from '@/lib/logger';
 import { getClientIpFromRequest, checkRateLimitRedis, rateLimitResponse, RATE_LIMIT_PROFILES } from '@/lib/rate-limit';
 import { BugReportCreateSchema, parseBody } from '@/lib/schemas';
@@ -31,7 +32,7 @@ function nullableContextText(value: string | null | undefined, maxLength: number
 export async function POST(request: NextRequest) {
   const session = await getAuthSession();
   const ip = getClientIpFromRequest(request);
-  const rateLimitIdentity = session?.user?.id ? `user:${session.user.id}` : `public:${ip}`;
+  const rateLimitIdentity = session?.user?.id ? `user:${session.user.id}` : `public:${rateLimitAddress(ip)}`;
   const rateLimitResult = await checkRateLimitRedis(
     `bug-report:${rateLimitIdentity}`,
     RATE_LIMIT_PROFILES.bugReport,
