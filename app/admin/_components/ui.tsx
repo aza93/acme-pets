@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Loader2 } from 'lucide-react';
 import { PageHeaderFrame } from './AdminSurface';
 export { TableScroll } from './AdminSurface';
 import { InfoTip } from './InfoTip';
@@ -126,46 +125,6 @@ export function Badge({
     >
       {children}
     </span>
-  );
-}
-
-export function Button({
-  children,
-  variant = 'secondary',
-  type = 'button',
-  disabled,
-  loading = false,
-  onClick,
-  className = '',
-  asChild,
-}: {
-  children: ReactNode;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
-  type?: 'button' | 'submit';
-  disabled?: boolean;
-  loading?: boolean;
-  onClick?: () => void;
-  className?: string;
-  asChild?: boolean;
-}) {
-  const base =
-    'admin-button';
-  const variants: Record<string, string> = {
-    primary:
-      'bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg shadow-orange-500/20 hover:from-orange-400 hover:to-orange-500',
-    secondary: 'bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-100',
-    danger:
-      'bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20 hover:border-rose-500/50',
-    ghost: 'text-zinc-300 hover:bg-white/5 hover:text-zinc-100',
-  };
-  if (asChild) {
-    return <span data-variant={variant} className={`${base} ${variants[variant]} ${className}`}>{children}</span>;
-  }
-  return (
-    <button data-variant={variant} type={type} disabled={disabled || loading} aria-busy={loading || undefined} onClick={onClick} className={`${base} ${variants[variant]} ${className}`}>
-      {loading && <Loader2 aria-hidden="true" className="admin-button-spinner h-4 w-4" />}
-      {children}
-    </button>
   );
 }
 
